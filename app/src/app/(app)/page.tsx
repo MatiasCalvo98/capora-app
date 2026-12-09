@@ -24,7 +24,7 @@ export default function Inicio() {
         acciones={
           <>
             <label htmlFor="buscar" className="sr-only">Buscar</label>
-            <input id="buscar" type="search" placeholder="Buscar productos o pedidos" className="glass-strong w-[260px] max-w-full rounded-full border-line-strong px-[18px] py-3 text-sm" />
+            <input id="buscar" type="search" placeholder="Buscar productos o pedidos" className="glass-strong w-full rounded-full sm:w-[260px] border-line-strong px-[18px] py-3 text-sm" />
             <Button variant="primary">Nuevo presupuesto</Button>
           </>
         }
@@ -34,7 +34,7 @@ export default function Inicio() {
         14 productos quedaron por debajo de tu margen objetivo.
       </Aviso>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3.5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-3.5 xl:grid-cols-4">
         <KpiCard label="Facturado en diciembre" value={formatARS(412300)} note="+18% vs. noviembre" tone="positive" />
         <KpiCard label="Cobrado" value={formatARS(338900)} note="82% de lo facturado" />
         <KpiCard label="Margen promedio en ML" value={`${Math.round(margenPromedio * 100)}%`} note="Objetivo 30%" tone={margenPromedio >= 0.3 ? "positive" : "neutral"} />

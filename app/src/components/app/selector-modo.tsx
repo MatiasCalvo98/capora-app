@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 type Modo = "noche" | "dia";
 
@@ -13,8 +14,10 @@ function suscribir(avisar: () => void) {
 
 const leerModo = (): Modo => (document.documentElement.dataset.theme === "dia" ? "dia" : "noche");
 
-export function SelectorModo() {
+/** Cambia entre Noche y Día y lo recuerda. `compacto` muestra solo el ícono (barra del celular). */
+export function SelectorModo({ compacto = false }: { compacto?: boolean }) {
   const modo = useSyncExternalStore(suscribir, leerModo, () => "noche" as Modo);
+  const texto = modo === "noche" ? "Pasar a modo Día" : "Pasar a modo Noche";
 
   function cambiar() {
     const nuevo: Modo = modo === "noche" ? "dia" : "noche";
@@ -28,9 +31,17 @@ export function SelectorModo() {
 
   const Icono = modo === "noche" ? Sun : Moon;
   return (
-    <button type="button" onClick={cambiar} className="flex items-center gap-2 text-xs text-ink-muted hover:text-ink">
-      <Icono className="size-4" strokeWidth={1.75} aria-hidden="true" />
-      {modo === "noche" ? "Pasar a modo Día" : "Pasar a modo Noche"}
+    <button
+      type="button"
+      onClick={cambiar}
+      aria-label={compacto ? texto : undefined}
+      className={cn(
+        "flex items-center gap-2 text-ink-muted hover:text-ink",
+        compacto ? "size-11 justify-center rounded-full" : "text-xs",
+      )}
+    >
+      <Icono className={compacto ? "size-5" : "size-4"} strokeWidth={1.75} aria-hidden="true" />
+      {compacto ? null : texto}
     </button>
   );
 }

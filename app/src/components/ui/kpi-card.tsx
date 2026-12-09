@@ -4,9 +4,9 @@ type Tono = "neutral" | "positive" | "negative";
 
 export function KpiCard({ label, value, note, tone = "neutral" }: { label: string; value: string; note?: string; tone?: Tono }) {
   return (
-    <div className="glass flex flex-col gap-1.5 rounded-lg px-5 py-[18px]">
+    <div className="glass flex min-w-0 flex-col gap-1.5 rounded-lg px-4 py-4 sm:px-5 sm:py-[18px]">
       <span className="text-[13px] leading-[18px] text-ink-muted">{label}</span>
-      <span className="tabular text-[28px] leading-[34px] font-medium tracking-[-0.03em]">{value}</span>
+      <span className="tabular text-[22px] leading-[28px] font-medium tracking-[-0.03em] sm:text-[28px] sm:leading-[34px]">{value}</span>
       {note ? (
         <span
           className={cn(

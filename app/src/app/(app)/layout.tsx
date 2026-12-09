@@ -1,13 +1,34 @@
 import { Capas } from "@/components/app/capas";
+import { CerrarSesion } from "@/components/app/cerrar-sesion";
 import { NavLateral } from "@/components/app/nav-lateral";
+import { NavMovil } from "@/components/app/nav-movil";
+import { SelectorModo } from "@/components/app/selector-modo";
+import { supabaseConfigurado } from "@/lib/supabase/env";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="relative min-h-dvh overflow-hidden p-5">
+    <div className="relative min-h-dvh overflow-x-clip p-3 pb-28 sm:p-5 sm:pb-28 lg:pb-5">
       <Capas />
-      <div className="relative mx-auto flex max-w-[1400px] flex-wrap items-stretch gap-5">
-        <NavLateral />
-        <main className="flex min-w-0 flex-[999_1_640px] flex-col gap-5">{children}</main>
+      <div className="relative mx-auto flex max-w-[1400px] items-start gap-5">
+        <NavLateral
+          pie={
+            <>
+              <SelectorModo />
+              {supabaseConfigurado ? <CerrarSesion /> : null}
+            </>
+          }
+        />
+        <div className="flex min-w-0 flex-1 flex-col gap-5">
+          <NavMovil
+            acciones={
+              <>
+                <SelectorModo compacto />
+                {supabaseConfigurado ? <CerrarSesion compacto /> : null}
+              </>
+            }
+          />
+          <main className="flex min-w-0 flex-col gap-5">{children}</main>
+        </div>
       </div>
     </div>
   );

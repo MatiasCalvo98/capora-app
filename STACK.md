@@ -56,14 +56,23 @@ Hasta que exista el proyecto de Supabase, la app corre con datos de ejemplo (`sr
 
 Plata en centavos (`bigint`), proporciones como `0.15`. Todas las tablas tienen Row Level Security.
 
-## Lo que falta para ponerla online
+## Dónde está publicada
 
-Estos pasos son tuyos porque crean cuentas y claves:
+- App: https://capora-app.vercel.app (Vercel, *Root Directory* = `app`). Cada push a `main` se publica solo.
+- Repositorio: https://github.com/MatiasCalvo98/capora-app
+- Base de datos y login: Supabase, proyecto **Capora-App**. Migración inicial ya corrida.
+- Variables (en `app/.env.local` y en Vercel): `NEXT_PUBLIC_SUPABASE_URL` y la clave publicable (`sb_publishable_…`) como `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` o `NEXT_PUBLIC_SUPABASE_ANON_KEY`; la app acepta los dos nombres.
 
-1. Crear el proyecto en **supabase.com** (región São Paulo, la más cercana). Copiar la URL y la clave `anon` en `app/.env.local` (ver `app/.env.example`).
-2. Correr la migración en el **SQL Editor** de Supabase (o con la CLI de Supabase).
-3. Crear un repositorio en **GitHub** y subir la carpeta.
-4. Importar el repositorio en **vercel.com**, con *Root Directory* = `app` y las dos variables de entorno.
+## Login
+
+Se entra con un **enlace por email**, sin contraseña (`/ingresar`). El enlace vuelve a `/auth/callback`, que abre la sesión. `src/proxy.ts` manda a `/ingresar` a quien no inició sesión. Al registrarse, la base crea el taller del usuario.
+
+Configuración en Supabase → **Authentication → URL Configuration**:
+
+- **Site URL:** `https://capora-app.vercel.app`
+- **Redirect URLs:** `http://localhost:3000/**` y `https://capora-app.vercel.app/**`
+
+El servicio de email que trae Supabase manda pocos correos por hora; alcanza para probar. Antes de abrirla a más gente, conectar un SMTP propio (por ejemplo Resend) en **Authentication → Emails → SMTP Settings**.
 
 ## Próximo paso técnico
 

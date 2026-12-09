@@ -1,0 +1,12 @@
+import { CircleDot, FileText, House, LayoutGrid, Package, Settings } from "lucide-react";
+
+export const SECCIONES = [
+  { href: "/", label: "Inicio", Icono: House },
+  { href: "/catalogo", label: "Catálogo", Icono: LayoutGrid },
+  { href: "/presupuestos", label: "Presupuestos", Icono: FileText },
+  { href: "/pedidos", label: "Pedidos", Icono: Package },
+  { href: "/insumos", label: "Insumos", Icono: CircleDot },
+  { href: "/ajustes", label: "Ajustes", Icono: Settings },
+];
+
+export const esRutaActiva = (ruta: string, href: string) => (href === "/" ? ruta === "/" : ruta.startsWith(href));

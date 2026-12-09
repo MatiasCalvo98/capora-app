@@ -3,43 +3,33 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
-import { CircleDot, FileText, House, LayoutGrid, Package, Settings } from "lucide-react";
 import { Isotipo } from "./isotipo";
-import { SelectorModo } from "./selector-modo";
+import { SECCIONES, esRutaActiva } from "./secciones";
 import { cn } from "@/lib/utils";
 
-const SECCIONES = [
-  { href: "/", label: "Inicio", Icono: House },
-  { href: "/catalogo", label: "Catálogo", Icono: LayoutGrid },
-  { href: "/presupuestos", label: "Presupuestos", Icono: FileText },
-  { href: "/pedidos", label: "Pedidos", Icono: Package },
-  { href: "/insumos", label: "Insumos", Icono: CircleDot },
-  { href: "/ajustes", label: "Ajustes", Icono: Settings },
-];
-
-export function NavLateral() {
+/** Navegación de escritorio (desde 1024 px). En pantallas chicas la reemplaza NavMovil. */
+export function NavLateral({ pie }: { pie?: React.ReactNode }) {
   const ruta = usePathname();
-  const activa = (href: string) => (href === "/" ? ruta === "/" : ruta.startsWith(href));
 
   return (
-    <nav aria-label="Principal" className="glass flex flex-[1_1_220px] flex-col gap-1 self-stretch rounded-xl px-3.5 py-5 md:max-w-[260px]">
+    <nav aria-label="Principal" className="glass sticky top-5 hidden h-[calc(100dvh-40px)] w-[240px] flex-none flex-col gap-1 rounded-xl px-3.5 py-5 lg:flex">
       <Link href="/" className="flex items-center gap-2.5 px-2.5 pt-1 pb-5 text-[22px] font-semibold tracking-[-0.04em]">
         <Isotipo />
         capora
       </Link>
       {SECCIONES.map(({ href, label, Icono }) => {
-        const esActiva = activa(href);
+        const activa = esRutaActiva(ruta, href);
         return (
           <Link
             key={href}
             href={href}
-            aria-current={esActiva ? "page" : undefined}
+            aria-current={activa ? "page" : undefined}
             className={cn(
               "relative flex items-center gap-3 rounded-md px-3 py-[11px] text-sm transition-colors",
-              esActiva ? "font-semibold text-ink" : "text-ink-muted hover:text-ink",
+              activa ? "font-semibold text-ink" : "text-ink-muted hover:text-ink",
             )}
           >
-            {esActiva ? (
+            {activa ? (
               <motion.span
                 layoutId="nav-activa"
                 className="absolute inset-0 rounded-md bg-glass-strong shadow-[inset_0_1px_0_var(--glass-highlight)]"
@@ -56,7 +46,7 @@ export function NavLateral() {
           Mi taller
           <b className="block font-semibold text-ink">1 impresora · Bambu Lab A1</b>
         </div>
-        <SelectorModo />
+        {pie}
       </div>
     </nav>
   );

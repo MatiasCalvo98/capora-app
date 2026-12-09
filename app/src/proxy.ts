@@ -2,7 +2,13 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
 
-/** Refresca la sesión de Supabase en cada pedido. Sin Supabase configurado, no hace nada. */
+/** Rutas que se ven sin iniciar sesión. */
+const PUBLICAS = ["/ingresar", "/auth"];
+
+/**
+ * Refresca la sesión de Supabase en cada pedido y manda a /ingresar a quien no inició sesión.
+ * Sin Supabase configurado no hace nada: la app corre con datos de ejemplo.
+ */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   if (!supabaseUrl || !supabaseAnonKey) return response;
@@ -17,10 +23,27 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+
+  // getClaims valida el token y lo renueva si venció; no hay que poner código entre createServerClient y esta línea.
+  const { data } = await supabase.auth.getClaims();
+  const conSesion = Boolean(data?.claims?.sub);
+  const ruta = request.nextUrl.pathname;
+  const esPublica = PUBLICAS.some((p) => ruta === p || ruta.startsWith(`${p}/`));
+
+  const redirigir = (destino: string) => {
+    const url = request.nextUrl.clone();
+    url.pathname = destino;
+    url.search = "";
+    const r = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((c) => r.cookies.set(c));
+    return r;
+  };
+
+  if (!conSesion && !esPublica) return redirigir("/ingresar");
+  if (conSesion && ruta === "/ingresar") return redirigir("/");
   return response;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|icon.svg|.*\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|icon.svg|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };

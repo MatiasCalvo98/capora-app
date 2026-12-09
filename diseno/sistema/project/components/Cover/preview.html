@@ -1,0 +1,38 @@
+<!-- @dsCard height=288 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+  .cover { position: relative; width: 960px; height: 288px; background: var(--bg); overflow: hidden; font-family: var(--font-sans); }
+  .cover svg { position: absolute; left: 0; top: 0; }
+  .brand { fill: var(--brand); }
+  .c2 { fill: var(--capa-2); }
+  .c4 { fill: var(--capa-4); }
+  .c6 { fill: var(--capa-6); }
+  .c8 { fill: var(--capa-8); }
+  .slab { rx: var(--radius-xl); }
+  .cover .name { position: absolute; left: 48px; bottom: 44px; max-width: 440px; }
+  .cover h1 { margin: 0; font-size: 120px; line-height: 0.92; font-weight: 600; letter-spacing: -0.045em; color: var(--ink); }
+  .cover p { margin: 16px 0 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+</style>
+<div class="cover">
+  <svg width="960" height="288" viewBox="0 0 960 288" aria-hidden="true">
+    <!--
+      blocks: brand slab 220×268 (radius-xl) bleeding off the top-right; eight pills 24 tall in capa-2/4/6/8, pairs top to bottom.
+      arrangement: the pills draw the isotipo's C from x = 508, the slab stands right of it as the layer that pays.
+      pattern: "soft, large radii → pills" — the README says the pill is the brand's shape and the C is nine stacked layers.
+      steps and radii: pill height 24 with gap 8 (space-2), pill rx 12 (half the short side), slab rx radius-xl, all x ≥ 480.
+    -->
+    <rect class="brand slab" x="780" y="-28" width="220" height="268"/>
+    <rect class="c2" x="560" y="20" width="160" height="24" rx="12"/>
+    <rect class="c2" x="530" y="52" width="220" height="24" rx="12"/>
+    <rect class="c4" x="516" y="84" width="72" height="24" rx="12"/>
+    <rect class="c4" x="508" y="116" width="72" height="24" rx="12"/>
+    <rect class="c6" x="508" y="148" width="72" height="24" rx="12"/>
+    <rect class="c6" x="516" y="180" width="72" height="24" rx="12"/>
+    <rect class="c8" x="530" y="212" width="220" height="24" rx="12"/>
+    <rect class="c8" x="560" y="244" width="160" height="24" rx="12"/>
+  </svg>
+  <div class="name">
+    <h1>Capora</h1>
+    <p>Capa por capa, sabé cuánto te deja cada pieza.</p>
+  </div>
+</div>

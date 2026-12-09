@@ -1,0 +1,21 @@
+# Dependencias y compilados
+node_modules/
+.next/
+out/
+build/
+*.tsbuildinfo
+
+# Variables de entorno (las claves nunca van al repo)
+.env*
+!.env.example
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Configuración local de Claude
+.claude/settings.local.json
+
+# Sistema de diseño viejo ("Rinde"), reemplazado por diseno/sistema
+rinde/

@@ -1,0 +1,64 @@
+{
+  "v": 3,
+  "assetGroups": {
+    "Logos": {
+      "files": {
+        "capora-icono-app.svg": {
+          "blob": "2a3aa1b22b90b9cd007773eee834a1f8",
+          "name": "capora-icono-app.svg",
+          "size": 1238,
+          "type": "image/svg+xml"
+        },
+        "capora-icono-app-dia.svg": {
+          "blob": "ecd7c517720bbcff74f80b5458658a0a",
+          "name": "capora-icono-app-dia.svg",
+          "size": 938,
+          "type": "image/svg+xml"
+        },
+        "capora-isotipo-tinta.svg": {
+          "blob": "0727fc7caa75bbcc2bd2e1ec4543bda0",
+          "name": "capora-isotipo-tinta.svg",
+          "size": 799,
+          "type": "image/svg+xml"
+        },
+        "capora-isotipo-luz.svg": {
+          "blob": "8140c9b179c55bd63858f5bc8dd5a909",
+          "name": "capora-isotipo-luz.svg",
+          "size": 907,
+          "type": "image/svg+xml"
+        }
+      },
+      "name": "Logos",
+      "order": [
+        "capora-icono-app.svg",
+        "capora-icono-app-dia.svg",
+        "capora-isotipo-tinta.svg",
+        "capora-isotipo-luz.svg"
+      ],
+      "tile": "l"
+    }
+  },
+  "blobs": {},
+  "createdOnFiles": {
+    "at": "2026-12-07T15:00:00Z",
+    "v": 1
+  },
+  "docs": {
+    "readme": "project/README.md",
+    "sections": []
+  },
+  "groups": [
+    "Logos"
+  ],
+  "lastChange": {
+    "at": "2026-12-09T14:10:00Z",
+    "by": "Claude",
+    "note": "Capora: dirección Noche con modo Día, siete componentes, logos nuevos y portada",
+    "via": "Claude Code"
+  },
+  "layout": "files",
+  "libraries": [],
+  "namespace": "Capora",
+  "sections": {},
+  "title": "Capora"
+}

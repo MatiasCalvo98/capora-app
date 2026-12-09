@@ -1,0 +1,86 @@
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap");
+
+/* Capora — componentes. Solo leen tokens: cambian con data-theme="noche" | "dia". */
+
+.cp-root { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 20px; -webkit-font-smoothing: antialiased; }
+.cp-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.cp-muted { color: var(--ink-muted); }
+.cp-positive { color: var(--brand-text); font-weight: 600; }
+.cp-negative { color: var(--norinde-fg); }
+
+/* Escenario: capas + resplandor, detrás del vidrio */
+.cp-stage { position: relative; overflow: hidden; background: var(--bg); }
+.cp-glow { position: absolute; border-radius: var(--radius-pill); background: radial-gradient(circle, var(--glow), rgba(0,0,0,0) 68%); pointer-events: none; }
+.cp-capas { position: absolute; display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
+.cp-capas > span { display: block; height: 36px; border-radius: var(--radius-pill); }
+.cp-capas > span:nth-child(1) { background: var(--capa-1); margin-left: 140px; width: 320px; }
+.cp-capas > span:nth-child(2) { background: var(--capa-2); margin-left: 80px; width: 420px; }
+.cp-capas > span:nth-child(3) { background: var(--capa-3); margin-left: 40px; width: 150px; }
+.cp-capas > span:nth-child(4) { background: var(--capa-4); margin-left: 20px; width: 150px; }
+.cp-capas > span:nth-child(5) { background: var(--capa-5); margin-left: 20px; width: 150px; }
+.cp-capas > span:nth-child(6) { background: var(--capa-6); margin-left: 40px; width: 150px; }
+.cp-capas > span:nth-child(7) { background: var(--capa-7); margin-left: 80px; width: 420px; }
+.cp-capas > span:nth-child(8) { background: var(--capa-8); margin-left: 140px; width: 320px; }
+
+/* Vidrio y superficie */
+.cp-glass { background: var(--glass); -webkit-backdrop-filter: var(--blur-glass); backdrop-filter: var(--blur-glass); border: 1px solid var(--glass-border); box-shadow: var(--shadow-glass); }
+.cp-surface { background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-surface); }
+
+/* Boton */
+.cp-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 600; padding: 12px 22px; border-radius: var(--radius-pill); border: 1px solid transparent; cursor: pointer; white-space: nowrap; transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease; }
+.cp-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cp-btn:active { transform: translateY(1px); }
+.cp-btn--primary { background: var(--action); color: var(--on-action); box-shadow: var(--shadow-action); }
+.cp-btn--secondary { background: var(--glass); color: var(--ink); border-color: var(--line-strong); }
+.cp-btn--secondary:hover { background: var(--glass-strong); }
+.cp-btn--ghost { background: transparent; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; padding-left: 4px; padding-right: 4px; }
+.cp-btn--sm { font-size: 13px; padding: 8px 16px; }
+.cp-btn[disabled] { opacity: .45; cursor: not-allowed; box-shadow: none; }
+
+/* EtiquetaMargen */
+.cp-chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 12px; line-height: 16px; border-radius: var(--radius-pill); padding: 4px 10px; white-space: nowrap; }
+.cp-chip--rinde { background: var(--rinde-bg); color: var(--rinde-fg); }
+.cp-chip--justo { background: var(--justo-bg); color: var(--justo-fg); }
+.cp-chip--norinde { background: var(--norinde-bg); color: var(--norinde-fg); }
+
+/* TarjetaNumero */
+.cp-kpi { display: flex; flex-direction: column; gap: 6px; padding: 18px var(--space-5); border-radius: var(--radius-lg); }
+.cp-kpi__label { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.cp-kpi__value { font-family: var(--font-mono); font-size: 28px; line-height: 34px; font-weight: 500; letter-spacing: -0.03em; color: var(--ink); }
+.cp-kpi__note { font-size: 12px; line-height: 17px; color: var(--ink-muted); }
+
+/* Aviso */
+.cp-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: var(--space-4) 18px; border-radius: var(--radius-lg); }
+.cp-aviso__dot { flex: none; width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--alert); box-shadow: 0 0 0 4px rgba(255,194,60,0.20); }
+.cp-aviso__text { flex: 1 1 260px; margin: 0; color: var(--ink); }
+.cp-aviso__text strong { font-weight: 600; }
+
+/* TablaCatalogo */
+.cp-table-card { padding: 22px var(--space-6); border-radius: 24px; }
+.cp-table-card__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-3); }
+.cp-table-card__head h2 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; }
+.cp-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
+.cp-table th { font-size: 12px; font-weight: 500; color: var(--ink-muted); text-align: left; padding: 8px 0; }
+.cp-table td { border-top: 1px solid var(--line); padding: 12px 0; vertical-align: middle; }
+.cp-table .num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; padding-left: var(--space-4); }
+.cp-table .sub { font-size: 12px; line-height: 17px; color: var(--ink-muted); }
+.cp-table .name { font-weight: 600; }
+
+/* NavLateral */
+.cp-nav { display: flex; flex-direction: column; gap: 4px; padding: 20px 14px; border-radius: var(--radius-xl); }
+.cp-nav__brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 20px; font-size: 22px; font-weight: 600; letter-spacing: -0.04em; }
+.cp-nav__item { display: flex; align-items: center; gap: var(--space-3); padding: 11px 12px; border-radius: var(--radius-md); font-size: 14px; color: var(--ink-muted); text-decoration: none; }
+.cp-nav__item:hover { color: var(--ink); }
+.cp-nav__item:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cp-nav__item[aria-current="page"] { color: var(--ink); font-weight: 600; background: var(--glass-strong); box-shadow: inset 0 1px 0 var(--glass-highlight); }
+.cp-nav__item svg { flex: none; width: 18px; height: 18px; }
+.cp-nav__foot { margin-top: var(--space-4); padding: 14px 12px 4px; border-top: 1px solid var(--line); font-size: 12px; line-height: 17px; color: var(--ink-muted); }
+.cp-nav__foot b { display: block; color: var(--ink); font-weight: 600; }
+
+/* CampoBusqueda */
+.cp-field { display: inline-flex; flex-direction: column; gap: 6px; }
+.cp-field__label { font-size: 12px; line-height: 17px; color: var(--ink-muted); }
+.cp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cp-input { box-sizing: border-box; width: 280px; max-width: 100%; font-family: var(--font-sans); font-size: 14px; line-height: 20px; padding: 11px 18px; border-radius: var(--radius-pill); border: 1px solid var(--line-strong); background: var(--glass-strong); -webkit-backdrop-filter: var(--blur-glass); backdrop-filter: var(--blur-glass); color: var(--ink); box-shadow: inset 0 1px 0 var(--glass-highlight); }
+.cp-input::placeholder { color: var(--ink-subtle); }
+.cp-input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

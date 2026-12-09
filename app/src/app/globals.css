@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+/*
+  Capora — tokens del sistema de diseño (diseno/sistema/project/tokens.json).
+  Noche es el modo principal; Día es opcional. Cambia con data-theme en <html>.
+*/
+
+:root,
+[data-theme="noche"] {
+  --bg: #0a0910;
+  --surface: #121019;
+  --surface-sunken: #1d1a28;
+  --glass: rgba(22, 19, 34, 0.55);
+  --glass-strong: rgba(22, 19, 34, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-highlight: rgba(255, 255, 255, 0.08);
+  --line: rgba(255, 255, 255, 0.07);
+  --line-strong: #64616e;
+  --ink: #f4f2fa;
+  --ink-muted: #a9a4b8;
+  --ink-subtle: #8c8799;
+  --action: #f4f2fa;
+  --on-action: #0a0910;
+  --brand: #a78bfa;
+  --brand-text: #c4b5fd;
+  --focus: #c4b5fd;
+  --rinde-bg: rgba(167, 139, 250, 0.16);
+  --rinde-fg: #c4b5fd;
+  --justo-bg: rgba(255, 194, 60, 0.14);
+  --justo-fg: #ffd27a;
+  --norinde-bg: rgba(255, 107, 94, 0.15);
+  --norinde-fg: #ff8a80;
+  --alert: #ffc23c;
+  --capa-1: #c3b0fa;
+  --capa-2: #a58af0;
+  --capa-3: #8a6ae0;
+  --capa-4: #7350cc;
+  --capa-5: #5e3db0;
+  --capa-6: #4c3193;
+  --capa-7: #3a2675;
+  --capa-8: #2b1d5c;
+  --glow: rgba(124, 92, 255, 0.45);
+  --shadow-glass: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 60px rgba(0, 0, 0, 0.45);
+  --shadow-surface: 0 24px 60px rgba(0, 0, 0, 0.45);
+  --shadow-action: 0 8px 28px rgba(124, 92, 255, 0.45);
+  color-scheme: dark;
+}
+
+[data-theme="dia"] {
+  --bg: #f2f3f5;
+  --surface: #ffffff;
+  --surface-sunken: #f2f3f5;
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-strong: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.8);
+  --glass-highlight: rgba(255, 255, 255, 0.9);
+  --line: #eef0f2;
+  --line-strong: #7f848c;
+  --ink: #0b0b0c;
+  --ink-muted: #4f535a;
+  --ink-subtle: #676c75;
+  --action: #0b0b0c;
+  --on-action: #ffffff;
+  --brand: #0e5e57;
+  --brand-text: #0e5e57;
+  --focus: #0e5e57;
+  --rinde-bg: #ddf1ee;
+  --rinde-fg: #0e5e57;
+  --justo-bg: #fff0c7;
+  --justo-fg: #8a5300;
+  --norinde-bg: #fde1dc;
+  --norinde-fg: #b42318;
+  --capa-1: #d5e8e5;
+  --capa-2: #c2deda;
+  --capa-3: #a9d0ca;
+  --capa-4: #8dbfb8;
+  --capa-5: #6faaa2;
+  --capa-6: #4f9189;
+  --capa-7: #2f7870;
+  --capa-8: #0e5e57;
+  --glow: rgba(14, 94, 87, 0.18);
+  --shadow-glass: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 20px 50px rgba(11, 11, 12, 0.08);
+  --shadow-surface: 0 1px 2px rgba(11, 11, 12, 0.05), 0 16px 40px rgba(11, 11, 12, 0.06);
+  --shadow-action: 0 8px 20px rgba(11, 11, 12, 0.22);
+  color-scheme: light;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-glass-border: var(--glass-border);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-brand: var(--brand);
+  --color-brand-text: var(--brand-text);
+  --color-focus: var(--focus);
+  --color-rinde-bg: var(--rinde-bg);
+  --color-rinde-fg: var(--rinde-fg);
+  --color-justo-bg: var(--justo-bg);
+  --color-justo-fg: var(--justo-fg);
+  --color-norinde-bg: var(--norinde-bg);
+  --color-norinde-fg: var(--norinde-fg);
+  --color-alert: var(--alert);
+
+  --radius-sm: 12px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+
+  --shadow-glass: var(--shadow-glass);
+  --shadow-surface: var(--shadow-surface);
+  --shadow-action: var(--shadow-action);
+}
+
+/* Vidrio: solo sobre capas o resplandor (ver README del sistema). */
+@utility glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-glass);
+}
+
+@utility glass-strong {
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-glass);
+}
+
+/* Superficie sólida: todo lo que tenga números en tabla. */
+@utility solid {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-surface);
+}
+
+@utility tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+::placeholder {
+  color: var(--ink-subtle);
+}

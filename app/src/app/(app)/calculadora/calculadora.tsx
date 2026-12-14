@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { ElegirMultiplicador } from "@/components/app/elegir-multiplicador";
 import { SelectorModelo } from "@/components/app/selector-modelo";
-import { KWH_PROMEDIO } from "@/lib/impresoras";
+import { buscarModelo, KWH_PROMEDIO } from "@/lib/impresoras";
 import { Button } from "@/components/ui/button";
 import { Campo, Selector } from "@/components/ui/campo";
 import { Panel } from "@/components/ui/panel";
@@ -13,6 +13,7 @@ import type { CanalVenta, Impresora, Insumo, Taller } from "@/lib/datos/tipos";
 import { formatARS, formatMult, formatPct } from "@/lib/format";
 import { leerNumero, numParaCampo, pctParaCampo } from "@/lib/numeros";
 import { guardarComoProducto } from "./acciones";
+import { Importar3mf, type DatosImportados } from "./importar-3mf";
 
 type Props = {
   taller: Pick<Taller, "precioKwh" | "reservaFallas" | "horaTrabajo" | "multObjetivo">;
@@ -40,6 +41,27 @@ export function Calculadora({ taller, impresoras, filamentos, canales }: Props) 
   const [trabajo, setTrabajo] = useState("");
   const [extra, setExtra] = useState("");
   const [mult, setMult] = useState(Math.round(taller.multObjetivo * 10) / 10);
+
+  const [nombreSugerido, setNombreSugerido] = useState("");
+
+  /** Datos que llegan del .3mf: tiempo, gramos, impresora y nombre. */
+  const importar = (d: DatosImportados) => {
+    setNombreSugerido(d.nombre);
+    setHoras(d.minutos == null ? "" : String(Math.floor(d.minutos / 60)));
+    setMinutos(d.minutos == null ? "" : String(d.minutos % 60));
+    setGramos(d.gramos == null ? "" : numParaCampo(d.gramos));
+    if (!d.impresora) return;
+    const propia = impresoras.find((i) => i.modelo === d.impresora);
+    if (propia) {
+      setImpresoraId(propia.id);
+      return;
+    }
+    const conocida = buscarModelo(d.impresora);
+    if (conocida && impresoraId === "otra") {
+      setModelo(d.impresora);
+      setConsumo(String(conocida.watts));
+    }
+  };
 
   const impresora = impresoras.find((i) => i.id === impresoraId) ?? null;
   const filamento = conPrecio.find((f) => f.id === filamentoId) ?? null;
@@ -94,6 +116,10 @@ export function Calculadora({ taller, impresoras, filamentos, canales }: Props) 
   return (
     <div className="flex flex-wrap items-start gap-5">
       <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
+        <Panel titulo="Desde el laminador" descripcion="Con el .3mf de Bambu Studio u OrcaSlicer se completan solos el tiempo, los gramos y la impresora.">
+          <Importar3mf onImportar={importar} />
+        </Panel>
+
         <Panel titulo="Impresora y luz">
           <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
             <Selector etiqueta="Impresora" name="impresora" value={impresoraId} onChange={(e) => setImpresoraId(e.target.value)}>
@@ -236,7 +262,7 @@ export function Calculadora({ taller, impresoras, filamentos, canales }: Props) 
         <Panel titulo="Guardar como producto">
           {puedeGuardar ? (
             <form action={guardar} className="flex flex-col gap-3">
-              <Campo etiqueta="Nombre del producto" name="nombre" placeholder="Llavero con nombre" />
+              <Campo key={nombreSugerido} etiqueta="Nombre del producto" name="nombre" defaultValue={nombreSugerido} placeholder="Llavero con nombre" />
               <Button type="submit" variant="secondary" size="sm" disabled={guardando} className="self-start">
                 {guardando ? "Guardando…" : "Guardar en el catálogo"}
               </Button>

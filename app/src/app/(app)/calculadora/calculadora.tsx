@@ -239,6 +239,20 @@ export function Calculadora({ taller, impresoras, filamentos, canales }: Props) 
             <div className="text-xs opacity-70">Venta directa, sin comisiones</div>
           </div>
 
+          {vacio ? null : (
+            <Link
+              href={`/presupuestos/nuevo?${new URLSearchParams({
+                descripcion: nombreSugerido || "Pieza impresa en 3D",
+                precio: String(Math.ceil(r.directo / 100) * 100),
+                impresion: String(Math.round(r.costo.unidad.impresion * 100) / 100),
+                insumos: String(Math.round(r.costo.unidad.insumos * 100) / 100),
+              })}`}
+              className="mt-3 inline-flex text-[13px] font-semibold text-ink underline underline-offset-[3px]"
+            >
+              Hacer un presupuesto con este precio →
+            </Link>
+          )}
+
           {r.porCanal.length > 0 ? (
             <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
               {r.porCanal.map(({ canal, precio }) => (

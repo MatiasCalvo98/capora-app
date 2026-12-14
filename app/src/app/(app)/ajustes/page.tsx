@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Lock } from "lucide-react";
 import { Encabezado } from "@/components/app/encabezado";
 import { CargandoPantalla } from "@/components/ui/esqueleto";
 import { FilaEditable } from "@/components/ui/fila-editable";
@@ -6,7 +7,7 @@ import { Panel, Vacio } from "@/components/ui/panel";
 import { costoHoraImpresora } from "@/lib/calculo-producto";
 import { leerCanales, leerImpresoras, leerTaller, sesion } from "@/lib/datos/leer";
 import { formatARS, formatPct } from "@/lib/format";
-import { CanalesTipicos, EditarCanal, EditarImpresora, FormContrasena, FormMultiplicadores, FormTaller, NuevaImpresora, NuevoCanal } from "./formularios";
+import { CanalesTipicos, EditarCanal, EditarImpresora, FormContacto, FormContrasena, FormLogo, FormMultiplicadores, FormTaller, NuevaImpresora, NuevoCanal } from "./formularios";
 
 export const metadata = { title: "Ajustes" };
 
@@ -22,7 +23,9 @@ export default function Ajustes() {
 }
 
 async function Contenido() {
-  const [taller, impresoras, canales, { usuario }] = await Promise.all([leerTaller(), leerImpresoras(), leerCanales(), sesion()]);
+  const [taller, impresoras, canales, { usuario, supabase }] = await Promise.all([leerTaller(), leerImpresoras(), leerCanales(), sesion()]);
+  const urlLogo =
+    taller.plan === "pro" && taller.logoPath ? ((await supabase.storage.from("logos").createSignedUrl(taller.logoPath, 3600)).data?.signedUrl ?? null) : null;
 
   return (
     <>
@@ -32,6 +35,37 @@ async function Contenido() {
 
       <Panel titulo="Multiplicador" descripcion="Cuántas veces cobrás el costo de impresión. Es lo que usa Capora para sugerir precios y marcar qué rinde.">
         <FormMultiplicadores taller={taller} />
+      </Panel>
+
+      <Panel
+        titulo="Tus presupuestos"
+        descripcion="Lo que va en el encabezado del PDF."
+        acciones={
+          <span className={taller.plan === "pro" ? "rounded-full bg-brand px-2.5 py-1 text-xs font-semibold text-white" : "rounded-full border border-line-strong px-2.5 py-1 text-xs font-medium text-ink-muted"}>
+            Plan {taller.plan === "pro" ? "Pro" : "Gratis"}
+          </span>
+        }
+      >
+        <div className="flex flex-col gap-6">
+          <FormContacto contacto={taller.contacto} />
+          <div className="border-t border-line pt-5">
+            <h3 className="m-0 mb-1 text-sm font-semibold">Tu logo</h3>
+            {taller.plan === "pro" ? (
+              <>
+                <p className="mt-0 mb-4 text-[13px] text-ink-muted">Reemplaza la marca de Capora en tus presupuestos.</p>
+                <FormLogo urlLogo={urlLogo} />
+              </>
+            ) : (
+              <div className="flex gap-3 rounded-lg border border-dashed border-line-strong px-4 py-3.5 text-[13px] leading-5 text-ink-muted">
+                <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <p className="m-0">
+                  Poner tu propio logo es del <b className="font-semibold text-ink">plan Pro</b>. Mientras tanto, tus presupuestos salen con el nombre de tu taller y la marca
+                  de Capora.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
       </Panel>
 
       <Panel titulo="Impresoras" descripcion="Cada hora de impresión suma el desgaste de la máquina y la luz que consume.">

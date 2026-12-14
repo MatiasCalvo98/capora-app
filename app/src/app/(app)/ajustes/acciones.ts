@@ -159,3 +159,47 @@ export async function cambiarContrasena(_: Resultado, datos: FormData): Promise<
   }
   return exito("Contraseña guardada. Ya podés entrar con ella.");
 }
+
+export async function guardarContacto(_: Resultado, datos: FormData): Promise<Resultado> {
+  const contacto = texto(datos.get("contacto")).slice(0, 200) || null;
+  const { supabase, tallerId } = await sesion();
+  const { error } = await supabase.from("talleres").update({ contacto }).eq("id", tallerId);
+  if (error) return falloBase(error);
+  refrescar();
+  return exito("Guardado. Sale en el encabezado de tus presupuestos.");
+}
+
+const TIPOS_LOGO: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg" };
+
+/** Sube el logo del taller (solo plan Pro; Storage también lo controla). */
+export async function subirLogo(_: Resultado, datos: FormData): Promise<Resultado> {
+  const archivo = datos.get("logo");
+  if (!(archivo instanceof File) || archivo.size === 0) return fallo("Elegí una imagen.");
+  const extension = TIPOS_LOGO[archivo.type];
+  if (!extension) return fallo("El logo tiene que ser PNG o JPG.");
+  if (archivo.size > 1024 * 1024) return fallo("El logo tiene que pesar menos de 1 MB.");
+
+  const { supabase, tallerId } = await sesion();
+  const { data: taller, error: errorTaller } = await supabase.from("talleres").select("plan, logo_path").eq("id", tallerId).single();
+  if (errorTaller) return falloBase(errorTaller);
+  if (taller.plan !== "pro") return fallo("Tu propio logo es del plan Pro.");
+
+  const ruta = `${tallerId}/logo-${Date.now()}.${extension}`;
+  const { error } = await supabase.storage.from("logos").upload(ruta, archivo, { contentType: archivo.type });
+  if (error) return fallo("No se pudo subir el logo. Probá de nuevo.");
+  const { error: errorGuardar } = await supabase.from("talleres").update({ logo_path: ruta }).eq("id", tallerId);
+  if (errorGuardar) return falloBase(errorGuardar);
+  if (taller.logo_path) await supabase.storage.from("logos").remove([taller.logo_path]);
+  refrescar();
+  return exito("Listo: tus presupuestos ya salen con tu logo.");
+}
+
+export async function quitarLogo(): Promise<Resultado> {
+  const { supabase, tallerId } = await sesion();
+  const { data: taller } = await supabase.from("talleres").select("logo_path").eq("id", tallerId).single();
+  const { error } = await supabase.from("talleres").update({ logo_path: null }).eq("id", tallerId);
+  if (error) return falloBase(error);
+  if (taller?.logo_path) await supabase.storage.from("logos").remove([taller.logo_path]);
+  refrescar();
+  return exito();
+}

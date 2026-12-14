@@ -10,7 +10,14 @@ export type Taller = {
   precioKwh: number;
   horaTrabajo: number;
   reservaFallas: number;
+  plan: Plan;
+  /** WhatsApp, Instagram, email: va en el encabezado de los presupuestos. */
+  contacto: string | null;
+  /** Ruta del logo en Storage (solo se usa con plan Pro). */
+  logoPath: string | null;
 };
+
+export type Plan = "gratis" | "pro";
 
 export type Impresora = {
   id: string;
@@ -70,3 +77,40 @@ export type PrecioProducto = { productoId: string; canalId: string; precio: numb
 
 export const UNIDAD_TEXTO: Record<UnidadInsumo, string> = { g: "g", u: "u", ml: "ml" };
 export const TIPO_TEXTO: Record<TipoInsumo, string> = { filamento: "Filamento", insumo: "Insumo", packaging: "Packaging" };
+
+export type EstadoPresupuesto = "borrador" | "enviado" | "aceptado" | "rechazado" | "vencido";
+
+export const ESTADO_PRESUPUESTO_TEXTO: Record<EstadoPresupuesto, string> = {
+  borrador: "Borrador",
+  enviado: "Enviado",
+  aceptado: "Aceptado",
+  rechazado: "Rechazado",
+  vencido: "Vencido",
+};
+
+export type ItemPresupuesto = {
+  id: string;
+  productoId: string | null;
+  descripcion: string;
+  cantidad: number;
+  precioUnitario: number;
+  /** Costo por unidad al presupuestar, separado para calcular el multiplicador. */
+  costo: { impresion: number; insumos: number };
+  orden: number;
+};
+
+export type Cliente = { id: string; nombre: string; contacto: string | null };
+
+export type Presupuesto = {
+  id: string;
+  numero: number;
+  estado: EstadoPresupuesto;
+  cliente: Cliente | null;
+  canalId: string | null;
+  validoHasta: string | null;
+  descuentoPct: number;
+  senaPct: number;
+  notas: string | null;
+  creado: string;
+  items: ItemPresupuesto[];
+};

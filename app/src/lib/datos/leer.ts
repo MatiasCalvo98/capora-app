@@ -40,6 +40,10 @@ export const leerTaller = cache(async (): Promise<Taller> => {
     precioKwh: aPesos(data.precio_kwh_centavos),
     horaTrabajo: aPesos(data.hora_trabajo_centavos),
     reservaFallas: Number(data.reserva_fallas),
+    // Antes de correr la migración de planes estas columnas no existen.
+    plan: data.plan === "pro" ? "pro" : "gratis",
+    contacto: data.contacto ?? null,
+    logoPath: data.logo_path ?? null,
   };
 });
 

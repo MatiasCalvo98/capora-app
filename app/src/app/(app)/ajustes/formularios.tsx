@@ -17,7 +17,10 @@ import {
   crearImpresora,
   editarCanal,
   editarImpresora,
+  guardarContacto,
   guardarMultiplicadores,
+  quitarLogo,
+  subirLogo,
   guardarTaller,
   quitarCanal,
   quitarImpresora,
@@ -169,5 +172,50 @@ export function FormContrasena() {
         <Campo etiqueta="Repetila" name="repetir" type="password" autoComplete="new-password" />
       </Campos>
     </FormAccion>
+  );
+}
+
+export function FormContacto({ contacto }: { contacto: string | null }) {
+  return (
+    <FormAccion accion={guardarContacto}>
+      <Campo
+        etiqueta="Tu contacto"
+        name="contacto"
+        defaultValue={contacto ?? ""}
+        placeholder="WhatsApp 11 5555-5555 · @mitaller"
+        ayuda="Va debajo del nombre del taller en cada presupuesto."
+      />
+    </FormAccion>
+  );
+}
+
+export function FormLogo({ urlLogo }: { urlLogo: string | null }) {
+  return (
+    <div className="flex flex-col gap-4">
+      {urlLogo ? (
+        <div className="flex flex-wrap items-center gap-4">
+          {/* eslint-disable-next-line @next/next/no-img-element -- URL firmada y temporal de Storage */}
+          <img src={urlLogo} alt="Logo del taller" className="max-h-16 max-w-[180px] rounded-md bg-white object-contain p-2" />
+          <BotonAccion accion={quitarLogo} confirmar="¿Quitar el logo? Los presupuestos van a salir con el nombre del taller.">
+            Quitar logo
+          </BotonAccion>
+        </div>
+      ) : null}
+      <FormAccion accion={subirLogo} textoBoton={urlLogo ? "Cambiar logo" : "Subir logo"} variante="secondary" limpiar>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor="campo-logo" className="text-[13px] font-medium text-ink-muted">
+            Imagen del logo
+          </label>
+          <input
+            id="campo-logo"
+            name="logo"
+            type="file"
+            accept="image/png,image/jpeg"
+            className="text-sm text-ink-muted file:mr-3 file:rounded-full file:border file:border-line-strong file:bg-surface-sunken file:px-3.5 file:py-1.5 file:text-[13px] file:font-semibold file:text-ink"
+          />
+          <p className="m-0 text-xs text-ink-subtle">PNG o JPG de hasta 1 MB. Con fondo transparente o blanco queda mejor.</p>
+        </div>
+      </FormAccion>
+    </div>
   );
 }

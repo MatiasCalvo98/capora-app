@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { analizarProducto, costoHoraImpresora } from "./calculo-producto";
 import type { CanalVenta, Impresora, Insumo, Taller } from "./datos/tipos";
 
-const taller: Taller = { id: "t", nombre: "Taller", multObjetivo: 3, multMinimo: 2, precioKwh: 100, horaTrabajo: 6000, reservaFallas: 0.05 };
+const taller: Taller = { id: "t", nombre: "Taller", multObjetivo: 3, multMinimo: 2, precioKwh: 100, horaTrabajo: 6000, reservaFallas: 0.05, plan: "gratis", contacto: null, logoPath: null };
 const impresora: Impresora = { id: "a1", nombre: "A1", modelo: "Bambu Lab A1", amortizacionHora: 410, consumoWatts: 100 };
 const insumo = (id: string, tipo: Insumo["tipo"], presentacion: number, precio: number | null): Insumo => ({
   id,

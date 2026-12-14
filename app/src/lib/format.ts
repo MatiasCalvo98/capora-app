@@ -20,3 +20,10 @@ export function formatDuracion(minutos: number): string {
   if (h === 0) return `${m} min`;
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
+
+const multiplicador = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
+
+/** 3 → "×3" · 2.44 → "×2,4". */
+export function formatMult(valor: number): string {
+  return `×${multiplicador.format(valor)}`;
+}

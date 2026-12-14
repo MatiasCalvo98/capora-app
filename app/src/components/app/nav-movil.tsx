@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
@@ -7,14 +8,12 @@ import { Isotipo } from "./isotipo";
 import { SECCIONES, esRutaActiva } from "./secciones";
 import { cn } from "@/lib/utils";
 
-const PESTANIAS = SECCIONES.filter((s) => s.href !== "/ajustes");
+/** Presupuestos todavía no está construido: queda fuera de las pestañas del celular. */
+const PESTANIAS = SECCIONES.filter((s) => s.href !== "/ajustes" && s.href !== "/presupuestos");
 const AJUSTES = SECCIONES.find((s) => s.href === "/ajustes")!;
 
 /** Navegación de celular y tablet: barra superior con marca y acciones, y pestañas fijas abajo. */
 export function NavMovil({ acciones }: { acciones?: React.ReactNode }) {
-  const ruta = usePathname();
-  const ajustesActiva = esRutaActiva(ruta, AJUSTES.href);
-
   return (
     <>
       <header className="glass sticky top-3 z-20 flex items-center justify-between rounded-full py-1 pr-1.5 pl-4 lg:hidden">
@@ -27,8 +26,7 @@ export function NavMovil({ acciones }: { acciones?: React.ReactNode }) {
           <Link
             href={AJUSTES.href}
             aria-label="Ajustes"
-            aria-current={ajustesActiva ? "page" : undefined}
-            className={cn("flex size-11 items-center justify-center rounded-full", ajustesActiva ? "bg-glass-strong text-ink" : "text-ink-muted hover:text-ink")}
+            className="flex size-11 items-center justify-center rounded-full text-ink-muted hover:text-ink"
           >
             <AJUSTES.Icono className="size-5" strokeWidth={1.75} aria-hidden="true" />
           </Link>
@@ -39,8 +37,23 @@ export function NavMovil({ acciones }: { acciones?: React.ReactNode }) {
         aria-label="Principal"
         className="glass-strong fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 grid grid-cols-5 rounded-[26px] p-1.5 lg:hidden"
       >
+        <Suspense fallback={<Pestanias ruta={null} />}>
+          <PestaniasActivas />
+        </Suspense>
+      </nav>
+    </>
+  );
+}
+
+function PestaniasActivas() {
+  return <Pestanias ruta={usePathname()} />;
+}
+
+function Pestanias({ ruta }: { ruta: string | null }) {
+  return (
+    <>
         {PESTANIAS.map(({ href, label, Icono }) => {
-          const activa = esRutaActiva(ruta, href);
+          const activa = ruta != null && esRutaActiva(ruta, href);
           return (
             <Link
               key={href}
@@ -63,7 +76,6 @@ export function NavMovil({ acciones }: { acciones?: React.ReactNode }) {
             </Link>
           );
         })}
-      </nav>
     </>
   );
 }

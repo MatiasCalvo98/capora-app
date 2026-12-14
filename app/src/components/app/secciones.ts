@@ -1,7 +1,8 @@
-import { CircleDot, FileText, House, LayoutGrid, Package, Settings } from "lucide-react";
+import { Calculator, CircleDot, FileText, House, LayoutGrid, Package, Settings } from "lucide-react";
 
 export const SECCIONES = [
   { href: "/", label: "Inicio", Icono: House },
+  { href: "/calculadora", label: "Calculadora", Icono: Calculator },
   { href: "/catalogo", label: "Catálogo", Icono: LayoutGrid },
   { href: "/presupuestos", label: "Presupuestos", Icono: FileText },
   { href: "/pedidos", label: "Pedidos", Icono: Package },

@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
@@ -8,17 +9,34 @@ import { SECCIONES, esRutaActiva } from "./secciones";
 import { cn } from "@/lib/utils";
 
 /** Navegación de escritorio (desde 1024 px). En pantallas chicas la reemplaza NavMovil. */
-export function NavLateral({ pie }: { pie?: React.ReactNode }) {
-  const ruta = usePathname();
-
+export function NavLateral({ taller, pie }: { taller?: React.ReactNode; pie?: React.ReactNode }) {
   return (
     <nav aria-label="Principal" className="glass sticky top-5 hidden h-[calc(100dvh-40px)] w-[240px] flex-none flex-col gap-1 rounded-xl px-3.5 py-5 lg:flex">
       <Link href="/" className="flex items-center gap-2.5 px-2.5 pt-1 pb-5 text-[22px] font-semibold tracking-[-0.04em]">
         <Isotipo />
         capora
       </Link>
+      <Suspense fallback={<Enlaces ruta={null} />}>
+        <EnlacesActivos />
+      </Suspense>
+      <div className="mt-auto flex flex-col gap-3 border-t border-line px-3 pt-3.5 pb-1">
+        {taller}
+        {pie}
+      </div>
+    </nav>
+  );
+}
+
+function EnlacesActivos() {
+  return <Enlaces ruta={usePathname()} />;
+}
+
+/** `ruta` null: todavía no se sabe la ruta (prerender), se muestran sin activa. */
+function Enlaces({ ruta }: { ruta: string | null }) {
+  return (
+    <>
       {SECCIONES.map(({ href, label, Icono }) => {
-        const activa = esRutaActiva(ruta, href);
+        const activa = ruta != null && esRutaActiva(ruta, href);
         return (
           <Link
             key={href}
@@ -41,13 +59,6 @@ export function NavLateral({ pie }: { pie?: React.ReactNode }) {
           </Link>
         );
       })}
-      <div className="mt-auto flex flex-col gap-3 border-t border-line px-3 pt-3.5 pb-1">
-        <div className="text-xs leading-[17px] text-ink-muted">
-          Mi taller
-          <b className="block font-semibold text-ink">1 impresora · Bambu Lab A1</b>
-        </div>
-        {pie}
-      </div>
-    </nav>
+    </>
   );
 }

@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import { Capas } from "@/components/app/capas";
 import { CerrarSesion } from "@/components/app/cerrar-sesion";
 import { NavLateral } from "@/components/app/nav-lateral";
 import { NavMovil } from "@/components/app/nav-movil";
+import { ResumenTaller } from "@/components/app/resumen-taller";
 import { SelectorModo } from "@/components/app/selector-modo";
 import { supabaseConfigurado } from "@/lib/supabase/env";
 
@@ -11,6 +13,13 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <Capas />
       <div className="relative mx-auto flex max-w-[1400px] items-start gap-5">
         <NavLateral
+          taller={
+            supabaseConfigurado ? (
+              <Suspense fallback={<div className="h-[34px]" />}>
+                <ResumenTaller />
+              </Suspense>
+            ) : null
+          }
           pie={
             <>
               <SelectorModo />

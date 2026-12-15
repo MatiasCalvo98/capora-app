@@ -1,5 +1,40 @@
 # Capora · Prioridades de desarrollo
 
+## Sprint 2 · Pedidos, clientes y cobros
+
+Implementado en `codex/sprint-2-pedidos`. Permite seguir un trabajo desde la aceptación del presupuesto hasta la entrega y el cobro completo. Se verificó el recorrido con dos cuentas y talleres independientes en un entorno local con Supabase Auth y PostgREST.
+
+### Punto de partida
+
+Al cerrar el Sprint 1, «Lo aceptó» solo cambiaba el estado del presupuesto. Ya existían tablas para clientes, pedidos e ítems y un acumulado de dinero cobrado. Inicio consultaba las próximas cuatro entregas.
+
+### Orden de implementación
+
+1. **Pruebas de regresión y reglas.** Cubrir aceptación repetida y simultánea, presupuesto vacío, descuento, redondeo a centavos, seña solicitada, pagos parciales, anulación de un cobro y aislamiento entre talleres. Mantener las 42 pruebas previas.
+2. **Del presupuesto al pedido.** Al pulsar «Lo aceptó», mostrar cliente, total y fecha de entrega para confirmar. Guardar la aceptación, el pedido y sus ítems en una transacción. Conservar cantidades, precios, descuento, costos conocidos y condiciones del canal acordadas. Garantizar un único pedido por presupuesto en la base. Un reintento abre el existente y un fallo revierte toda la operación. Ofrecer «Crear pedido» para presupuestos ya aceptados sin pedido. Proteger el presupuesto vinculado contra cambios que alteren el acuerdo o borren el vínculo.
+3. **Tablero y ficha.** Adaptar el [diseño de Pedidos](diseno/direcciones-visuales/Pedidos.dc.html) a los componentes Día y Noche. Organizar los trabajos activos en Por imprimir, Imprimiendo y Para entregar. Permitir cambiar estado y fecha, ver los vencidos, entregar o cancelar con confirmación y consultar el historial. En móvil, usar una lista filtrable por estado. En Inicio, enlazar cada entrega a su pedido.
+4. **Cobros.** Registrar monto, fecha, medio y concepto de cada movimiento. Evitar duplicados por reintento y cobros superiores al saldo, incluso simultáneos. Recalcular el acumulado en la misma transacción. Corregir errores mediante anulación con motivo. Al cancelar un pedido con cobros, conservar el historial y señalar el importe a revisar. Mostrar entregados con saldo en «Por cobrar».
+5. **Clientes.** Buscar por nombre o contacto, elegir un cliente existente o crearlo y consultar su historial de presupuestos, pedidos y saldos. Usar el identificador del cliente para distinguir homónimos. Mantener los pedidos sin cliente separados de las fichas personales.
+6. **Verificación.** Probar el recorrido en una preview aislada, en móvil y escritorio y en ambos temas. Verificar permisos por taller, migración sobre datos anteriores, guardado y reapertura, PDF y totales. Ejecutar pruebas, lint y compilación. Mantener la publicación separada de la revisión.
+
+### Caso de aceptación
+
+Usar cuatro piezas a $4.600, descuento del 10 % y seña solicitada del 50 %. El presupuesto suma $16.560 y pide $8.280 de seña.
+
+| Acción | Estado de producción | Cobrado | Saldo |
+| --- | --- | ---: | ---: |
+| Aceptar dos veces y comprobar que hay un solo pedido | Por imprimir | $0 | $16.560 |
+| Registrar la seña una vez | Por imprimir | $8.280 | $8.280 |
+| Imprimir y pasar a entrega | Para entregar | $8.280 | $8.280 |
+| Entregar antes del último pago | Entregado | $8.280 | $8.280 |
+| Registrar el saldo y volver a abrir la ficha | Entregado | $16.560 | $0 |
+
+Repetir con pago total anticipado. El pedido debe seguir en la cola de impresión aunque esté cobrado. Al modificar el catálogo, el importe acordado conserva su valor.
+
+### Alcance
+
+Empezar con pedidos originados en presupuestos y cobros registrados a mano. Dejar la creación directa de pedidos y la vista de calendario para evaluar después de probar el flujo principal. Las reservas de stock, las fallas, los pagos en línea y la conexión con impresoras quedan fuera de esta entrega.
+
 ## Sprint 1 · Cotización 3MF y guardado
 
 Rama inicial `codex/cotizacion-3mf`. Las pruebas automatizadas usan datos sintéticos y PostgreSQL en memoria.
@@ -27,7 +62,6 @@ La validación con archivos reales de OrcaSlicer queda para más adelante y no c
 
 | Orden | Entrega | Cómo comprobar el resultado |
 | --- | --- | --- |
-| 2 | Pedidos, clientes y cobros | Aceptar un presupuesto una sola vez, asignar fecha y seguir producción y pagos por separado |
 | 3 | Inventario y fallas | Reservar material, liberar al cancelar, registrar merma y descontar consumo real sin duplicados |
 | 4 | Rentabilidad y canales | Comparar lo previsto con lo cobrado y consumido, incluyendo envíos, financiación y publicidad cuando correspondan |
 | 5 | Adquisición y suscripciones | Cotizar sin registro, guardar con cuenta, probar límites y conservar historial al cambiar de plan |

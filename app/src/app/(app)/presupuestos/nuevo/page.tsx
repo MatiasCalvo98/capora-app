@@ -17,7 +17,7 @@ export default function Page({ searchParams }: PageProps<"/presupuestos/nuevo">)
       <Link href="/presupuestos" className="px-1 text-[13px] font-semibold text-ink-muted hover:text-ink">
         ← Presupuestos
       </Link>
-      <Encabezado titulo="Nuevo presupuesto" bajada="Primero los datos; después agregás los productos." />
+      <Encabezado titulo="Nuevo presupuesto" bajada="Completá los datos y después agregá los productos." />
       <Suspense fallback={<CargandoPantalla />}>
         <Contenido searchParams={searchParams} />
       </Suspense>
@@ -38,7 +38,7 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/presupues
       titulo="Datos del presupuesto"
       descripcion="El cliente se guarda para la próxima vez."
     >
-      <NuevoPresupuesto clientes={clientes} canales={canales} validoPorDefecto={sumarDias(hoyAR(), 15)} item={item} />
+      <NuevoPresupuesto inicial={clientes.find(c => c.id === params.cliente)} clientes={clientes} canales={canales} validoPorDefecto={sumarDias(hoyAR(), 15)} item={item} />
     </Panel>
   );
 }

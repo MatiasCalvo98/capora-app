@@ -14,22 +14,14 @@ const texto = (v: FormDataEntryValue | null) => String(v ?? "").trim();
 const refrescar = () => revalidatePath("/", "layout");
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
-type Supa = Awaited<ReturnType<typeof sesion>>["supabase"];
-
-/** Busca el cliente por nombre (sin distinguir mayúsculas) o lo crea. */
-async function clienteId(supabase: Supa, tallerId: string, nombre: string, contacto: string | null) {
-  if (!nombre) return null;
-  const { data: existente } = await supabase.from("clientes").select("id, contacto").eq("taller_id", tallerId).ilike("nombre", nombre).limit(1).maybeSingle();
-  if (existente) {
-    if (contacto && contacto !== existente.contacto) await supabase.from("clientes").update({ contacto }).eq("id", existente.id);
-    return existente.id as string;
-  }
-  const { data, error } = await supabase.from("clientes").insert({ taller_id: tallerId, nombre, contacto }).select("id").single();
-  if (error) throw error;
-  return data.id as string;
-}
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function leerDatos(datos: FormData) {
+  const clienteId = texto(datos.get("cliente_id"));
+  const nombre = texto(datos.get("cliente"));
+  const contacto = texto(datos.get("contacto"));
+  if ((clienteId && !uuid.test(clienteId)) || nombre.length > 160 || contacto.length > 200 || (!clienteId && !nombre && contacto))
+    return { error: "Revisá el nombre y el contacto del cliente." } as const;
   const descuento = texto(datos.get("descuento")) === "" ? 0 : leerPorcentaje(datos.get("descuento"));
   const sena = texto(datos.get("sena")) === "" ? 0 : leerPorcentaje(datos.get("sena"));
   const valido = texto(datos.get("valido_hasta"));
@@ -37,9 +29,10 @@ function leerDatos(datos: FormData) {
   if (sena == null || sena < 0 || sena > 1) return { error: "La seña va de 0% a 100%." } as const;
   if (valido && !FECHA.test(valido)) return { error: "Revisá la fecha de validez." } as const;
   return {
-    cliente: texto(datos.get("cliente")),
-    contacto: texto(datos.get("contacto")) || null,
+    cliente: nombre || null,
+    contacto: contacto || null,
     fila: {
+      cliente_id: clienteId || null,
       canal_id: texto(datos.get("canal_id")) || null,
       valido_hasta: valido || null,
       descuento_pct: descuento,
@@ -79,18 +72,15 @@ export async function editarPresupuesto(id: string, _: Resultado, datos: FormDat
   const r = leerDatos(datos);
   if ("error" in r) return fallo(r.error!);
   const { supabase, tallerId } = await sesion();
-  try {
-    const cliente = await clienteId(supabase, tallerId, r.cliente, r.contacto);
-    const { error } = await supabase.from("presupuestos").update({ ...r.fila, cliente_id: cliente }).eq("id", id);
-    if (error) return falloBase(error);
-  } catch (e) {
-    return falloBase(e as { code?: string });
-  }
+  const { error } = await supabase.rpc("crear_presupuesto", {
+    p_taller: tallerId, p_datos: { ...r.fila, cliente: r.cliente, contacto: r.contacto, editar_id: id },
+  });
+  if (error) return falloBase(error);
   refrescar();
   return exito();
 }
 
-const ESTADOS: EstadoPresupuesto[] = ["borrador", "enviado", "aceptado", "rechazado", "vencido"];
+const ESTADOS: EstadoPresupuesto[] = ["borrador", "enviado", "rechazado", "vencido"];
 
 export async function cambiarEstado(id: string, estado: EstadoPresupuesto): Promise<Resultado> {
   if (!ESTADOS.includes(estado)) return fallo("Estado desconocido.");
@@ -109,7 +99,7 @@ export async function borrarPresupuesto(id: string): Promise<Resultado> {
   redirect("/presupuestos");
 }
 
-async function siguienteOrden(supabase: Supa, presupuestoId: string) {
+async function siguienteOrden(supabase: Awaited<ReturnType<typeof sesion>>["supabase"], presupuestoId: string) {
   const { data } = await supabase.from("presupuesto_items").select("orden").eq("presupuesto_id", presupuestoId).order("orden", { ascending: false }).limit(1);
   return (data?.[0]?.orden ?? -1) + 1;
 }

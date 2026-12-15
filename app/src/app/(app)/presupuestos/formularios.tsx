@@ -9,6 +9,7 @@ import { ESTADO_PRESUPUESTO_TEXTO } from "@/lib/datos/tipos";
 import { leerNumero, numParaCampo, pctParaCampo } from "@/lib/numeros";
 import { precioItem, type ItemDesdeCalculadora } from "@/lib/item-calculadora";
 import { formatARS } from "@/lib/format";
+import { coincideCliente } from "@/lib/pedidos";
 import { cn } from "@/lib/utils";
 import {
   agregarItemMedida,
@@ -24,13 +25,39 @@ import {
 const caja =
   "w-full min-w-0 rounded-md border border-line-strong bg-surface-sunken px-3.5 py-2.5 text-[15px] text-ink outline-none transition-colors focus-visible:border-focus";
 
-function CamposDatos({
-  presupuesto,
-  seleccion,
-  clientes,
-  canales,
-  validoPorDefecto,
-}: {
+function ElegirCliente({ clientes, inicial }: { clientes: Cliente[]; inicial?: Cliente | null }) {
+  const [elegido, elegir] = useState(inicial ?? null);
+  const [nombre, escribir] = useState("");
+  const [contacto, cambiarContacto] = useState("");
+  const opciones = clientes.filter(c => coincideCliente(c, nombre)).slice(0, 6);
+  if (elegido) return (
+    <div className="col-span-full flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-sunken p-4 text-sm">
+      <input type="hidden" name="cliente_id" value={elegido.id} />
+      <div className="min-w-0 break-words"><b>{elegido.nombre}</b><div className="text-ink-muted">{elegido.contacto ?? "Sin contacto"}</div></div>
+      <button type="button" className="font-semibold underline" onClick={() => { elegir(null); escribir(""); cambiarContacto(""); }}>Cambiar cliente</button>
+    </div>
+  );
+  return (
+    <div className="col-span-full grid gap-3 sm:grid-cols-2">
+      <Campo etiqueta="Cliente" name="cliente" value={nombre} maxLength={160} onChange={e => escribir(e.target.value)}
+        placeholder="Buscá o escribí un nombre nuevo" autoComplete="off" />
+      <Campo etiqueta="Contacto del cliente" name="contacto" value={contacto} maxLength={200} onChange={e => cambiarContacto(e.target.value)}
+        placeholder="WhatsApp, Instagram o email" />
+      {!!opciones.length && <div className="col-span-full flex flex-wrap gap-2">
+        {opciones.map(c => <button type="button" key={c.id} onClick={() => elegir(c)}
+          className="max-w-full rounded-md border border-line-strong px-3 py-2 text-left text-xs break-words hover:bg-surface-sunken">
+          <b>{c.nombre}</b> · {c.contacto || c.origen || c.id.slice(-6)}
+        </button>)}
+      </div>}
+      <p className="col-span-full text-xs text-ink-muted">{nombre.trim()
+        ? "Elegí una coincidencia para usar su ficha. Si seguís con el nombre escrito, se creará un cliente nuevo."
+        : "Buscá por nombre o contacto. También podés presupuestar sin cliente."}</p>
+    </div>
+  );
+}
+
+function CamposDatos({ inicial, presupuesto, seleccion, clientes, canales, validoPorDefecto }: {
+  inicial?: Cliente;
   presupuesto?: Presupuesto;
   seleccion?: { id: string; cambiar: (id: string) => void };
   clientes: Cliente[];
@@ -39,21 +66,7 @@ function CamposDatos({
 }) {
   return (
     <Campos>
-      <Campo
-        etiqueta="Cliente"
-        name="cliente"
-        list="clientes-anteriores"
-        defaultValue={presupuesto?.cliente?.nombre ?? ""}
-        placeholder="Nombre o empresa"
-        autoComplete="off"
-        className="sm:col-span-2"
-      />
-      <datalist id="clientes-anteriores">
-        {clientes.map((c) => (
-          <option key={c.id} value={c.nombre} />
-        ))}
-      </datalist>
-      <Campo etiqueta="Contacto del cliente" name="contacto" defaultValue={presupuesto?.cliente?.contacto ?? ""} placeholder="WhatsApp, Instagram o email" />
+      <ElegirCliente key={presupuesto?.cliente?.id ?? "nuevo"} clientes={clientes} inicial={presupuesto?.cliente ?? inicial} />
       <Selector etiqueta="Canal" name="canal_id" {...(seleccion ? { value: seleccion.id, onChange: (e) => seleccion.cambiar(e.target.value) } : { defaultValue: presupuesto?.canalId ?? "" })} ayuda="Define los precios y las comisiones.">
         <option value="">Venta directa</option>
         {presupuesto?.canalHistorico && !canales.some((c) => c.id === presupuesto.canalId && (c.comisionPct || c.cargoFijo || c.iibbPct)) &&
@@ -88,6 +101,7 @@ function CamposDatos({
 
 
 export function NuevoPresupuesto({
+  inicial,
   clientes,
   canales,
   validoPorDefecto,
@@ -97,6 +111,7 @@ export function NuevoPresupuesto({
   canales: CanalVenta[];
   validoPorDefecto: string;
   item: ItemDesdeCalculadora | null;
+  inicial?: Cliente;
 }) {
   const [canal, setCanal] = useState(item?.canal ?? "");
   const precio = item && precioItem({ ...item, canal }, canales);
@@ -111,7 +126,7 @@ export function NuevoPresupuesto({
             <input key={k} type="hidden" name={`item_${k}`} value={item[k]} />)}
         </div>
       )}
-      <CamposDatos clientes={clientes} canales={canales} validoPorDefecto={validoPorDefecto} seleccion={{ id: canal, cambiar: setCanal }} />
+      <CamposDatos inicial={inicial} clientes={clientes} canales={canales} validoPorDefecto={validoPorDefecto} seleccion={{ id: canal, cambiar: setCanal }} />
     </FormAccion>
   );
 }
@@ -219,7 +234,7 @@ export function QuitarItem({ itemId, nombre }: { itemId: string; nombre: string 
 
 const SIGUIENTES: Record<EstadoPresupuesto, EstadoPresupuesto[]> = {
   borrador: ["enviado"],
-  enviado: ["aceptado", "rechazado"],
+  enviado: ["rechazado"],
   aceptado: ["enviado"],
   rechazado: ["enviado"],
   vencido: ["enviado"],

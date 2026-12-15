@@ -1,7 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FileDown } from "lucide-react";
+import { pedidoDePresupuesto } from "@/lib/datos/pedidos";
+import { aceptar } from "../../pedidos/acciones";
+import { FormAccion } from "@/components/ui/form-accion";
+import { Campo } from "@/components/ui/campo";
+import { aCentavos } from "@/lib/numeros";
+import { FileDown, ArrowUpRight } from "lucide-react";
 import { Encabezado } from "@/components/app/encabezado";
 import { EstadoPresupuestoChip } from "@/components/app/estado-presupuesto";
 import { buttonVariants } from "@/components/ui/button";
@@ -10,7 +15,7 @@ import { MarginChip } from "@/components/ui/margin-chip";
 import { Panel, Vacio } from "@/components/ui/panel";
 import { leerCatalogo } from "@/lib/datos/leer";
 import { leerClientes, leerPresupuesto } from "@/lib/datos/presupuestos";
-import { formatARS, formatFecha, formatPct, hoyAR } from "@/lib/format";
+import { formatImporte, formatFecha, formatPct, hoyAR } from "@/lib/format";
 import { calcularPresupuesto, textoWhatsapp } from "@/lib/presupuesto";
 import {
   AgregarItemMedida,
@@ -39,10 +44,11 @@ async function Contenido({
   params: PageProps<"/presupuestos/[id]">["params"];
 }) {
   const { id } = await params;
-  const [p, catalogo, clientes] = await Promise.all([
+  const [p, catalogo, clientes, pedido] = await Promise.all([
     leerPresupuesto(id),
     leerCatalogo(),
     leerClientes(),
+    pedidoDePresupuesto(id),
   ]);
   if (!p) notFound();
   const { taller, canales, productos } = catalogo;
@@ -66,7 +72,7 @@ async function Contenido({
     senaPct: p.senaPct,
     validoHasta: p.validoHasta,
     notas: p.notas,
-    formatear: formatARS,
+    formatear: formatImporte,
     fecha: formatFecha,
   });
 
@@ -103,8 +109,31 @@ async function Contenido({
         }
       />
 
+      {pedido ? (
+        <Panel titulo="Acuerdo confirmado" descripcion="Los importes y los ítems quedan guardados. Seguí la entrega y los cobros en el pedido."
+          acciones={<Link href={`/pedidos/${pedido.id}`} className={buttonVariants({variant:"primary",size:"sm"})}>
+            Ver pedido N.º {pedido.numero} <ArrowUpRight className="size-4" /></Link>} />
+      ) : (p.estado === "enviado" || p.estado === "aceptado") && (
+        <details className="solid rounded-[24px] px-5 py-4">
+          <summary className="cursor-pointer font-semibold text-brand-text">{p.estado === "aceptado" ? "Crear pedido" : "Lo aceptó"} · {formatImporte(r.total)}</summary>
+          {r.total <= 0 ? <p className="mt-3 text-sm">Agregá un ítem con precio antes de crear el pedido.</p> :
+            <FormAccion className="mt-4" accion={aceptar.bind(null, p.id, aCentavos(r.total))} textoBoton="Confirmar y crear pedido">
+              <p className="text-sm">{p.cliente?.nombre ?? "Sin cliente"} · {formatImporte(r.total)} en {r.lineas.length} {r.lineas.length === 1 ? "ítem" : "ítems"}.
+                El acuerdo se guardará sin cambios. Registrá la seña en el pedido cuando la recibas.</p>
+              {vencido && <p className="text-sm text-justo-fg">La fecha de validez ya pasó. Revisá los importes antes de aceptar.</p>}
+              <Campo etiqueta="Fecha de entrega" className="max-w-xs" name="entrega" type="date" ayuda="También podés definirla más adelante." />
+            </FormAccion>}
+        </details>
+      )}
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
+          {pedido ? <Panel titulo="Ítems acordados">
+            {r.lineas.map(l => <div key={l.id} className="flex flex-wrap justify-between gap-3 border-t border-line py-3 first:border-0">
+              <span className="min-w-0 break-words">{l.descripcion}</span>
+              <span className="tabular text-sm">{l.cantidad.toLocaleString("es-AR")} × {formatImporte(l.precioUnitario)} · <b>{formatImporte(l.subtotal)}</b></span>
+            </div>)}
+            {p.notas && <p className="mt-2 text-sm whitespace-pre-wrap text-ink-muted">{p.notas}</p>}
+          </Panel> : <>
           <Panel
             titulo="Ítems"
             descripcion="Cambiá la cantidad o el precio y salí del campo para guardarlo. El multiplicador ya descuenta el descuento y las comisiones del canal."
@@ -178,7 +207,7 @@ async function Contenido({
                           />
                         </span>
                         <span className="tabular font-semibold">
-                          {formatARS(l.subtotal)}
+                          {formatImporte(l.subtotal)}
                         </span>
                       </div>
                     </li>
@@ -231,7 +260,7 @@ async function Contenido({
                             />
                           </td>
                           <td className="tabular py-2 pl-2 text-right font-semibold">
-                            {formatARS(l.subtotal)}
+                            {formatImporte(l.subtotal)}
                           </td>
                           <td className="py-2 pl-3">
                             {l.estado ? (
@@ -285,6 +314,7 @@ async function Contenido({
               canales={canales}
             />
           </Panel>
+          </>}
         </div>
 
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-5 lg:sticky lg:top-5">
@@ -292,7 +322,7 @@ async function Contenido({
             <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
               <dt className="text-ink-muted">Subtotal</dt>
               <dd className="tabular m-0 text-right">
-                {formatARS(r.subtotal)}
+                {formatImporte(r.subtotal)}
               </dd>
               {r.descuento > 0 ? (
                 <>
@@ -300,13 +330,13 @@ async function Contenido({
                     Descuento {formatPct(p.descuentoPct)}
                   </dt>
                   <dd className="tabular m-0 text-right">
-                    −{formatARS(r.descuento)}
+                    −{formatImporte(r.descuento)}
                   </dd>
                 </>
               ) : null}
               <dt className="border-t border-line pt-2 font-semibold">Total</dt>
               <dd className="tabular m-0 border-t border-line pt-2 text-right text-lg font-semibold">
-                {formatARS(r.total)}
+                {formatImporte(r.total)}
               </dd>
               {r.sena > 0 ? (
                 <>
@@ -314,11 +344,11 @@ async function Contenido({
                     Seña {formatPct(p.senaPct)}
                   </dt>
                   <dd className="tabular m-0 text-right">
-                    {formatARS(r.sena)}
+                    {formatImporte(r.sena)}
                   </dd>
-                  <dt className="text-ink-muted">Saldo a la entrega</dt>
+                  <dt className="text-ink-muted">Saldo previsto con seña</dt>
                   <dd className="tabular m-0 text-right">
-                    {formatARS(r.saldo)}
+                    {formatImporte(r.saldo)}
                   </dd>
                 </>
               ) : null}
@@ -329,7 +359,7 @@ async function Contenido({
                   Te deja (solo lo ves vos)
                 </div>
                 <div className="tabular text-xl font-semibold">
-                  {formatARS(r.ganancia)}
+                  {formatImporte(r.ganancia)}
                 </div>
                 {r.sinCosto > 0 ? (
                   <div className="text-xs text-ink-subtle">
@@ -350,7 +380,7 @@ async function Contenido({
                 <div className="mb-2 text-[13px] font-medium text-ink-muted">
                   Estado
                 </div>
-                <CambiarEstado id={p.id} estado={p.estado} />
+                {pedido ? "Aceptado · pedido creado" : <CambiarEstado id={p.id} estado={p.estado} />}
               </div>
               {p.items.length > 0 ? (
                 <div>
@@ -360,9 +390,9 @@ async function Contenido({
                   <CompartirWhatsapp texto={whatsapp} />
                 </div>
               ) : null}
-              <div className="border-t border-line pt-3">
+              {!pedido && <div className="border-t border-line pt-3">
                 <BorrarPresupuesto id={p.id} numero={p.numero} />
-              </div>
+              </div>}
             </div>
           </Panel>
         </div>

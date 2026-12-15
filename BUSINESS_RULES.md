@@ -46,7 +46,15 @@ Al reabrir el producto con los mismos parámetros se espera el mismo costo. Si s
 
 ## Presupuestos
 
-Aplicar el descuento al precio antes de descontar cargos del canal. El cargo fijo se aplica por unidad. La seña se redondea a pesos enteros sobre el total descontado. Saldo = total − seña. Los ítems sin costo conocido se cuentan aparte y su ganancia queda indeterminada. La seña solicitada no prueba que el cliente haya pagado.
+Aplicar el descuento al precio antes de descontar cargos del canal. El cargo fijo se aplica por unidad. El total se redondea a centavos después de sumar los ítems y aplicar el descuento. La seña se redondea a pesos enteros sobre ese total y se limita al importe del pedido. El saldo previsto en el presupuesto supone que se pagará esa seña. Los ítems sin costo conocido se cuentan aparte y su ganancia queda indeterminada.
+
+## Pedidos y cobros
+
+Cada presupuesto enviado o aceptado con ítems y total positivo puede originar un único pedido. El pedido conserva cantidades, precios, costos conocidos, descuento, seña solicitada y condiciones comerciales. Los cambios posteriores del catálogo no alteran el acuerdo. La ficha del cliente se identifica por su ID dentro del taller, incluso si hay homónimos.
+
+El saldo real es el total menos los cobros vigentes. Pedir una seña no acredita un pago. Cada cobro lleva fecha, medio, concepto y clave de reintento. Un reintento idéntico se registra una sola vez. El monto debe ser positivo y como máximo igual al saldo. Para corregir un cobro se anula con motivo y se conserva el movimiento original.
+
+La entrega y el cobro son independientes. Un pedido pagado por adelantado sigue en producción. Un pedido entregado con saldo sigue en «Por cobrar». Al cancelar se conserva el historial, se excluye el pedido de las cuentas por cobrar y se señala el dinero recibido para revisarlo.
 
 ## Simulación de volumen
 

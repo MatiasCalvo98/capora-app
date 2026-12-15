@@ -142,25 +142,6 @@ export async function leerProducto(id: string) {
   return productos.find((p) => p.producto.id === id) ?? null;
 }
 
-/** Próximos pedidos sin entregar. */
-export const leerProximosPedidos = cache(async () => {
-  const { supabase, tallerId } = await sesion();
-  const { data, error } = await supabase
-    .from("pedidos")
-    .select("id, entrega_fecha, total_centavos, cobrado_centavos, estado, clientes(nombre)")
-    .eq("taller_id", tallerId)
-    .in("estado", ["por_imprimir", "imprimiendo", "para_entregar"])
-    .order("entrega_fecha", { ascending: true, nullsFirst: false })
-    .limit(4);
-  if (error) throw error;
-  return (data ?? []).map((f: any) => ({
-    id: f.id as string,
-    fecha: f.entrega_fecha as string | null,
-    cliente: (f.clientes?.nombre as string | undefined) ?? "Sin cliente",
-    falta: aPesos(f.total_centavos) - aPesos(f.cobrado_centavos),
-  }));
-});
-
 /** Productos con costo y margen calculados con los precios de hoy. */
 export const leerCatalogo = cache(async () => {
   const [taller, impresoras, canales, insumos, productos] = await Promise.all([leerTaller(), leerImpresoras(), leerCanales(), leerInsumos(true), leerProductos()]);

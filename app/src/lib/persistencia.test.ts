@@ -56,7 +56,18 @@ beforeAll(async () => {
         insert into presupuestos(taller_id,descuento_pct) values ('${id(90)}',0.1);
       `);
     }
+    if (f.endsWith("_pedidos_clientes_cobros.sql")) {
+      await db.exec(`
+        grant select,insert,update,delete on all tables in schema public to authenticated;
+        insert into pedidos(taller_id,total_centavos,cobrado_centavos) values ('${id(90)}', 150000, 50000);
+      `);
+    }
     await db.exec(readFileSync("supabase/migrations/" + f, "utf8"));
+    if (f.endsWith("_pedidos_clientes_cobros.sql")) {
+      expect((await db.query("select numero, total_centavos::int, cobrado_centavos::int from pedidos")).rows)
+        .toEqual([{ numero: 1, total_centavos: 150000, cobrado_centavos: 50000 }]);
+      expect((await db.query("select id from cobros")).rows).toHaveLength(0);
+    }
   }
   await db.exec(`
     insert into auth.users values ('${id(99)}');
@@ -70,13 +81,12 @@ beforeAll(async () => {
     insert into insumo_precios(insumo_id,precio_presentacion_centavos) values
       ('${id(5)}',1800000), ('${id(6)}',3000000), ('${id(7)}',2000000);
     grant usage on schema public,auth to authenticated;
-    grant select,insert,update,delete on all tables in schema public to authenticated;
     set role authenticated;
   `);
 }, 30000);
 afterAll(async () => { await db.close(); });
 beforeEach(async () => {
-  await db.exec("delete from presupuestos; delete from clientes; delete from productos; update canales set comision_pct=0.15;");
+  await db.exec("reset role; truncate pedidos cascade; set role authenticated; delete from presupuestos; delete from clientes; delete from productos; update canales set comision_pct=0.15;");
 });
 
 it("mantiene los datos de la versión anterior y deja sin inventar las tarifas históricas", async () => {
@@ -171,4 +181,113 @@ it("revierte cliente y cabecera si falla el ítem, y conserva las tasas del pres
     from presupuestos p join presupuesto_items i on p.id=i.presupuesto_id`)).rows[0]).toMatchObject({
       canal_historico: { comisionPct: 0.15 }, cantidad: 4, costo_unitario_centavos: 125500, precio_unitario_centavos: 460000,
     });
+});
+
+const operar = async (datos: object, taller = id(1)) => {
+  const r = await db.query<{ pedido: string }>("select public.operar_pedido($1,$2) as pedido", [taller, JSON.stringify(datos)]);
+  return r.rows[0].pedido;
+};
+const enviar = async () => {
+  const r = await presupuestar(4);
+  const presupuesto = (r.rows[0] as { crear_presupuesto: string }).crear_presupuesto;
+  await db.query("update presupuestos set estado='enviado' where id=$1", [presupuesto]);
+  return { accion: "aceptar", presupuesto, entrega: "2026-12-19", total: 1656000 };
+};
+const pago = (pedido: string, clave = id(51), monto = 828000) => ({
+  accion: "cobrar", pedido, clave, monto, fecha: "2026-01-02", medio: "transferencia", concepto: "sena",
+});
+
+it("acepta una vez, conserva el acuerdo y separa la seña de los cobros reales", async () => {
+  const datos = await enviar();
+  const [a, b] = await Promise.all([operar(datos), operar(datos)]);
+  expect(a).toBe(b);
+  expect((await db.query("select total_centavos::int, cobrado_centavos::int, sena_centavos::int, estado from pedidos")).rows)
+    .toEqual([{ total_centavos: 1656000, cobrado_centavos: 0, sena_centavos: 828000, estado: "por_imprimir" }]);
+  expect((await db.query("select cantidad::int, precio_unitario_centavos::int, costo_unitario_centavos::int from pedido_items")).rows)
+    .toEqual([{ cantidad: 4, precio_unitario_centavos: 460000, costo_unitario_centavos: 125500 }]);
+  await expect(db.query("update presupuestos set descuento_pct=0")).rejects.toThrow();
+  await expect(db.query("delete from presupuestos")).rejects.toThrow();
+  await expect(db.query("update presupuesto_items set cantidad=5")).rejects.toThrow();
+  await expect(db.query("delete from presupuesto_items")).rejects.toThrow();
+  await db.query("update canales set comision_pct=0.25");
+  expect((await db.query("select canal_historico from pedidos")).rows[0]).toMatchObject({ canal_historico: { comisionPct: 0.15 } });
+  await Promise.all([operar(pago(a)), operar(pago(a))]);
+  for (const estado of ["imprimiendo", "para_entregar"]) await operar({ accion: "estado", pedido: a, estado });
+  await expect(operar({ accion: "estado", pedido: a, estado: "entregado" })).rejects.toThrow();
+  await operar({ accion: "estado", pedido: a, estado: "entregado", confirmar: true });
+  expect((await db.query("select cobrado_centavos::int, estado from pedidos")).rows[0]).toEqual({ cobrado_centavos: 828000, estado: "entregado" });
+  const intentos = await Promise.allSettled([operar(pago(a, id(52))), operar(pago(a, id(53)))]);
+  expect(intentos.filter(i => i.status === "fulfilled")).toHaveLength(1);
+  expect((await db.query("select cobrado_centavos::int from pedidos")).rows[0]).toEqual({ cobrado_centavos: 1656000 });
+  expect((await db.query<{id: string}>("select id from cobros")).rows).toHaveLength(2);
+});
+
+it("revierte una aceptación fallida, impide cobros inválidos y conserva las anulaciones", async () => {
+  const datos = await enviar();
+  await expect(operar({ ...datos, total: 1700000 })).rejects.toThrow();
+  expect((await db.query("select estado from presupuestos")).rows[0]).toEqual({ estado: "enviado" });
+  const pedido = await operar(datos);
+  await expect(operar(pago(pedido), id(2))).rejects.toThrow();
+  await expect(operar(pago(pedido), id(9))).rejects.toThrow();
+  await expect(operar(pago(pedido, id(52), 0))).rejects.toThrow();
+  await expect(operar(pago(pedido, id(53), 1656001))).rejects.toThrow();
+  await operar(pago(pedido, id(51), 1656000));
+  await expect(operar(pago(pedido))).rejects.toThrow();
+  await operar({ accion: "editar", pedido, entrega: "2026-12-23", notas: "Retira" });
+  await operar({ accion: "estado", pedido, estado: "cancelado", confirmar: true });
+  expect((await db.query("select estado, cobrado_centavos::int, notas from pedidos")).rows[0])
+    .toEqual({ estado: "cancelado", cobrado_centavos: 1656000, notas: "Retira" });
+  const anular = { accion: "anular", pedido, cobro: (await db.query<{id: string}>("select id from cobros")).rows[0].id };
+  await expect(operar(anular)).rejects.toThrow();
+  await operar({ ...anular, motivo: "Carga incorrecta" });
+  await expect(operar(pago(pedido, id(54)))).rejects.toThrow();
+  expect((await db.query("select cobrado_centavos::int from pedidos")).rows[0]).toEqual({ cobrado_centavos: 0 });
+  expect((await db.query("select motivo_anulacion from cobros")).rows).toEqual([{ motivo_anulacion: "Carga incorrecta" }]);
+});
+
+it("rechaza mutaciones directas, presupuestos vacíos y cruces de taller", async () => {
+  await db.exec("insert into presupuestos(taller_id,estado) select id,'enviado' from talleres where nombre='Uno'");
+  const presupuesto = (await db.query<{id: string}>("select id from presupuestos")).rows[0].id;
+  const datos = { accion: "aceptar", presupuesto, total: 0 };
+  await expect(operar(datos)).rejects.toThrow();
+  await expect(operar(datos, id(2))).rejects.toThrow();
+  await expect(db.query("update pedidos set cobrado_centavos=0")).rejects.toThrow();
+  await expect(db.query("delete from cobros")).rejects.toThrow();
+  expect((await db.query("select id from pedidos")).rows).toHaveLength(0);
+});
+
+it("distingue clientes homónimos por id y no modifica contactos al presupuestar", async () => {
+  await db.exec(`insert into clientes(id,taller_id,nombre,contacto) values
+    ('${id(60)}','${id(1)}','Paz','111'), ('${id(61)}','${id(1)}','Paz','222'), ('${id(62)}','${id(2)}','Paz','333')`);
+  const nuevo = (cliente_id: string) => db.query("select public.crear_presupuesto($1,$2)", [id(1),
+    JSON.stringify({ cliente_id, descuento_pct: 0, sena_pct: 0.5 })]);
+  await nuevo(id(61));
+  await expect(nuevo(id(62))).rejects.toThrow();
+  expect((await db.query("select cliente_id from presupuestos")).rows).toEqual([{ cliente_id: id(61) }]);
+});
+
+it("convierte un presupuesto ya aceptado con fracciones, sin asignar un cliente inventado", async () => {
+  const r = await db.query<{ id: string }>("insert into presupuestos(taller_id,estado,sena_pct) values ($1,'aceptado',1) returning id", [id(1)]);
+  const presupuesto = r.rows[0].id;
+  await db.query(`insert into presupuesto_items(presupuesto_id,descripcion,cantidad,precio_unitario_centavos,costo_unitario_centavos)
+    values($1,'Pieza',0.125,1004,0)`, [presupuesto]);
+  const pedido = await operar({ accion: "aceptar", presupuesto, total: 126 });
+  expect((await db.query("select total_centavos::int, sena_centavos::int, cliente_id from pedidos where id=$1",[pedido])).rows[0])
+    .toEqual({ total_centavos: 126, sena_centavos: 100, cliente_id: null });
+  await operar({ ...pago(pedido,id(70),126), concepto:"total" });
+  expect((await db.query("select estado, cobrado_centavos::int from pedidos")).rows[0])
+    .toEqual({ estado:"por_imprimir", cobrado_centavos: 126 });
+  await expect(operar({accion:"estado",pedido,estado:"cancelado"})).rejects.toThrow();
+});
+
+it("revierte la creación de un cliente si otra sesión ya convirtió el presupuesto", async () => {
+  const datos = await enviar();
+  const pedido = await operar(datos);
+  await expect(db.query("select public.crear_presupuesto($1,$2)",[id(1),JSON.stringify({
+    editar_id: datos.presupuesto, cliente:"Cliente nuevo", descuento_pct:0, sena_pct:0.5,
+  })])).rejects.toThrow();
+  expect((await db.query("select nombre from clientes")).rows).toEqual([{ nombre:"Cliente de prueba" }]);
+  await expect(db.query("insert into presupuesto_items(presupuesto_id,descripcion,cantidad,precio_unitario_centavos,costo_unitario_centavos) values($1,'Otro',1,1,0)",[datos.presupuesto])).rejects.toThrow();
+  await expect(operar({accion:"editar",pedido,notas:"Otra cuenta"},id(2))).rejects.toThrow();
+  expect((await db.query("select has_function_privilege('anon','public.operar_pedido(uuid,jsonb)','execute') permitido")).rows[0]).toEqual({permitido:false});
 });

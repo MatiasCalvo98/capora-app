@@ -8,21 +8,22 @@ El público inicial son makers y talleres chicos de Argentina que cotizan por Wh
 
 Una persona lamina cuatro soportes en una placa. Importa el 3MF, comprueba los gramos de cada material y asigna los precios de sus bobinas. Carga cuatro unidades, el tiempo manual y el embalaje. Compara la venta directa con otro canal, guarda la receta y le pasa un presupuesto al cliente. Al repetir el trabajo, puede actualizar el costo del catálogo sin alterar el acuerdo original.
 
-El [primer sprint](ROADMAP.md) cubre los pasos de este recorrido que todavía se pierden al pasar de una pantalla a otra.
+Cuando el cliente acepta, el taller confirma la fecha de entrega, registra la seña recibida y sigue la impresión hasta la entrega. Si queda saldo, puede cobrarlo desde el pedido y consultar la cuenta del cliente.
 
-## Estado al iniciar la rama
+## Funciones disponibles en la rama de desarrollo
 
 | Área | Alcance observado en el código |
 | --- | --- |
-| Inicio | Primeros pasos, indicadores del catálogo y alertas de costo |
+| Inicio | Primeros pasos, indicadores del catálogo, alertas de costo y próximas entregas |
 | Calculadora | Entrada manual, lectura de 3MF, precios por canal y paso a catálogo o presupuesto |
 | Catálogo | Recetas con varias líneas, unidades por placa y análisis por canal |
 | Insumos y ajustes | Precios de reposición, máquinas, canales y parámetros de costos |
 | Presupuestos | Ítems, cliente, descuento, seña, estados, PDF y texto para WhatsApp |
-| Pedidos | Pantalla en construcción |
+| Pedidos | Tablero de producción, fechas de entrega, historial, cobros y saldos pendientes |
+| Clientes | Búsqueda por nombre o contacto, presupuestos, pedidos y saldos por cliente |
 
 ## Cómo evaluar el producto
 
-Medir el tiempo hasta la primera cotización, la proporción que guarda y reutiliza una receta y las diferencias de costo al reabrirla. Cuando existan pedidos, medir conversión de presupuestos, entregas a tiempo y diferencia entre ganancia prevista y real. Distinguir las estimaciones del catálogo de los resultados efectivamente registrados.
+Medir el tiempo hasta la primera cotización, la proporción que guarda y reutiliza una receta y las diferencias de costo al reabrirla. Para los pedidos, medir conversión de presupuestos y entregas a tiempo. Distinguir las estimaciones del catálogo de los resultados efectivamente registrados.
 
 Las hipótesis comerciales se documentan en [Planes](PLANS.md). Las prioridades de implementación están en [Roadmap](ROADMAP.md).

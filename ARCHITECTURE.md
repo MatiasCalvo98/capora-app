@@ -26,7 +26,9 @@ La calculadora y la ficha llaman a `armarReceta` y `costoReceta`. Al guardar, el
 
 ## Persistencia y pruebas
 
-La [migración de cotización](app/supabase/migrations/20261216120000_cotizacion_3mf.sql) requiere las tres anteriores. Agrega `guardar_cotizacion` y `crear_presupuesto`, funciones transaccionales con los permisos de quien realiza la operación. El guardado depende de esta migración. Las políticas restrictivas verifican las referencias entre tablas. Los presupuestos nuevos registran las condiciones del canal. Los anteriores conservan su cálculo con las condiciones disponibles.
+La [migración de cotización](app/supabase/migrations/20261215180816_cotizacion_3mf.sql) requiere las tres anteriores. Agrega `guardar_cotizacion` y `crear_presupuesto`, funciones transaccionales con los permisos de quien realiza la operación. El guardado depende de esta migración. Las políticas restrictivas verifican las referencias entre tablas. Los presupuestos nuevos registran las condiciones del canal. Los anteriores conservan su cálculo con las condiciones disponibles.
+
+En la base de producción, las tres migraciones anteriores ya estaban reflejadas en el esquema y no figuraban en el historial de Supabase. La primera versión registrada es `20261215180816`. Antes de automatizar futuros despliegues, reconciliar el historial con el esquema para evitar ejecutar de nuevo los scripts iniciales.
 
 Desde `app`, `npm test` ejecuta también [las pruebas de integración](app/src/lib/persistencia.test.ts) con PGlite. Recrean el esquema completo en memoria, con sustitutos locales de Auth y Storage. Para la verificación final hay que probar las rutas autenticadas y las funciones RPC en un proyecto de desarrollo independiente.
 

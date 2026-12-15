@@ -6,7 +6,7 @@ import type { EstadoPresupuesto, ItemPresupuesto, Presupuesto } from "./tipos";
 /* eslint-disable @typescript-eslint/no-explicit-any -- filas crudas de Supabase, se convierten acá */
 
 const CAMPOS =
-  "id, numero, estado, canal_id, valido_hasta, descuento_pct, sena_pct, notas, created_at, clientes(id, nombre, contacto), presupuesto_items(id, producto_id, descripcion, cantidad, precio_unitario_centavos, costo_impresion_centavos, costo_insumos_centavos, orden)";
+  "*, clientes(id, nombre, contacto), presupuesto_items(id, producto_id, descripcion, cantidad, precio_unitario_centavos, costo_impresion_centavos, costo_insumos_centavos, orden)";
 
 const aPresupuesto = (f: any): Presupuesto => ({
   id: f.id,
@@ -14,6 +14,7 @@ const aPresupuesto = (f: any): Presupuesto => ({
   estado: f.estado as EstadoPresupuesto,
   cliente: f.clientes ? { id: f.clientes.id, nombre: f.clientes.nombre, contacto: f.clientes.contacto } : null,
   canalId: f.canal_id,
+  canalHistorico: f.canal_historico ?? null,
   validoHasta: f.valido_hasta,
   descuentoPct: Number(f.descuento_pct),
   senaPct: Number(f.sena_pct),
@@ -42,8 +43,8 @@ export const leerPresupuestos = cache(async (): Promise<Presupuesto[]> => {
 });
 
 export const leerPresupuesto = cache(async (id: string): Promise<Presupuesto | null> => {
-  const { supabase } = await sesion();
-  const { data, error } = await supabase.from("presupuestos").select(CAMPOS).eq("id", id).maybeSingle();
+  const { supabase, tallerId } = await sesion();
+  const { data, error } = await supabase.from("presupuestos").select(CAMPOS).eq("taller_id", tallerId).eq("id", id).maybeSingle();
   if (error) {
     // Un id que no es uuid no es un error del sistema: es un presupuesto que no existe.
     if (error.code === "22P02") return null;

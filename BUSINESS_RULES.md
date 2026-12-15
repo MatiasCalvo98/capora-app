@@ -10,7 +10,7 @@ Trabajar en pesos en el motor. Convertir a centavos al escribir campos monetario
 2. Máquina por hora = amortización por hora + watts / 1000 × precio del kWh.
 3. Base de impresión = suma de filamentos + horas de máquina × costo horario de máquina + horas manuales × valor hora de trabajo.
 4. Impresión con reserva = base × (1 + reserva por fallas). Los otros insumos y el packaging quedan fuera de esa reserva.
-5. Dividir impresión e insumos por las unidades obtenidas. El motor rechaza cantidades menores o iguales a cero. En el formulario del sprint se propone exigir enteros positivos.
+5. Dividir impresión e insumos por las unidades obtenidas. El motor rechaza cantidades menores o iguales a cero. El formulario exige enteros positivos. Una tanda puede contener varias placas. Se indican unidades terminadas, aunque cada una requiera varias partes.
 
 ## Precio por unidad
 
@@ -19,7 +19,7 @@ Llamamos I al costo unitario de impresión con reserva y S al resto de insumos p
 | Concepto | Cálculo |
 | --- | --- |
 | Precio directo | I × multiplicador + S × 1,30 |
-| Sugerido de canal | (precio directo + cargo fijo) / (1 − comisión − IIBB), redondeado hacia arriba al múltiplo configurado en la función, por defecto $100 |
+| Sugerido de canal con cargos | (precio directo + cargo fijo) / (1 − comisión − IIBB), redondeado hacia arriba al múltiplo configurado en la función, por defecto $100 |
 | Neto del canal | Precio cobrado × (1 − comisión − IIBB) − cargo fijo por unidad |
 | Ganancia estimada | Neto − I − S |
 | Multiplicador real | (neto − S × 1,30) / I, indefinido si I es cero |
@@ -47,3 +47,11 @@ Al reabrir el producto con los mismos parámetros se espera el mismo costo. Si s
 ## Presupuestos
 
 Aplicar el descuento al precio antes de descontar cargos del canal. El cargo fijo se aplica por unidad. La seña se redondea a pesos enteros sobre el total descontado. Saldo = total − seña. Los ítems sin costo conocido se cuentan aparte y su ganancia queda indeterminada. La seña solicitada no prueba que el cliente haya pagado.
+
+## Simulación de volumen
+
+Para una cantidad Q y un rendimiento U se consideran Q/U tandas, redondeando hacia arriba. Se computa el costo completo de la última tanda aunque sobren piezas. El extra por pedido se suma una sola vez a los insumos, fuera de la reserva y con 30% de recargo para calcular el objetivo. La simulación es independiente de la receta y del presupuesto.
+
+El descuento máximo se calcula comparando el precio de lista con el mínimo exacto que cubre el multiplicador objetivo, incluidos cargos e impuestos. Se trunca hacia abajo a centésimas de porcentaje. Si el mínimo supera el precio de lista se indica el precio necesario. Para cuatro soportes a $4.600, sin extras de pedido, el máximo es 2,04%.
+
+La venta directa se guarda en centavos. En canales con cargos se redondea el sugerido hacia arriba a múltiplos de $100. Cambiar costos de reposición modifica el sugerido del catálogo. El precio de venta guardado y los costos de ítems ya presupuestados se conservan.

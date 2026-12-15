@@ -46,7 +46,7 @@ async function Contenido({
   ]);
   if (!p) notFound();
   const { taller, canales, productos } = catalogo;
-  const canal = canales.find((c) => c.id === p.canalId) ?? null;
+  const canal = p.canalHistorico ?? canales.find((c) => c.id === p.canalId) ?? null;
   const r = calcularPresupuesto(p.items, {
     ...p,
     canal,

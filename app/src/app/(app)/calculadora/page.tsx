@@ -19,5 +19,5 @@ export default function Page() {
 
 async function Contenido() {
   const [taller, impresoras, insumos, canales] = await Promise.all([leerTaller(), leerImpresoras(), leerInsumos(), leerCanales()]);
-  return <Calculadora taller={taller} impresoras={impresoras} filamentos={insumos.filter((i) => i.tipo === "filamento")} canales={canales} />;
+  return <Calculadora taller={taller} impresoras={impresoras} insumos={insumos} canales={canales} />;
 }

@@ -12,7 +12,7 @@ export async function GET(_: Request, { params }: RouteContext<"/presupuestos/[i
   const [p, taller, canales] = await Promise.all([leerPresupuesto(id), leerTaller(), leerCanales()]);
   if (!p) return new Response("No existe ese presupuesto.", { status: 404 });
 
-  const canal = canales.find((c) => c.id === p.canalId) ?? null;
+  const canal = p.canalHistorico ?? canales.find((c) => c.id === p.canalId) ?? null;
   const r = calcularPresupuesto(p.items, { ...p, canal, multObjetivo: taller.multObjetivo, multMinimo: taller.multMinimo });
   const pro = taller.plan === "pro";
   const cantidad = (n: number) => n.toLocaleString("es-AR", { maximumFractionDigits: 3 });

@@ -17,6 +17,9 @@ function leerProducto(datos: FormData) {
   const trabajo = leerNumero(datos.get("minutos_trabajo")) ?? 0;
   const reservaTexto = texto(datos.get("reserva_fallas"));
   const reserva = reservaTexto === "" ? null : leerPorcentaje(reservaTexto);
+  const kwh = texto(datos.get("kwh"));
+  const extra = leerNumero(datos.get("extra") || "0");
+  if (extra == null || extra < 0 || (kwh && (leerNumero(kwh) ?? -1) < 0)) return { error: "Revisá el precio de la luz y los extras." } as const;
   if (!nombre) return { error: "Poné un nombre." } as const;
   if (unidades == null || unidades < 1 || !Number.isInteger(unidades)) return { error: "Las unidades por placa tienen que ser un número entero, 1 o más." } as const;
   if (horas < 0 || minutos < 0 || trabajo < 0) return { error: "Los tiempos no pueden ser negativos." } as const;
@@ -30,6 +33,8 @@ function leerProducto(datos: FormData) {
       minutos_impresion: Math.round(horas * 60 + minutos),
       minutos_trabajo: Math.round(trabajo),
       reserva_fallas: reserva,
+      extra_placa_centavos: aCentavos(extra),
+      precio_kwh_centavos: kwh ? aCentavos(leerNumero(kwh)!) : null,
     },
   } as const;
 }

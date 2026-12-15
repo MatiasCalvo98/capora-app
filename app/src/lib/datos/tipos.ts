@@ -69,10 +69,13 @@ export type Producto = {
   minutosTrabajo: number;
   /** null = usa la del taller. */
   reservaFallas: number | null;
+  precioKwh?: number | null;
+  extraPlaca?: number;
+  precioDirecto?: number | null;
   activo: boolean;
 };
 
-export type LineaProducto = { id: string; productoId: string; insumoId: string; cantidad: number; orden: number };
+export type LineaProducto = { id: string; productoId: string; insumoId: string; cantidad: number; orden: number; indiceFilamento?: number | null };
 export type PrecioProducto = { productoId: string; canalId: string; precio: number };
 
 export const UNIDAD_TEXTO: Record<UnidadInsumo, string> = { g: "g", u: "u", ml: "ml" };
@@ -102,6 +105,7 @@ export type ItemPresupuesto = {
 export type Cliente = { id: string; nombre: string; contacto: string | null };
 
 export type Presupuesto = {
+  canalHistorico: CanalVenta | null;
   id: string;
   numero: number;
   estado: EstadoPresupuesto;

@@ -3,10 +3,11 @@ import Link from "next/link";
 import { Encabezado } from "@/components/app/encabezado";
 import { CargandoPantalla } from "@/components/ui/esqueleto";
 import { Panel } from "@/components/ui/panel";
-import { leerCanales, leerTaller } from "@/lib/datos/leer";
+import { leerCanales } from "@/lib/datos/leer";
 import { leerClientes } from "@/lib/datos/presupuestos";
-import { formatARS, hoyAR, sumarDias } from "@/lib/format";
-import { NuevoPresupuesto, type ItemDesdeCalculadora } from "../formularios";
+import { hoyAR, sumarDias } from "@/lib/format";
+import { leerItemCalculadora, precioItem } from "@/lib/item-calculadora";
+import { NuevoPresupuesto } from "../formularios";
 
 export const metadata = { title: "Nuevo presupuesto" };
 
@@ -24,25 +25,18 @@ export default function Page({ searchParams }: PageProps<"/presupuestos/nuevo">)
   );
 }
 
-const numero = (v: string | string[] | undefined) => {
-  const n = typeof v === "string" ? Number(v) : NaN;
-  return Number.isFinite(n) && n >= 0 ? n : null;
-};
-
 async function Contenido({ searchParams }: { searchParams: PageProps<"/presupuestos/nuevo">["searchParams"] }) {
-  const [params, clientes, canales] = await Promise.all([searchParams, leerClientes(), leerCanales(), leerTaller()]);
-
-  // Ítem que llega desde la Calculadora.
-  const precio = numero(params.precio);
-  const item: ItemDesdeCalculadora | null =
-    typeof params.descripcion === "string" && params.descripcion.trim() && precio
-      ? { descripcion: params.descripcion.trim().slice(0, 200), precio, impresion: numero(params.impresion) ?? 0, insumos: numero(params.insumos) ?? 0 }
-      : null;
+  const [params, clientes, canales] = await Promise.all([searchParams, leerClientes(), leerCanales()]);
+  const item = leerItemCalculadora(params);
+  if (Object.keys(params).some((k) => ["descripcion", "cantidad", "impresion", "insumos", "mult", "canal", "precio"].includes(k)) &&
+    (!item || precioItem(item, canales) == null)) {
+    return <Panel titulo="Revisá la cotización"><Link className="underline" href="/calculadora">Volvé a la calculadora para confirmar los datos y el canal.</Link></Panel>;
+  }
 
   return (
     <Panel
       titulo="Datos del presupuesto"
-      descripcion={item ? `Se agrega "${item.descripcion}" a ${formatARS(item.precio)} desde la Calculadora.` : "El cliente se guarda para la próxima vez."}
+      descripcion="El cliente se guarda para la próxima vez."
     >
       <NuevoPresupuesto clientes={clientes} canales={canales} validoPorDefecto={sumarDias(hoyAR(), 15)} item={item} />
     </Panel>

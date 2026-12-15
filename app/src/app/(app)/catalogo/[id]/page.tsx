@@ -84,7 +84,7 @@ async function Contenido({ params }: { params: PageProps<"/catalogo/[id]">["para
                           <span className="flex items-center gap-2.5">
                             {insumo ? <ColorInsumo insumo={insumo} /> : null}
                             <span>
-                              <span className="block font-medium">{linea.nombre}</span>
+                              <span className="block font-medium">{linea.nombre}{l.indiceFilamento ? ` · Filamento ${l.indiceFilamento}` : ""}</span>
                               <span className="tabular block text-xs text-ink-muted">
                                 {insumo?.precioUnidad != null
                                   ? insumo.unidad === "g"
@@ -108,10 +108,10 @@ async function Contenido({ params }: { params: PageProps<"/catalogo/[id]">["para
                   {extras.map((l) => (
                     <tr key={l.concepto} className="border-b border-line text-ink-muted">
                       <td className="py-2.5">
-                        <span className="block">{l.concepto === "impresora" ? `Impresora · ${l.nombre}` : "Tu trabajo"}</span>
-                        <span className="tabular block text-xs">{formatARS(l.precioUnitario * 60)}/h</span>
+                        <span className="block">{l.concepto === "impresora" ? `Impresora · ${l.nombre}` : l.nombre}</span>
+                        {l.concepto !== "insumo" && <span className="tabular block text-xs">{formatARS(l.precioUnitario * 60)}/h</span>}
                       </td>
-                      <td className="tabular py-2.5 pr-[34px] text-right">{formatDuracion(l.cantidad)}</td>
+                      <td className="tabular py-2.5 pr-[34px] text-right">{l.concepto === "insumo" ? "Por placa" : formatDuracion(l.cantidad)}</td>
                       <td className="tabular py-2.5 text-right">{formatARS(costoLinea(l))}</td>
                       <td />
                     </tr>
@@ -144,6 +144,7 @@ async function Contenido({ params }: { params: PageProps<"/catalogo/[id]">["para
         </div>
 
         <Panel titulo="Precios por canal" descripcion={`Sugerido a ${formatMult(catalogo.taller.multObjetivo)} sobre el costo de impresión, con las comisiones de cada canal. Mínimo ${formatMult(catalogo.taller.multMinimo)}.`} className="flex-[1_1_320px]">
+          {producto.precioDirecto != null && <p className="mb-3 text-sm text-ink-muted">Venta directa al cotizar · <b className="tabular text-ink">{formatARS(producto.precioDirecto)}</b></p>}
           {catalogo.canales.length === 0 ? (
             <Vacio titulo="Sin canales de venta">
               Cargalos en{" "}

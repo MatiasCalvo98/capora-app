@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { interpretar3mf, nombreDeArchivo, sumarPlacas } from "./tresmf";
+import { strToU8, zipSync } from "fflate";
+import { abrir3mf, datosDePlacas, interpretar3mf, nombreDeArchivo, sumarPlacas } from "./tresmf";
 
 const modelo = `<model><metadata name="Application">BambuStudio-02.08.02.61</metadata><metadata name="Designer">Alguien</metadata></model>`;
 const ajustes = JSON.stringify({
@@ -31,6 +32,33 @@ const laminado = `<config>
 </config>`;
 
 describe("3MF", () => {
+  it("distingue el proyecto guardado de la placa exportada por Bambu Studio", async () => {
+    const archivo = (nombre: string, resumen: string) => {
+      const zip = zipSync({
+        "3D/3dmodel.model": strToU8(modelo),
+        "Metadata/project_settings.config": strToU8(ajustes),
+        "Metadata/model_settings.config": strToU8('<config><plate><metadata key="plater_id" value="1"/></plate></config>'),
+        "Metadata/plate_1.json": strToU8('{"first_layer_time":90}'),
+        "Metadata/slice_info.config": strToU8(`<config><header><header_item key="X-BBL-Client-Type" value="slicer"/></header>${resumen}</config>`),
+      });
+      return new File([new Uint8Array(zip)], nombre);
+    };
+    const guardado = await abrir3mf(archivo("pieza.3mf", ""));
+    expect(guardado.impresora).toBe("Bambu Lab A1");
+    expect(guardado.filamentos).toHaveLength(2);
+    expect(datosDePlacas(guardado.placas)).toMatchObject({ minutos: null, gramos: null, faltan: 1, filamentos: [] });
+
+    const exportado = await abrir3mf(archivo("pieza.gcode.3mf", `<plate>
+      <metadata key="index" value="1"/><metadata key="prediction" value="13370"/>
+      <metadata key="weight" value="51.54"/>
+      <filament id="1" type="PLA" color="#000000" used_g="51.54" used_for_support="true"/>
+    </plate>`));
+    expect(datosDePlacas(exportado.placas)).toMatchObject({
+      minutos: 223, gramos: 51.54, faltan: 0, soportes: null,
+      filamentos: [{ indice: 1, gramos: 51.54, color: "#000000" }],
+    });
+  });
+
   it("lee un proyecto laminado con dos placas", () => {
     const p = interpretar3mf("Messi_Funko_Pop.3mf", { modelo, ajustes, placas, laminado });
     expect(p.nombre).toBe("Messi Funko Pop");

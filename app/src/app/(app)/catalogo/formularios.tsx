@@ -45,6 +45,8 @@ function CamposProducto({ producto, impresoras, reservaTaller }: { producto?: Pr
         placeholder={pctParaCampo(reservaTaller)}
         ayuda="Vacío: usa la del taller."
       />
+      <Campo etiqueta="Extras por placa" name="extra" numerico prefijo="$" defaultValue={numParaCampo(producto?.extraPlaca)} placeholder="0" ayuda="Importe fijo de insumos o embalaje, sin reserva por fallas." />
+      <Campo etiqueta="Luz por kWh" name="kwh" numerico prefijo="$" defaultValue={numParaCampo(producto?.precioKwh)} placeholder="Usar la del taller" ayuda="Dejalo vacío para seguir la tarifa del taller." />
       <Campo etiqueta="Descripción" name="descripcion" defaultValue={producto?.descripcion ?? ""} placeholder="Opcional" className="col-span-full" />
     </Campos>
   );

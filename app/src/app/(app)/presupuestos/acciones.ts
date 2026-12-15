@@ -3,15 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exito, fallo, falloBase, type Resultado } from "@/lib/acciones";
-import { precioDirecto } from "@/lib/costos";
-import { leerCatalogo, sesion } from "@/lib/datos/leer";
+import { esDirecto, precioVenta } from "@/lib/costos";
+import { VENTA_DIRECTA } from "@/lib/presupuesto";
+import { leerItemCalculadora, precioItem } from "@/lib/item-calculadora";
+import { leerCanales, leerCatalogo, sesion } from "@/lib/datos/leer";
 import type { EstadoPresupuesto } from "@/lib/datos/tipos";
 import { aCentavos, leerNumero, leerPorcentaje } from "@/lib/numeros";
 
 const texto = (v: FormDataEntryValue | null) => String(v ?? "").trim();
 const refrescar = () => revalidatePath("/", "layout");
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
-const redondear100 = (n: number) => Math.ceil(n / 100) * 100;
 
 type Supa = Awaited<ReturnType<typeof sesion>>["supabase"];
 
@@ -53,38 +54,23 @@ export async function crearPresupuesto(_: Resultado, datos: FormData): Promise<R
   if ("error" in r) return fallo(r.error!);
   const { supabase, tallerId } = await sesion();
 
-  let id: string;
-  try {
-    const cliente = await clienteId(supabase, tallerId, r.cliente, r.contacto);
-    const { data, error } = await supabase
-      .from("presupuestos")
-      .insert({ ...r.fila, taller_id: tallerId, cliente_id: cliente })
-      .select("id")
-      .single();
-    if (error) return falloBase(error);
-    id = data.id;
-  } catch (e) {
-    return falloBase(e as { code?: string });
-  }
-
-  // Ítem que viene de la calculadora.
-  const descripcion = texto(datos.get("item_descripcion"));
-  const precio = leerNumero(datos.get("item_precio"));
-  if (descripcion && precio != null && precio > 0) {
-    const impresion = Math.max(leerNumero(datos.get("item_impresion")) ?? 0, 0);
-    const insumos = Math.max(leerNumero(datos.get("item_insumos")) ?? 0, 0);
-    await supabase.from("presupuesto_items").insert({
-      presupuesto_id: id,
-      descripcion,
-      cantidad: 1,
-      precio_unitario_centavos: aCentavos(precio),
-      costo_unitario_centavos: aCentavos(impresion + insumos),
-      costo_impresion_centavos: aCentavos(impresion),
-      costo_insumos_centavos: aCentavos(insumos),
-      orden: 0,
+  const canales = await leerCanales();
+  if (r.fila.canal_id && !canales.some((c) => c.id === r.fila.canal_id && c.comisionPct + c.iibbPct < 1)) return fallo("Revisá el canal elegido.");
+  let item = null;
+  if (datos.has("item_descripcion")) {
+    const d = leerItemCalculadora({
+      descripcion: datos.get("item_descripcion"), cantidad: datos.get("item_cantidad"), mult: datos.get("item_mult"),
+      impresion: datos.get("item_impresion"), insumos: datos.get("item_insumos"), canal: r.fila.canal_id ?? "",
     });
+    const precio = d && precioItem(d, canales);
+    if (!d || !precio || precio !== Number(datos.get("item_precio"))) return fallo("Cambió la cotización. Revisá el precio, la cantidad y el canal.");
+    item = { descripcion: d.descripcion, cantidad: d.cantidad, precio: aCentavos(precio),
+      impresion: aCentavos(d.impresion), insumos: aCentavos(d.insumos) };
   }
-
+  const { data: id, error } = await supabase.rpc("crear_presupuesto", {
+    p_taller: tallerId, p_datos: { ...r.fila, cliente: r.cliente, contacto: r.contacto, item },
+  });
+  if (error || !id) return falloBase(error);
   refrescar();
   redirect(`/presupuestos/${id}`);
 }
@@ -135,18 +121,21 @@ export async function agregarProducto(presupuestoId: string, _: Resultado, datos
   if (!productoId) return fallo("Elegí un producto.");
   if (!(cantidad > 0)) return fallo("La cantidad tiene que ser mayor a cero.");
 
-  const { supabase } = await sesion();
+  const { supabase, tallerId } = await sesion();
   const [{ data: presupuesto, error }, catalogo] = await Promise.all([
-    supabase.from("presupuestos").select("canal_id").eq("id", presupuestoId).single(),
+    supabase.from("presupuestos").select("canal_id, canal_historico").eq("taller_id", tallerId).eq("id", presupuestoId).single(),
     leerCatalogo(),
   ]);
   if (error) return falloBase(error);
   const p = catalogo.productos.find((x) => x.producto.id === productoId);
   if (!p) return fallo("Ese producto ya no está en el catálogo.");
 
-  const sinComision = (c: (typeof catalogo.canales)[number]) => c.comisionPct === 0 && c.cargoFijo === 0 && c.iibbPct === 0;
-  const enCanal = p.canales.find((c) => (presupuesto.canal_id ? c.canal.id === presupuesto.canal_id : sinComision(c.canal)));
-  const precio = enCanal?.precio ?? enCanal?.sugerido ?? redondear100(precioDirecto(p.costo.unidad, catalogo.taller.multObjetivo));
+  if (p.sinPrecio.length || (!p.impresora && p.producto.minutosImpresion > 0)) return fallo("Completá los costos de la receta en el catálogo.");
+  const enCanal = p.canales.find((c) => presupuesto.canal_id ? c.canal.id === presupuesto.canal_id : esDirecto(c.canal));
+  const canal = presupuesto.canal_historico ?? enCanal?.canal ?? (presupuesto.canal_id ? null : VENTA_DIRECTA);
+  if (!canal || canal.comisionPct + canal.iibbPct >= 1) return fallo("Revisá el canal del presupuesto.");
+  const precio = enCanal?.precio ?? (esDirecto(canal) ? p.producto.precioDirecto : null)
+    ?? precioVenta(p.costo.unidad, canal, catalogo.taller.multObjetivo);
 
   const { error: errorItem } = await supabase.from("presupuesto_items").insert({
     presupuesto_id: presupuestoId,

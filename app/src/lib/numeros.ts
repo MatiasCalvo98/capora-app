@@ -26,4 +26,4 @@ export const aPesos = (centavos: number | string | null | undefined) => Number(c
 
 /** Valor para un campo de texto: 0.15 → "15", 18900 → "18900". */
 export const pctParaCampo = (p: number | null | undefined) => (p == null ? "" : String(Math.round(p * 10000) / 100).replace(".", ","));
-export const numParaCampo = (n: number | null | undefined) => (n == null ? "" : String(Math.round(n * 100) / 100).replace(".", ","));
+export const numParaCampo = (n: number | null | undefined) => (n == null ? "" : String(Math.round(n * 1000) / 1000).replace(".", ","));

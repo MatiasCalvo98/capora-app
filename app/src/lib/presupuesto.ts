@@ -1,4 +1,5 @@
 import { estadoMultiplicador, multiplicadorReal, netoCanal, type Canal, type CostoUnidad, type EstadoMargen } from "./costos";
+import { formatPct } from "./format";
 
 /** Cálculo de un presupuesto. Funciones puras, en pesos. */
 
@@ -80,9 +81,9 @@ export function textoWhatsapp(p: {
     "",
     ...p.items.map((i) => `• ${cantidad(i.cantidad)} × ${i.descripcion}: ${p.formatear(i.subtotal)}`),
     "",
-    p.descuento > 0 ? `Descuento ${Math.round(p.descuentoPct * 100)}%: −${p.formatear(p.descuento)}` : null,
+    p.descuento > 0 ? `Descuento ${formatPct(p.descuentoPct)}: −${p.formatear(p.descuento)}` : null,
     `*Total: ${p.formatear(p.total)}*`,
-    p.sena > 0 ? `Seña para empezar (${Math.round(p.senaPct * 100)}%): ${p.formatear(p.sena)}` : null,
+    p.sena > 0 ? `Seña para empezar (${formatPct(p.senaPct)}): ${p.formatear(p.sena)}` : null,
     p.validoHasta ? `Válido hasta el ${p.fecha(p.validoHasta)}` : null,
     p.notas ? `\n${p.notas}` : null,
   ];

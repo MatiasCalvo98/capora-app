@@ -2,41 +2,31 @@
 
 import { useRef, useState } from "react";
 import { FileUp, TriangleAlert } from "lucide-react";
-import { abrir3mf, Error3mf, sumarPlacas, type PlacaProyecto, type Proyecto3mf } from "@/lib/tresmf";
+import { abrir3mf, Error3mf, datosDePlacas, sumarPlacas, type PlacaProyecto, type Proyecto3mf } from "@/lib/tresmf";
 import { formatDuracion } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export type DatosImportados = {
+export type DatosImportados = ReturnType<typeof datosDePlacas> & {
   nombre: string;
   impresora: string | null;
-  /** null si el archivo no trae el dato (proyecto sin laminar). */
-  minutos: number | null;
-  gramos: number | null;
 };
 
-const TODAS = 0;
-const gramos = (g: number) => `${g.toLocaleString("es-AR", { maximumFractionDigits: 1 })} g`;
 
-/** Carga un .3mf de Bambu Studio / OrcaSlicer y pasa tiempo, gramos, impresora y nombre a la calculadora. */
-export function Importar3mf({ onImportar }: { onImportar: (d: DatosImportados) => void }) {
+const gramos = (g: number) => `${g.toLocaleString("es-AR", { maximumFractionDigits: 3 })} g`;
+
+/** Al cambiar de placa dentro del mismo archivo se pueden conservar las bobinas elegidas. */
+export function Importar3mf({ onImportar }: { onImportar: (d: DatosImportados, mismoArchivo: boolean) => void }) {
   const entrada = useRef<HTMLInputElement>(null);
   const [proyecto, setProyecto] = useState<Proyecto3mf | null>(null);
-  const [placa, setPlaca] = useState(TODAS);
+  const [seleccion, setSeleccion] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
   const [encima, setEncima] = useState(false);
 
-  const aplicar = (p: Proyecto3mf, indice: number) => {
-    setPlaca(indice);
-    const elegidas = indice === TODAS ? p.placas : p.placas.filter((x) => x.indice === indice);
-    const total = sumarPlacas(elegidas);
-    const completo = elegidas.length > 0 && total.faltan === 0;
-    onImportar({
-      nombre: p.nombre,
-      impresora: p.impresora,
-      minutos: completo ? Math.round(total.segundos / 60) : null,
-      gramos: completo ? total.gramos : null,
-    });
+  const aplicar = (p: Proyecto3mf, indices: number[]) => {
+    setSeleccion(indices);
+    const placas = p.placas.filter((x) => indices.includes(x.indice));
+    onImportar({ nombre: p.nombre, impresora: p.impresora, ...datosDePlacas(placas) }, p === proyecto);
   };
 
   const abrir = async (archivo: File | undefined) => {
@@ -46,13 +36,13 @@ export function Importar3mf({ onImportar }: { onImportar: (d: DatosImportados) =
       setError("Elegí un archivo .3mf de Bambu Studio u OrcaSlicer.");
       return;
     }
+    if (cargando) return;
     setCargando(true);
     try {
       const p = await abrir3mf(archivo);
       setProyecto(p);
-      aplicar(p, TODAS);
+      aplicar(p, p.placas.map((x) => x.indice));
     } catch (e) {
-      setProyecto(null);
       setError(e instanceof Error3mf ? e.message : "No se pudo leer el archivo.");
     } finally {
       setCargando(false);
@@ -60,8 +50,11 @@ export function Importar3mf({ onImportar }: { onImportar: (d: DatosImportados) =
     }
   };
 
-  const elegidas = proyecto ? (placa === TODAS ? proyecto.placas : proyecto.placas.filter((x) => x.indice === placa)) : [];
-  const total = sumarPlacas(elegidas);
+  const elegidas = proyecto?.placas.filter((x) => seleccion.includes(x.indice)) ?? [];
+  const total = datosDePlacas(elegidas);
+  const todas = elegidas.length === proyecto?.placas.length;
+  const sinResultados = total.minutos == null && total.gramos == null && !total.filamentos.length;
+  const esBambu = /^Bambu\s*Studio/i.test(proyecto?.aplicacion ?? "");
 
   return (
     <div className="flex flex-col gap-4">
@@ -83,7 +76,7 @@ export function Importar3mf({ onImportar }: { onImportar: (d: DatosImportados) =
       >
         <FileUp aria-hidden className="size-5 shrink-0 text-ink-muted" />
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">{cargando ? "Leyendo…" : proyecto ? "Cargar otro archivo" : "Cargá el .3mf del laminador"}</span>
+          <span className="block text-sm font-semibold">{cargando ? "Leyendo…" : proyecto ? "Cargar otro archivo" : "Cargá la placa laminada"}</span>
           <span className="block text-xs text-ink-muted">Arrastralo acá o tocá para elegirlo. Se lee en tu navegador: no se sube a ningún lado.</span>
         </span>
         <input ref={entrada} type="file" accept=".3mf" className="sr-only" onChange={(e) => void abrir(e.target.files?.[0])} />
@@ -98,7 +91,7 @@ export function Importar3mf({ onImportar }: { onImportar: (d: DatosImportados) =
       {proyecto ? (
         <div className="flex flex-col gap-3.5">
           <div>
-            <div className="text-[15px] font-semibold">{proyecto.nombre}</div>
+            <div className="break-words text-[15px] font-semibold">{proyecto.nombre}</div>
             <div className="text-xs text-ink-muted">
               {[
                 proyecto.impresora,
@@ -114,37 +107,48 @@ export function Importar3mf({ onImportar }: { onImportar: (d: DatosImportados) =
 
           {proyecto.placas.length > 1 ? (
             <div className="flex flex-wrap gap-2" role="group" aria-label="Placas">
-              <BotonPlaca activo={placa === TODAS} onClick={() => aplicar(proyecto, TODAS)} titulo={`Todas (${proyecto.placas.length})`} placas={proyecto.placas} />
+              <BotonPlaca activo={todas} onClick={() => aplicar(proyecto, proyecto.placas.map((x) => x.indice))} titulo={`Todas (${proyecto.placas.length})`} placas={proyecto.placas} />
               {proyecto.placas.map((p) => (
-                <BotonPlaca key={p.indice} activo={placa === p.indice} onClick={() => aplicar(proyecto, p.indice)} titulo={p.nombre} placas={[p]} />
+                <BotonPlaca key={p.indice} activo={!todas && seleccion.includes(p.indice)} onClick={() => {
+                  const indices = todas ? [p.indice] : seleccion.includes(p.indice)
+                    ? seleccion.filter((i) => i !== p.indice) : [...seleccion, p.indice];
+                  if (indices.length) aplicar(proyecto, indices);
+                }} titulo={p.nombre} placas={[p]} />
               ))}
             </div>
           ) : null}
 
-          {total.faltan === 0 && elegidas.length > 0 ? (
+          {total.minutos != null || total.gramos != null ? (
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-              <span>
-                <span className="text-ink-muted">Tiempo </span>
-                <b className="tabular font-semibold">{formatDuracion(Math.round(total.segundos / 60))}</b>
-              </span>
-              <span>
-                <span className="text-ink-muted">Filamento </span>
-                <b className="tabular font-semibold">{gramos(total.gramos)}</b>
-              </span>
-              {total.filamentos.length > 1
-                ? total.filamentos.map((f) => <Filamento key={f.indice} color={f.color} texto={`${f.tipo} ${gramos(f.gramos)}`} />)
-                : null}
+              {total.faltan ? <b>Subtotal parcial</b> : null}
+              {total.minutos != null && <span className="tabular">{formatDuracion(total.minutos)}</span>}
+              {total.gramos != null && <span className="tabular">{gramos(total.gramos)}</span>}
+              {total.purga != null && <span>Purga incluida · {gramos(total.purga)}</span>}
+              {total.soportes != null && <span>Soportes incluidos · {gramos(total.soportes)}</span>}
             </div>
-          ) : (
-            <div className="flex gap-3 rounded-lg bg-justo-bg px-4 py-3 text-[13px] leading-5 text-justo-fg">
+          ) : null}
+          {!elegidas.length || total.faltan > 0 || total.inconsistente ? (
+            <div role="status" className="flex gap-3 rounded-lg bg-justo-bg px-4 py-3 text-[13px] leading-5 text-justo-fg">
               <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-              <div>
-                <b className="font-semibold">Este archivo no está laminado</b>, así que no trae tiempo ni gramos
-                {total.faltan < elegidas.length ? " de todas las placas" : ""}. Abrilo en Bambu Studio u OrcaSlicer, tocá <b className="font-semibold">Laminar todo</b> y
-                guardalo con <b className="font-semibold">Ctrl+S</b>. Después cargalo de nuevo, o completá gramos y tiempo a mano.
-              </div>
+              {sinResultados ? (
+                <div className="min-w-0">
+                  <strong>{todas ? "El archivo no incluye el tiempo total ni los gramos." : "Faltan el tiempo y los gramos de la selección."}</strong>{" "}
+                  {esBambu ? (
+                    <>En Bambu Studio, después de laminar, abrí la flecha junto a <b>Imprimir placa</b> y elegí <b>Exportar la placa de impresión actual</b>. Cargá el <b>.gcode.3mf</b> que se genera.</>
+                  ) : "Exportá la placa laminada y cargá el archivo resultante."}{" "}
+                  También podés completar la receta a mano.
+                </div>
+              ) : (
+                <div>
+                  {total.faltan > 0 && (elegidas.length > 1
+                    ? `Faltan datos en ${total.faltan} de ${elegidas.length} placas. `
+                    : total.minutos == null ? "Falta el tiempo total. " : "Falta el peso total. ")}
+                  {total.inconsistente ? "Revisá los gramos por material contra el peso total. " : ""}
+                  Completá la receta a mano o cargá la placa exportada.
+                </div>
+              )}
             </div>
-          )}
+          ) : null}
 
           {proyecto.filamentos.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">

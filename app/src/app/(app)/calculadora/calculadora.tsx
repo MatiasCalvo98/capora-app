@@ -1,122 +1,126 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import Link from "next/link";
 import { ElegirMultiplicador } from "@/components/app/elegir-multiplicador";
 import { SelectorModelo } from "@/components/app/selector-modelo";
 import { buscarModelo, KWH_PROMEDIO } from "@/lib/impresoras";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Campo, Selector } from "@/components/ui/campo";
 import { Panel } from "@/components/ui/panel";
-import { costoReceta, precioDirecto, precioSugerido, RECARGO_INSUMOS, type LineaReceta } from "@/lib/costos";
-import type { CanalVenta, Impresora, Insumo, Taller } from "@/lib/datos/tipos";
+import { cotizar, type Material, type TallerCotizacion } from "@/lib/cotizacion";
+import { VENTA_DIRECTA } from "@/lib/presupuesto";
+import { cn } from "@/lib/utils";
+import { Materiales, nuevaFila, type Fila } from "./materiales";
+import { Volumen } from "./volumen";
+import { costoLinea, esDirecto, gananciaPorHora, RECARGO_INSUMOS } from "@/lib/costos";
+import type { CanalVenta, Impresora, Insumo } from "@/lib/datos/tipos";
 import { formatARS, formatMult, formatPct } from "@/lib/format";
 import { leerNumero, numParaCampo, pctParaCampo } from "@/lib/numeros";
 import { guardarComoProducto } from "./acciones";
 import { Importar3mf, type DatosImportados } from "./importar-3mf";
 
 type Props = {
-  taller: Pick<Taller, "precioKwh" | "reservaFallas" | "horaTrabajo" | "multObjetivo">;
+  taller: TallerCotizacion;
   impresoras: Impresora[];
-  filamentos: Insumo[];
+  insumos: Insumo[];
   canales: CanalVenta[];
 };
 
 const n = (t: string) => leerNumero(t) ?? 0;
 
-export function Calculadora({ taller, impresoras, filamentos, canales }: Props) {
-  const conPrecio = filamentos.filter((f) => f.precioUnidad != null);
+export function Calculadora({ taller, impresoras, insumos, canales }: Props) {
   const [impresoraId, setImpresoraId] = useState(impresoras[0]?.id ?? "otra");
   const [modelo, setModelo] = useState("Bambu Lab A1");
   const [consumo, setConsumo] = useState("95");
   const [vidaUtil, setVidaUtil] = useState("4320");
   const [repuestos, setRepuestos] = useState("");
-  const [filamentoId, setFilamentoId] = useState(conPrecio[0]?.id ?? "otro");
-  const [precioKg, setPrecioKg] = useState("");
   const [kwh, setKwh] = useState(numParaCampo(taller.precioKwh > 0 ? taller.precioKwh : KWH_PROMEDIO));
   const [error, setError] = useState(pctParaCampo(taller.reservaFallas));
   const [horas, setHoras] = useState("");
   const [minutos, setMinutos] = useState("");
-  const [gramos, setGramos] = useState("");
   const [trabajo, setTrabajo] = useState("");
   const [extra, setExtra] = useState("");
-  const [mult, setMult] = useState(Math.round(taller.multObjetivo * 10) / 10);
+  const [mult, setMult] = useState(taller.multObjetivo);
 
-  const [nombreSugerido, setNombreSugerido] = useState("");
+  const [nombre, setNombre] = useState("");
+  const [unidades, setUnidades] = useState("1");
+  const [canalId, setCanalId] = useState("");
+  const [importacion, setImportacion] = useState<DatosImportados | null>(null);
+  const [confirmada, setConfirmada] = useState(false);
+  const siguiente = useRef(1);
+  const [filas, setFilas] = useState<Fila[]>(() => [{ ...nuevaFila(0, true), insumoId: insumos.some((i) => i.tipo === "filamento") ? "" : "manual" }]);
 
-  /** Datos que llegan del .3mf: tiempo, gramos, impresora y nombre. */
-  const importar = (d: DatosImportados) => {
-    setNombreSugerido(d.nombre);
+  const importar = (d: DatosImportados, mismoArchivo: boolean) => {
+    if (!mismoArchivo) setNombre(d.nombre.slice(0, 200));
+    setImportacion(d);
+    setConfirmada(false);
+    setUnidades(d.placas > 1 ? "" : "1");
     setHoras(d.minutos == null ? "" : String(Math.floor(d.minutos / 60)));
     setMinutos(d.minutos == null ? "" : String(d.minutos % 60));
-    setGramos(d.gramos == null ? "" : numParaCampo(d.gramos));
-    if (!d.impresora) return;
+    const materiales = d.filamentos.map((f) => {
+      const fila = nuevaFila(siguiente.current++, true, f);
+      const anterior = mismoArchivo && filas.find((l) => l.origen?.indice === f.indice);
+      return anterior ? { ...fila, insumoId: anterior.insumoId, precioKg: anterior.precioKg } : fila;
+    });
+    if (!materiales.length) materiales.push({ ...nuevaFila(siguiente.current++, true), cantidad: numParaCampo(d.gramos) });
+    setFilas([...materiales, ...filas.filter((f) => !f.filamento)]);
+    if (mismoArchivo || !d.impresora) return;
     const propia = impresoras.find((i) => i.modelo === d.impresora);
-    if (propia) {
-      setImpresoraId(propia.id);
-      return;
-    }
-    const conocida = buscarModelo(d.impresora);
-    if (conocida && impresoraId === "otra") {
+    setImpresoraId(propia?.id ?? "otra");
+    if (!propia) {
+      const conocida = buscarModelo(d.impresora);
       setModelo(d.impresora);
-      setConsumo(String(conocida.watts));
+      setConsumo(conocida ? String(conocida.watts) : "");
     }
   };
 
-  const impresora = impresoras.find((i) => i.id === impresoraId) ?? null;
-  const filamento = conPrecio.find((f) => f.id === filamentoId) ?? null;
-
-  // El cálculo es liviano: se rehace en cada render (React Compiler memoiza lo que haga falta).
-  const r = (() => {
-    const minutosTotales = n(horas) * 60 + n(minutos);
-    const watts = impresora ? impresora.consumoWatts : n(consumo);
-    const desgasteHora = impresora ? impresora.amortizacionHora : n(vidaUtil) > 0 ? n(repuestos) / n(vidaUtil) : 0;
-    const precioGramo = filamento ? (filamento.precioUnidad ?? 0) : n(precioKg) / 1000;
-    const lineas: LineaReceta[] = [
-      { concepto: "filamento", nombre: "Material", cantidad: n(gramos), precioUnitario: precioGramo },
-      { concepto: "impresora", nombre: "Luz", cantidad: minutosTotales, precioUnitario: ((watts / 1000) * n(kwh)) / 60 },
-      { concepto: "impresora", nombre: "Desgaste", cantidad: minutosTotales, precioUnitario: desgasteHora / 60 },
-      { concepto: "tiempo", nombre: "Tu trabajo", cantidad: n(trabajo), precioUnitario: taller.horaTrabajo / 60 },
-      { concepto: "insumo", nombre: "Insumos", cantidad: 1, precioUnitario: n(extra) },
-    ];
-    const costo = costoReceta({ lineas, unidadesPorPlaca: 1, reservaFallas: n(error) / 100 });
-    const directo = precioDirecto(costo.unidad, mult);
-    const porCanal = canales
-      .filter((c) => c.comisionPct > 0 || c.cargoFijo > 0 || c.iibbPct > 0)
-      .map((c) => {
-        try {
-          return { canal: c, precio: precioSugerido(costo.unidad, c, mult) };
-        } catch {
-          return { canal: c, precio: null };
-        }
-      });
-    return { minutosTotales, lineas, costo, directo, porCanal };
-  })();
-
-  const [material, luz, desgaste, mano] = r.lineas.map((l) => l.cantidad * l.precioUnitario);
-  const vacio = r.costo.totalPlaca === 0;
-  const puedeGuardar = Boolean(impresora && filamento && n(gramos) > 0 && r.minutosTotales > 0);
-  const precios = canales.map((c) => {
-    const sinComision = c.comisionPct === 0 && c.cargoFijo === 0 && c.iibbPct === 0;
-    return { canalId: c.id, precio: sinComision ? Math.ceil(r.directo / 100) * 100 : (r.porCanal.find((x) => x.canal.id === c.id)?.precio ?? 0) };
+  const impresora = impresoras.find((i) => i.id === impresoraId);
+  const maquina = impresora ?? {
+    nombre: modelo, consumoWatts: n(consumo), amortizacionHora: n(vidaUtil) > 0 ? n(repuestos) / n(vidaUtil) : 0,
+  };
+  const mapa = new Map<string, Material>(insumos.map((i) => [i.id, i]));
+  const lineas = filas.map((f) => {
+    const manual = f.insumoId === "manual";
+    const insumoId = manual ? `manual-${f.id}` : f.insumoId;
+    if (manual) mapa.set(insumoId, { tipo: "filamento", nombre: "Filamento manual", precioUnidad: n(f.precioKg) > 0 ? n(f.precioKg) / 1000 : null });
+    return { insumoId, cantidad: n(f.cantidad), indice: f.origen && Number.isInteger(f.origen.indice) && f.origen.indice > 0 ? f.origen.indice : null };
   });
-  const [resultado, guardar, guardando] = useActionState(
-    guardarComoProducto.bind(null, {
-      nombre: "",
-      impresoraId: impresora?.id ?? "",
-      filamentoId: filamento?.id ?? "",
-      gramos: n(gramos),
-      minutosImpresion: r.minutosTotales,
-      minutosTrabajo: n(trabajo),
-      precios,
-    }),
-    null,
-  );
+  const unidadesPorPlaca = n(unidades);
+  const minutosImpresion = Math.round(n(horas) * 60 + n(minutos));
+  const datos = {
+    minutosImpresion, minutosTrabajo: Math.round(n(trabajo)), unidadesPorPlaca,
+    reservaFallas: n(error) / 100, precioKwh: n(kwh), extraPlaca: n(extra),
+  };
+  const parcial = importacion && (importacion.faltan > 0 || !importacion.placas || importacion.inconsistente);
+  const invalido = (texto: string) => (leerNumero(texto || "0") ?? -1) < 0;
+  const masDeDosDecimales = (valor: number) => Math.abs(valor * 100 - Math.round(valor * 100)) > 1e-6;
+  const problema =
+    !Number.isSafeInteger(unidadesPorPlaca) || unidadesPorPlaca < 1 || unidadesPorPlaca >= 1e9 ? "Indicá cuántas unidades completas obtenés." :
+    [horas, minutos, trabajo, kwh, extra, error].some(invalido) || !kwh || !error || n(error) > 100 ||
+    (!impresora && ([consumo, vidaUtil, repuestos].some(invalido) || !consumo || n(vidaUtil) <= 0)) ?
+      "Revisá los tiempos, la luz, el desgaste y la reserva de 0 a 100%." :
+    [n(error), n(extra), n(kwh)].some(masDeDosDecimales) ? "Usá hasta dos decimales para los importes y el porcentaje." :
+    minutosImpresion <= 0 ? "Completá el tiempo de impresión." :
+    lineas.some((l) => l.cantidad <= 0 || l.cantidad >= 1e9 || Math.abs(l.cantidad * 1000 - Math.round(l.cantidad * 1000)) > 1e-6) ?
+      "Completá las cantidades positivas con hasta tres decimales." :
+    lineas.some((l) => mapa.get(l.insumoId)?.precioUnidad == null) ? "Asigná cada material y completá los precios que faltan." :
+    parcial && !confirmada ? "Confirmá los datos que completaste a mano." :
+    !Number.isFinite(mult) || mult <= 0 || mult > 1000 ? "Revisá el multiplicador." : null;
+  const r = problema ? null : cotizar(datos, lineas, mapa, maquina, taller, canales, mult);
+  const canal = canales.find((c) => c.id === canalId) ?? VENTA_DIRECTA;
+  const seleccionado = r?.precios.find((p) => p.canal.id === canalId);
+  const precio = canalId ? seleccionado?.precio : r?.directo;
+  const puedeGuardar = r && r.directo > 0 && impresora && filas.every((f) => f.insumoId !== "manual");
+  const [resultado, guardar, guardando] = useActionState(guardarComoProducto.bind(null, {
+    ...datos, impresoraId, lineas, mult, costo: r?.costo.unidad, precios: r?.precios.map((p) => ({ canalId: p.canal.id, precio: p.precio })),
+  }), null);
+  const conjunto = (importacion?.placas ?? 0) > 1;
 
   return (
     <div className="flex flex-wrap items-start gap-5">
       <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
-        <Panel titulo="Desde el laminador" descripcion="Con el .3mf de Bambu Studio u OrcaSlicer se completan solos el tiempo, los gramos y la impresora.">
+        <Panel titulo="Desde el laminador" descripcion="Para importar tiempo y gramos, exportá la placa laminada desde Bambu Studio (.gcode.3mf) u OrcaSlicer (.3mf).">
           <Importar3mf onImportar={importar} />
         </Panel>
 
@@ -167,20 +171,13 @@ export function Calculadora({ taller, impresoras, filamentos, canales }: Props) 
           </div>
         </Panel>
 
-        <Panel titulo="Pieza">
+        <Materiales filas={filas} cambiar={setFilas} insumos={insumos}
+          agregar={(esFilamento) => setFilas([...filas, nuevaFila(siguiente.current++, esFilamento)])} />
+
+        <Panel titulo={conjunto ? "Rendimiento del conjunto" : "Pieza"} descripcion="Cuatro copias son 4 unidades. Si las cuatro partes forman una sola pieza, indicá 1.">
           <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
-            <Selector etiqueta="Filamento" name="filamento" value={filamentoId} onChange={(e) => setFilamentoId(e.target.value)}>
-              {conPrecio.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.nombre} · {formatARS((f.precioUnidad ?? 0) * 1000)}/kg
-                </option>
-              ))}
-              <option value="otro">Otro (a mano)</option>
-            </Selector>
-            {filamento ? null : (
-              <Campo etiqueta="Precio del filamento" name="precio_kg" numerico prefijo="$" sufijo="/kg" value={precioKg} onChange={(e) => setPrecioKg(e.target.value)} />
-            )}
-            <Campo etiqueta="Gramos" name="gramos" numerico sufijo="g" value={gramos} onChange={(e) => setGramos(e.target.value)} />
+            <Campo etiqueta="Nombre del producto" name="producto" value={nombre} maxLength={200} onChange={(e) => setNombre(e.target.value)} placeholder="Soporte" />
+            <Campo etiqueta={conjunto ? "Unidades del conjunto" : "Unidades por placa"} name="unidades" numerico value={unidades} onChange={(e) => setUnidades(e.target.value)} />
             <div className="flex min-w-0 flex-col gap-1.5">
               <span className="text-[13px] font-medium text-ink-muted">Tiempo de impresión</span>
               <div className="grid grid-cols-2 gap-2">
@@ -197,8 +194,12 @@ export function Calculadora({ taller, impresoras, filamentos, canales }: Props) 
               onChange={(e) => setTrabajo(e.target.value)}
               ayuda={taller.horaTrabajo > 0 ? `A ${formatARS(taller.horaTrabajo)}/h` : "Cargá tu hora en Ajustes."}
             />
-            <Campo etiqueta="Insumos extra" name="extra" numerico prefijo="$" value={extra} onChange={(e) => setExtra(e.target.value)} ayuda={`Imanes, cajas… se cobran +${formatPct(RECARGO_INSUMOS)}.`} />
+            <Campo etiqueta={conjunto ? "Extras del conjunto" : "Extras por placa"} name="extra" numerico prefijo="$" value={extra} onChange={(e) => setExtra(e.target.value)} ayuda={`Imanes, cajas… se cobran +${formatPct(RECARGO_INSUMOS)}.`} />
           </div>
+          {parcial && <label className="mt-4 flex items-center gap-2 text-sm text-justo-fg">
+            <input type="checkbox" checked={confirmada} onChange={(e) => setConfirmada(e.target.checked)} />
+            Revisé y completé los consumos y el tiempo de todas las placas elegidas.
+          </label>}
         </Panel>
 
         <Panel titulo="Multiplicador" descripcion="Cuántas veces cobrás el costo de impresión. Elegí según a quién le vendés, o poné el tuyo.">
@@ -206,91 +207,74 @@ export function Calculadora({ taller, impresoras, filamentos, canales }: Props) 
         </Panel>
       </div>
 
-      <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-5 lg:sticky lg:top-5">
+      <div className="flex min-w-0 flex-[1_1_356px] flex-col gap-5 lg:sticky lg:top-5">
         <Panel titulo="Resultado">
-          <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
-            {(
-              [
-                ["Material", material],
-                ["Luz", luz],
-                ["Desgaste de la máquina", desgaste],
-                ...(mano > 0 ? [["Tu trabajo", mano] as const] : []),
-                ["Margen de error", r.costo.reserva],
-              ] as const
-            ).map(([k, v]) => (
-              <div key={k} className="contents">
-                <dt className="text-ink-muted">{k}</dt>
-                <dd className="tabular m-0 text-right">{formatARS(v)}</dd>
-              </div>
-            ))}
-            <dt className="border-t border-line pt-2 font-semibold">Costo de impresión</dt>
-            <dd className="tabular m-0 border-t border-line pt-2 text-right font-semibold">{formatARS(r.costo.impresion)}</dd>
-            {r.costo.insumos > 0 ? (
-              <>
-                <dt className="text-ink-muted">Insumos (+{formatPct(RECARGO_INSUMOS)})</dt>
-                <dd className="tabular m-0 text-right">{formatARS(r.costo.insumos * (1 + RECARGO_INSUMOS))}</dd>
-              </>
-            ) : null}
-          </dl>
-
-          <div className="mt-5 rounded-lg bg-action px-5 py-4 text-on-action">
-            <div className="text-xs font-semibold tracking-[0.04em] uppercase opacity-70">Total a cobrar · {formatMult(mult)}</div>
-            <div className="tabular text-[32px] leading-10 font-semibold tracking-[-0.03em]">{vacio ? "—" : formatARS(r.directo)}</div>
-            <div className="text-xs opacity-70">Venta directa, sin comisiones</div>
-          </div>
-
-          {vacio ? null : (
-            <Link
-              href={`/presupuestos/nuevo?${new URLSearchParams({
-                descripcion: nombreSugerido || "Pieza impresa en 3D",
-                precio: String(Math.ceil(r.directo / 100) * 100),
-                impresion: String(Math.round(r.costo.unidad.impresion * 100) / 100),
-                insumos: String(Math.round(r.costo.unidad.insumos * 100) / 100),
-              })}`}
-              className="mt-3 inline-flex text-[13px] font-semibold text-ink underline underline-offset-[3px]"
-            >
-              Hacer un presupuesto con este precio →
-            </Link>
-          )}
-
-          {r.porCanal.length > 0 ? (
-            <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
-              {r.porCanal.map(({ canal, precio }) => (
-                <li key={canal.id} className="flex items-baseline justify-between gap-3 rounded-lg border border-line-strong px-4 py-3">
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold">{canal.nombre}</span>
-                    <span className="block text-xs text-ink-muted">Para que te quede lo mismo, con sus comisiones</span>
-                  </span>
-                  <span className="tabular text-lg font-semibold">{vacio || precio == null ? "—" : formatARS(precio)}</span>
-                </li>
-              ))}
-            </ul>
+          {!r ? (
+            <p className="text-sm leading-5 text-ink-muted" role="status">{problema}</p>
           ) : (
-            <p className="mt-3 mb-0 text-xs text-ink-muted">
-              Cargá tus canales en{" "}
-              <Link href="/ajustes" className="font-semibold text-ink underline underline-offset-[3px]">Ajustes</Link> para ver el precio en Mercado Libre y otros.
-            </p>
+            <>
+              <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 text-sm">
+                {([
+                  ["Filamentos", r.receta.lineas.filter((l) => l.concepto === "filamento").reduce((s, l) => s + costoLinea(l), 0)],
+                  ["Luz", maquina.consumoWatts / 1000 * datos.precioKwh * minutosImpresion / 60],
+                  ["Desgaste", maquina.amortizacionHora * minutosImpresion / 60],
+                  ["Tu trabajo", datos.minutosTrabajo * taller.horaTrabajo / 60],
+                  ["Reserva por fallas", r.costo.reserva],
+                  ["Insumos y packaging", r.costo.insumos],
+                ] as const).map(([k, valor]) => (
+                  <div className="contents" key={k}>
+                    <dt className="text-ink-muted">{k}</dt>
+                    <dd className="tabular text-right">{formatARS(valor)}</dd>
+                  </div>
+                ))}
+                <dt className="border-t border-line pt-3">Costo {conjunto ? "del conjunto" : "de la placa"}</dt>
+                <dd className="tabular border-t border-line pt-3 text-right">{formatARS(r.costo.totalPlaca)}</dd>
+                <dt className="font-semibold">Costo por unidad</dt>
+                <dd className="tabular text-right font-semibold">{formatARS(r.costo.porUnidad)}</dd>
+              </dl>
+              <div className="mt-5 flex flex-col gap-2" role="group" aria-label="Canal para presupuestar">
+                {[{ id: "", nombre: "Venta directa", valor: r.directo }, ...r.precios.filter((p) => !esDirecto(p.canal)).map((p) =>
+                  ({ id: p.canal.id, nombre: p.canal.nombre, valor: p.precio }))].map((c) => (
+                  <button key={c.id} type="button" aria-pressed={c.id === canalId} disabled={c.valor == null} onClick={() => setCanalId(c.id)}
+                    className={cn("flex flex-wrap items-center justify-between gap-1 rounded-lg border px-4 py-3 text-left text-sm",
+                      canalId === c.id ? "border-transparent bg-action text-on-action" : "border-line-strong", c.valor == null && "text-justo-fg")}>
+                    <span>{c.nombre}</span>
+                    <span className="tabular text-lg font-semibold">{c.valor == null ? "Revisá las comisiones" : formatARS(c.valor)}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-ink-muted">Precios por unidad a {formatMult(mult)} · elegí un canal para presupuestar.</p>
+              {precio != null && precio > 0 && (
+                <div className="mt-4 flex flex-col gap-2">
+                  <p className="tabular text-sm font-semibold">{unidadesPorPlaca} × {formatARS(precio)} · {formatARS(precio * unidadesPorPlaca)}</p>
+                  <p className="text-[13px] text-ink-muted">
+                    Ganancia por pieza <b className="tabular">{formatARS(seleccionado?.ganancia ?? precio - r.costo.porUnidad)}</b>
+                    {" · "}<b className="tabular">{formatARS(seleccionado?.porHora ?? gananciaPorHora(precio - r.costo.porUnidad, unidadesPorPlaca, minutosImpresion))}/h</b>
+                  </p>
+                  <Link prefetch={false} href={`/presupuestos/nuevo?${new URLSearchParams({
+                    descripcion: nombre.trim() || "Pieza impresa en 3D", cantidad: String(unidadesPorPlaca), canal: canalId,
+                    mult: String(mult), impresion: String(r.costo.unidad.impresion), insumos: String(r.costo.unidad.insumos),
+                  })}`} className={buttonVariants({ variant: "primary", size: "sm" })}>Hacer presupuesto</Link>
+                </div>
+              )}
+            </>
           )}
         </Panel>
-
         <Panel titulo="Guardar como producto">
           {puedeGuardar ? (
-            <form action={guardar} className="flex flex-col gap-3">
-              <Campo key={nombreSugerido} etiqueta="Nombre del producto" name="nombre" defaultValue={nombreSugerido} placeholder="Llavero con nombre" />
-              <Button type="submit" variant="secondary" size="sm" disabled={guardando} className="self-start">
-                {guardando ? "Guardando…" : "Guardar en el catálogo"}
-              </Button>
-              {n(extra) > 0 ? <p className="m-0 text-xs text-ink-subtle">Los insumos extra no pasan a la receta: agregalos en la ficha del producto.</p> : null}
-              {resultado && !resultado.ok ? <p role="status" className="m-0 text-[13px] text-norinde-fg">{resultado.mensaje}</p> : null}
+            <form action={guardar} className="flex flex-col items-start gap-3">
+              <input type="hidden" name="nombre" value={nombre} />
+              <p className="break-words text-[13px] text-ink-muted">{nombre.trim() || "Escribí el nombre en los datos de la pieza."}</p>
+              <Button type="submit" size="sm" disabled={guardando || !nombre.trim()}>{guardando ? "Guardando…" : "Guardar en el catálogo"}</Button>
+              {resultado && !resultado.ok && <p role="alert" className="text-[13px] text-norinde-fg">{resultado.mensaje}</p>}
             </form>
           ) : (
-            <p className="m-0 text-[13px] leading-5 text-ink-muted">
-              Para guardarlo, elegí una impresora de{" "}
-              <Link href="/ajustes" className="font-semibold text-ink underline underline-offset-[3px]">Ajustes</Link> y un filamento de{" "}
-              <Link href="/insumos" className="font-semibold text-ink underline underline-offset-[3px]">Insumos</Link>, y completá gramos y tiempo.
+            <p className="text-[13px] leading-5 text-ink-muted">
+              Completá la receta con una impresora de <Link className="underline" href="/ajustes">Ajustes</Link> y materiales de <Link className="underline" href="/insumos">Insumos</Link> para actualizar sus costos al reabrir.
             </p>
           )}
         </Panel>
+        {r && precio != null && precio > 0 && <Volumen costo={r.costo} unidades={unidadesPorPlaca} canal={canal} precio={precio} objetivo={taller.multObjetivo} />}
       </div>
     </div>
   );

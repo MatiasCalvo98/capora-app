@@ -1,3 +1,5 @@
+import { leerInventario } from "@/lib/datos/inventario";
+import { MaterialesPedido } from "../materiales";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,7 +26,8 @@ async function Detalle({ params }: Pick<PageProps<"/pedidos/[id]">,"params">) {
   const { id } = await params;
   const p = await leerPedido(id);
   if (!p) notFound();
-  const cobros = await leerCobros(id);
+  const [cobros,inv] = await Promise.all([leerCobros(id),leerInventario()]);
+  const reservado = inv.materiales.some(s=>s.pendientes.some(r=>r.pedido_id===id));
   const hoy = hoyAR();
   const falta = saldo(p);
   const cancelado = p.estado === "cancelado";
@@ -53,6 +56,7 @@ async function Detalle({ params }: Pick<PageProps<"/pedidos/[id]">,"params">) {
           <div className="mt-3 flex justify-between gap-3 font-semibold"><span>Total</span><span className="tabular">{formatImporte(p.total)}</span></div>
           {p.notas && <p className="mt-4 text-sm break-words whitespace-pre-wrap text-ink-muted">{p.notas}</p>}
         </Panel>
+        <MaterialesPedido p={p} inv={inv} />
         {enCurso && <Panel titulo="Producción" descripcion="El estado del trabajo se actualiza por separado de los cobros.">
           {p.estado === "para_entregar" && <details className="mb-5 border-b border-line pb-4">
             <summary className="cursor-pointer font-semibold text-brand-text">Marcar como entregado</summary>
@@ -64,12 +68,13 @@ async function Detalle({ params }: Pick<PageProps<"/pedidos/[id]">,"params">) {
                 : "Ya está cobrado."}</p>
             </FormAccion>
           </details>}
-          <FormAccion key={p.estado} accion={cambiar.bind(null,id)} textoBoton="Actualizar estado">
-            <Selector etiqueta="Pasar a" name="estado" defaultValue={siguiente}>
-              {ACTIVOS.filter(e => e !== p.estado)
+          {reservado && <p className="mb-3 text-sm text-ink-muted">Para pasar a entrega, usá «Finalizar impresión» en Materiales y fallas.</p>}
+          {!p.consumido && <FormAccion key={p.estado} accion={cambiar.bind(null,id)} textoBoton="Actualizar estado">
+            <Selector etiqueta="Pasar a" name="estado" defaultValue={reservado && siguiente==="para_entregar"?"por_imprimir":siguiente}>
+              {ACTIVOS.filter(e => e !== p.estado && !(reservado && e==="para_entregar"))
                 .map(e => <option value={e} key={e}>{ESTADOS[e]}</option>)}
             </Selector>
-          </FormAccion>
+          </FormAccion>}
           <details className="mt-5 border-t border-line pt-4">
             <summary className="cursor-pointer text-sm font-semibold">Editar entrega y observaciones</summary>
             <FormAccion accion={editar.bind(null,id)} className="mt-4">
@@ -83,7 +88,7 @@ async function Detalle({ params }: Pick<PageProps<"/pedidos/[id]">,"params">) {
             <summary className="cursor-pointer text-sm font-semibold text-norinde-fg">Cancelar pedido</summary>
             <FormAccion accion={cambiar.bind(null,id)} textoBoton="Confirmar cancelación" variante="secondary" className="mt-4">
               <input type="hidden" name="estado" value="cancelado" />
-              <p className="text-sm">El pedido pasa al historial. {p.cobrado > 0 && "Los cobros se conservan y deberás revisarlos."}</p>
+              <p className="text-sm">El pedido pasa al historial. {reservado && "Se libera el material reservado. "}{(p.consumido || reservado) && "Se conservan los consumos y fallas. "}{p.cobrado > 0 && "Los cobros se conservan y deberás revisarlos."}</p>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="confirmar" value="si" /> Quiero cancelar este pedido.</label>
             </FormAccion>
           </details>

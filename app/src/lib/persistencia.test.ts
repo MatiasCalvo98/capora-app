@@ -86,7 +86,7 @@ beforeAll(async () => {
 }, 30000);
 afterAll(async () => { await db.close(); });
 beforeEach(async () => {
-  await db.exec("reset role; truncate pedidos cascade; set role authenticated; delete from presupuestos; delete from clientes; delete from productos; update canales set comision_pct=0.15;");
+  await db.exec("reset role; truncate pedidos, existencias, capora_privada.operaciones_stock cascade; delete from insumo_precios where fuente='Compra'; set role authenticated; delete from presupuestos; delete from clientes; delete from productos; update canales set comision_pct=0.15;");
 });
 
 it("mantiene los datos de la versión anterior y deja sin inventar las tarifas históricas", async () => {
@@ -290,4 +290,139 @@ it("revierte la creación de un cliente si otra sesión ya convirtió el presupu
   await expect(db.query("insert into presupuesto_items(presupuesto_id,descripcion,cantidad,precio_unitario_centavos,costo_unitario_centavos) values($1,'Otro',1,1,0)",[datos.presupuesto])).rejects.toThrow();
   await expect(operar({accion:"editar",pedido,notas:"Otra cuenta"},id(2))).rejects.toThrow();
   expect((await db.query("select has_function_privilege('anon','public.operar_pedido(uuid,jsonb)','execute') permitido")).rows[0]).toEqual({permitido:false});
+});
+
+const stock = (datos: object, taller = id(1)) =>
+  db.query("select public.operar_inventario($1,$2)", [taller, JSON.stringify(datos)]);
+const alta = (fisico = 1000, insumo = id(5)) => stock({ accion:"alta", insumo, cantidad:fisico, minimo:100, clave:insumo });
+const balance = async () => (await db.query(`select fisico::float,
+  coalesce((select sum(cantidad) from reservas_stock where activa and insumo_id=e.insumo_id),0)::float reservado
+  from existencias e order by insumo_id`)).rows;
+const materiales = (cantidad: number, insumo = id(5)) => [{ insumo, cantidad }];
+const pedidoConMaterial = async (cantidad = 300) => {
+  const b = await db.query<{id:string}>("select public.crear_presupuesto($1,$2) id", [id(1),JSON.stringify({
+    descuento_pct:0.1, sena_pct:0.5, item:{descripcion:"Pieza", cantidad:4, precio:460000, impresion:115500,
+      insumos:10000, materiales:materiales(cantidad)} })]);
+  const presupuesto = b.rows[0].id;
+  await db.query("update presupuestos set estado='enviado' where id=$1",[presupuesto]);
+  const datos = {accion:"aceptar", presupuesto, total:1656000};
+  const pedido = await operar(datos);
+  expect(await operar(datos)).toBe(pedido);
+  return pedido;
+};
+
+it("reserva 300 g, registra 80 g de falla y descuenta solo una vez la impresión exitosa", async () => {
+  await db.query("update talleres set precio_kwh_centavos=10000 where id=$1",[id(1)]);
+  await alta();
+  const pedido = await pedidoConMaterial();
+  expect(await balance()).toEqual([{fisico:1000,reservado:300}]);
+  const falla = { accion:"falla", pedido, clave:id(71), materiales:materiales(80), minutos:60, impresora:id(3), motivo:"Adherencia", reimprimir:true };
+  await Promise.all([stock(falla),stock(falla)]);
+  expect(await balance()).toEqual([{fisico:920,reservado:300}]);
+  expect((await db.query("select gramos_perdidos::float, costo_centavos::int, reimprimir from fallas")).rows)
+    .toEqual([{gramos_perdidos:80,costo_centavos:184000,reimprimir:true}]);
+  await expect(stock({...falla, minutos:90})).rejects.toThrow();
+  await expect(operar({accion:"estado",pedido,estado:"para_entregar"})).rejects.toThrow();
+  const terminar = { accion:"consumo", pedido, clave:id(72), materiales:materiales(300) };
+  await Promise.all([stock(terminar),stock(terminar)]);
+  await expect(stock({...terminar,clave:id(73)})).rejects.toThrow();
+  expect(await balance()).toEqual([{fisico:620,reservado:0}]);
+  expect((await db.query("select estado,total_centavos::int from pedidos")).rows).toEqual([{estado:"para_entregar",total_centavos:1656000}]);
+  await operar({accion:"estado",pedido,estado:"cancelado",confirmar:true});
+  expect(await balance()).toEqual([{fisico:620,reservado:0}]);
+});
+
+it("permite faltantes, repone y libera al cancelar sin devolver la merma", async () => {
+  await alta(50);
+  const pedido = await pedidoConMaterial();
+  expect(await balance()).toEqual([{fisico:50,reservado:300}]);
+  await expect(stock({accion:"consumo",pedido,clave:id(71),materiales:materiales(300)})).rejects.toThrow();
+  const compra = {accion:"compra",clave:id(73),insumo:id(5),cantidad:500,precio:2000000};
+  await stock(compra);
+  await stock(compra);
+  await stock({accion:"falla",pedido,clave:id(72),materiales:materiales(60),minutos:0,motivo:"Corte",reimprimir:false});
+  await operar({accion:"estado",pedido,estado:"cancelado",confirmar:true});
+  expect(await balance()).toEqual([{fisico:490,reservado:0}]);
+  expect((await db.query("select count(*)::int n from insumo_precios where fuente='Compra'")).rows).toEqual([{n:1}]);
+});
+
+it("congela la receta al presupuestar, redondea tandas y revierte consumos parciales", async () => {
+  await alta();
+  await alta(80,id(6));
+  const prod = (await db.query<{id:string}>("insert into productos(taller_id,nombre,unidades_por_placa) values($1,'Placa',4) returning id",[id(1)])).rows[0].id;
+  await db.query("insert into receta_lineas(producto_id,insumo_id,cantidad) values($1,$2,100),($1,$3,20),($1,$2,5)",[prod,id(5),id(6)]);
+  const datos=await enviar();
+  await db.query("update presupuesto_items set producto_id=$1,cantidad=5 where presupuesto_id=$2",[prod,datos.presupuesto]);
+  await db.query("update receta_lineas set cantidad=200 where producto_id=$1",[prod]);
+  const pedido=await operar({...datos,total:2070000});
+  expect(await balance()).toEqual([{fisico:1000,reservado:210},{fisico:80,reservado:40}]);
+  const gasto={accion:"consumo",pedido,clave:id(74),materiales:[...materiales(201.125),...materiales(81,id(6))]};
+  await expect(stock(gasto)).rejects.toThrow();
+  expect(await balance()).toEqual([{fisico:1000,reservado:210},{fisico:80,reservado:40}]);
+  await stock({...gasto,materiales:[...materiales(201.125),...materiales(39,id(6))]});
+  expect(await balance()).toEqual([{fisico:798.875,reservado:0},{fisico:41,reservado:0}]);
+});
+
+it("exige membresía y motivo, impide escrituras directas y no inventa stock", async () => {
+  await pedidoConMaterial();
+  expect(await balance()).toEqual([]);
+  await expect(alta(50,id(7))).rejects.toThrow();
+  await alta();
+  const ajuste={accion:"ajuste",insumo:id(5),clave:id(74),cantidad:-20.5};
+  await expect(stock(ajuste)).rejects.toThrow();
+  await expect(stock({...ajuste,motivo:"Pesaje"},id(9))).rejects.toThrow();
+  await expect(db.query("update existencias set fisico=0")).rejects.toThrow();
+  await expect(db.query("update insumos set unidad='ml' where id=$1",[id(5)])).rejects.toThrow();
+  await stock({...ajuste,motivo:"Pesaje"});
+  expect(await balance()).toEqual([{fisico:979.5,reservado:0}]);
+});
+
+it("recalcula tandas de la calculadora al cambiar cantidad, sin alterar la receta original", async () => {
+  await alta(1000);
+  const b=await db.query<{id:string}>("select public.crear_presupuesto($1,$2) id",[id(1),JSON.stringify({
+    descuento_pct:0, sena_pct:0, item:{descripcion:"Lote", cantidad:4, precio:100, impresion:50, insumos:0,
+      materiales:[...materiales(80.125),...materiales(20)]},
+  })]);
+  const presupuesto=b.rows[0].id;
+  for (const cantidad of [9,2,5]) await db.query("update presupuesto_items set cantidad=$1 where presupuesto_id=$2",[cantidad,presupuesto]);
+  expect(await balance()).toEqual([{fisico:1000,reservado:0}]);
+  await db.query("update presupuestos set estado='enviado' where id=$1",[presupuesto]);
+  await operar({accion:"aceptar",presupuesto,total:500});
+  expect(await balance()).toEqual([{fisico:1000,reservado:200.25}]);
+});
+
+it("aísla inventarios aun con doble membresía y bloquea el rol anónimo", async () => {
+  await alta();
+  await stock({accion:"alta",insumo:id(7),cantidad:900,minimo:0,clave:id(7)},id(2));
+  const pedido=await pedidoConMaterial();
+  const base={accion:"falla",pedido,clave:id(77),motivo:"Corte",reimprimir:true,minutos:0};
+  await expect(stock({...base,materiales:materiales(2,id(7))})).rejects.toThrow();
+  await expect(stock({...base,materiales:materiales(2)},id(2))).rejects.toThrow();
+  await expect(stock({...base,materiales:materiales(2),impresora:id(7)})).rejects.toThrow();
+  await expect(stock({...base,materiales:[...materiales(2),...materiales(2)]})).rejects.toThrow();
+  await expect(stock({...base,materiales:materiales(-3)})).rejects.toThrow();
+  await expect(stock({...base,materiales:materiales(1001)})).rejects.toThrow();
+  expect((await db.query("select id from fallas")).rows).toHaveLength(0);
+  expect(await balance()).toEqual([{fisico:1000,reservado:300},{fisico:900,reservado:0}]);
+  expect((await db.query("select has_function_privilege('anon','public.operar_inventario(uuid,jsonb)','execute') permitido")).rows).toEqual([{permitido:false}]);
+  await db.exec("reset role; delete from taller_miembros where taller_id='"+id(2)+"'; set role authenticated;");
+  try {
+    expect(await balance()).toEqual([{fisico:1000,reservado:300}]);
+    expect((await db.query("select id from movimientos_stock")).rows).toHaveLength(1);
+  } finally {
+    await db.exec("reset role; insert into taller_miembros(taller_id,user_id) values ('"+id(2)+"','"+id(99)+"'); set role authenticated;");
+  }
+});
+
+it("exige confirmar los materiales y permite sustituir una bobina sin descontar la original", async () => {
+  await alta();
+  await alta(500,id(6));
+  const pedido=await pedidoConMaterial();
+  const fin={accion:"consumo",pedido,clave:id(79)};
+  await expect(stock({...fin,materiales:materiales(240,id(6))})).rejects.toThrow();
+  await stock({...fin,materiales:[...materiales(0),...materiales(240,id(6))]});
+  expect(await balance()).toEqual([{fisico:1000,reservado:0},{fisico:260,reservado:0}]);
+  await expect(operar({accion:"estado",pedido,estado:"imprimiendo"})).rejects.toThrow();
+  await operar({accion:"estado",pedido,estado:"entregado",confirmar:true});
+  expect(await balance()).toEqual([{fisico:1000,reservado:0},{fisico:260,reservado:0}]);
 });

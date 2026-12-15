@@ -3,13 +3,13 @@ import { sesion } from "./leer";
 import { aPesos } from "../numeros";
 import type { Pedido, Cobro } from "../pedidos";
 
-const CAMPOS = `id, numero, presupuesto_id, estado, entrega_fecha, created_at, finalizado_at, total_centavos, cobrado_centavos,
+const CAMPOS = `id, numero, presupuesto_id, estado, consumo_at, entrega_fecha, created_at, finalizado_at, total_centavos, cobrado_centavos,
   sena_centavos, descuento_pct, notas, canal_historico, clientes(id,nombre,contacto),
   pedido_items(descripcion,cantidad,precio_unitario_centavos,orden)`;
 
 type Fila = {
   id: string; numero: number; presupuesto_id: string | null; estado: Pedido["estado"]; entrega_fecha: string | null;
-  created_at: string; finalizado_at: string | null; total_centavos: number; cobrado_centavos: number; sena_centavos: number; descuento_pct: number;
+  consumo_at: string | null; created_at: string; finalizado_at: string | null; total_centavos: number; cobrado_centavos: number; sena_centavos: number; descuento_pct: number;
   notas: string | null; canal_historico: { nombre: string } | null; clientes: Pedido["cliente"];
   pedido_items: { descripcion: string; cantidad: number; precio_unitario_centavos: number; orden: number }[];
 };
@@ -17,7 +17,7 @@ type Fila = {
 function mapear(f: Fila): Pedido {
   return {
     id: f.id, numero: f.numero, presupuestoId: f.presupuesto_id, cliente: f.clientes, creado: f.created_at, finalizado: f.finalizado_at,
-    estado: f.estado, entrega: f.entrega_fecha, total: aPesos(f.total_centavos), cobrado: aPesos(f.cobrado_centavos),
+    estado: f.estado, consumido: !!f.consumo_at, entrega: f.entrega_fecha, total: aPesos(f.total_centavos), cobrado: aPesos(f.cobrado_centavos),
     sena: aPesos(f.sena_centavos), descuento: Number(f.descuento_pct), notas: f.notas,
     canal: f.canal_historico?.nombre ?? "Venta directa",
     items: f.pedido_items.sort((a,b) => a.orden - b.orden).map(i => ({

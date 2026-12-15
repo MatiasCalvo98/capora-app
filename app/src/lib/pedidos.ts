@@ -12,6 +12,7 @@ export const CONCEPTOS = { sena: "Seña", parcial: "Pago parcial", saldo: "Saldo
 export type ResumenPedido = { estado: EstadoPedido; total: number; cobrado: number; entrega: string | null };
 export type Pedido = ResumenPedido & {
   id: string; numero: number; presupuestoId: string | null; cliente: { id: string; nombre: string; contacto: string | null } | null;
+  consumido: boolean; faltante?: boolean;
   creado: string; finalizado: string | null; notas: string | null; canal: string; descuento: number; sena: number;
   items: { descripcion: string; cantidad: number; precio: number }[];
 };

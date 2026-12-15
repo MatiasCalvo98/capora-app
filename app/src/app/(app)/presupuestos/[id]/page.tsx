@@ -1,3 +1,4 @@
+import { Disponibilidad } from "../../pedidos/materiales";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -109,6 +110,7 @@ async function Contenido({
         }
       />
 
+      {!pedido && <Disponibilidad lineas={p.items.flatMap(i=>i.materiales??[])} />}
       {pedido ? (
         <Panel titulo="Acuerdo confirmado" descripcion="Los importes y los ítems quedan guardados. Seguí la entrega y los cobros en el pedido."
           acciones={<Link href={`/pedidos/${pedido.id}`} className={buttonVariants({variant:"primary",size:"sm"})}>

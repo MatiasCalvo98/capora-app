@@ -28,6 +28,7 @@ function Tarjeta({ p, hoy, mostrarEstado }: { p: Pedido; hoy: string; mostrarEst
         <CalendarDays aria-hidden className="size-3.5" />{tarde && "Atrasado · "}{fecha}
       </span>
     </div>
+    {p.faltante && <span className="self-start rounded-full bg-justo-bg px-2.5 py-1 text-xs font-semibold text-justo-fg">Falta material</span>}
     <div className="min-w-0">
       <div className="flex items-center justify-between gap-1 font-semibold tracking-[-0.015em]">
         <span className="truncate">{p.cliente?.nombre ?? "Sin cliente"}</span>

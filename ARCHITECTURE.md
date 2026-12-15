@@ -38,4 +38,14 @@ La [migración de pedidos](app/supabase/migrations/20261215205331_pedidos_client
 
 Las [lecturas](app/src/lib/datos/pedidos.ts) alimentan Inicio, Pedidos y Clientes. Las [reglas de presentación](app/src/lib/pedidos.ts) separan el estado de producción de los importes pendientes. Las [acciones de pedidos](app/src/app/(app)/pedidos/acciones.ts) validan el formulario antes de llamar a la base.
 
+## Inventario
+
+La [migración de inventario](app/supabase/migrations/20261215215337_inventario_fallas.sql) sigue a Pedidos. Mantiene los insumos anteriores sin seguimiento hasta que el taller indique su stock inicial. Los presupuestos previos quedan sin desglose de materiales. Los pedidos que carecen de reserva admiten consumo manual mientras estén por imprimir o imprimiendo.
+
+La tabla privada `capora_privada.operaciones_stock` conserva las claves de reintento. Tiene RLS activo sin políticas de acceso directo. Los roles `anon` y `authenticated` carecen de permisos sobre esa tabla. La función privada de inventario la usa después de comprobar la membresía del taller.
+
+La base conserva la receta de cada ítem, reserva al crear el pedido y libera al cancelar o terminar. La función `operar_inventario` valida membresía y claves de reintento. Bloquea primero el pedido y procesa los insumos en orden estable. Una falla y su merma se guardan juntas. El consumo final y el paso a entrega también.
+
+Las [lecturas de inventario](app/src/lib/datos/inventario.ts) alimentan Inicio, Insumos, Presupuestos y Pedidos. El [cálculo de disponibilidad](app/src/lib/inventario.ts) usa milésimas de la unidad del insumo. Los [formularios](app/src/app/(app)/insumos/inventario-acciones.ts) validan las entradas antes de llamar a la función de base de datos.
+
 Consultar [reglas y ejemplo numérico](BUSINESS_RULES.md) y [criterios de aceptación](ROADMAP.md).

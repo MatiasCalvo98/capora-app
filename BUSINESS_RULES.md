@@ -56,6 +56,15 @@ El saldo real es el total menos los cobros vigentes. Pedir una seña no acredita
 
 La entrega y el cobro son independientes. Un pedido pagado por adelantado sigue en producción. Un pedido entregado con saldo sigue en «Por cobrar». Al cancelar se conserva el historial, se excluye el pedido de las cuentas por cobrar y se señala el dinero recibido para revisarlo.
 
+## Inventario y fallas
+
+- Activar un insumo con la cantidad física que queda y un mínimo en g, u o ml. Cambiar un precio no agrega stock. Una compra puede actualizar el precio de la presentación además de aumentar el stock por la cantidad ingresada. Los ajustes suman o restan la diferencia respecto del saldo y requieren motivo.
+- Al presupuestar se guarda el consumo por tanda. Si cambia la cantidad, se redondea hacia arriba el número de tandas de cada línea. Se suman los materiales con el mismo identificador. Un insumo ingresado solo con precio manual carece de una referencia de inventario.
+- El stock disponible es el físico menos las reservas activas. Un presupuesto no reserva hasta aceptarse. La aceptación reserva los insumos con control activo aunque falten existencias. Para señalar qué pedidos requieren reposición se da prioridad a las reservas más antiguas. Avisar si el disponible alcanza el mínimo o queda por debajo.
+- Al terminar la impresión se confirman los consumos reales y se liberan todas las reservas del pedido. El taller puede sustituir materiales indicando cero en el original y la cantidad real del otro. El físico nunca puede ser negativo. Al cancelar solo se liberan reservas pendientes. Entregar o cobrar no mueve stock.
+- Una falla descuenta la merma inmediatamente. Indicar que hace falta reimprimir conserva el mismo compromiso de material. Si no se reimprime, se puede ajustar el consumo final o cancelar el pedido. El precio acordado y el porcentaje de cobertura de la cotización se conservan.
+- Pérdida estimada = materiales registrados al precio vigente + horas perdidas × (amortización por hora + watts × precio del kWh / 1.000). Si falta un precio, marcar el costo incompleto. El mes se determina en Argentina. El consumo mensual de filamento suma impresiones y fallas en gramos, excluyendo compras, ajustes y embalaje.
+
 ## Simulación de volumen
 
 Para una cantidad Q y un rendimiento U se consideran Q/U tandas, redondeando hacia arriba. Se computa el costo completo de la última tanda aunque sobren piezas. El extra por pedido se suma una sola vez a los insumos, fuera de la reserva y con 30% de recargo para calcular el objetivo. La simulación es independiente de la receta y del presupuesto.

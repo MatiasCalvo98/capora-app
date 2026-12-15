@@ -17,9 +17,9 @@ Cuando el cliente acepta, el taller confirma la fecha de entrega, registra la se
 | Inicio | Primeros pasos, indicadores del catálogo, alertas de costo y próximas entregas |
 | Calculadora | Entrada manual, lectura de 3MF, precios por canal y paso a catálogo o presupuesto |
 | Catálogo | Recetas con varias líneas, unidades por placa y análisis por canal |
-| Insumos y ajustes | Precios de reposición, máquinas, canales y parámetros de costos |
+| Insumos y ajustes | Stock opcional, reservas, movimientos, mínimos, precios de reposición, máquinas y canales |
 | Presupuestos | Ítems, cliente, descuento, seña, estados, PDF y texto para WhatsApp |
-| Pedidos | Tablero de producción, fechas de entrega, historial, cobros y saldos pendientes |
+| Pedidos | Tablero, faltantes, consumo real, fallas, entregas, historial, cobros y saldos pendientes |
 | Clientes | Búsqueda por nombre o contacto, presupuestos, pedidos y saldos por cliente |
 
 ## Cómo evaluar el producto

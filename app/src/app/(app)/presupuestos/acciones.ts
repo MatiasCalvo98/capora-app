@@ -52,12 +52,13 @@ export async function crearPresupuesto(_: Resultado, datos: FormData): Promise<R
   let item = null;
   if (datos.has("item_descripcion")) {
     const d = leerItemCalculadora({
+      materiales: datos.get("item_materiales") ?? "",
       descripcion: datos.get("item_descripcion"), cantidad: datos.get("item_cantidad"), mult: datos.get("item_mult"),
       impresion: datos.get("item_impresion"), insumos: datos.get("item_insumos"), canal: r.fila.canal_id ?? "",
     });
     const precio = d && precioItem(d, canales);
     if (!d || !precio || precio !== Number(datos.get("item_precio"))) return fallo("Cambió la cotización. Revisá el precio, la cantidad y el canal.");
-    item = { descripcion: d.descripcion, cantidad: d.cantidad, precio: aCentavos(precio),
+    item = { materiales: d.materiales, descripcion: d.descripcion, cantidad: d.cantidad, precio: aCentavos(precio),
       impresion: aCentavos(d.impresion), insumos: aCentavos(d.insumos) };
   }
   const { data: id, error } = await supabase.rpc("crear_presupuesto", {

@@ -92,6 +92,7 @@ export const ESTADO_PRESUPUESTO_TEXTO: Record<EstadoPresupuesto, string> = {
 };
 
 export type ItemPresupuesto = {
+  materiales?: import('../inventario').MaterialStock[];
   id: string;
   productoId: string | null;
   descripcion: string;

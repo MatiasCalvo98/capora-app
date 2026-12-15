@@ -6,7 +6,7 @@ import type { Cliente, EstadoPresupuesto, ItemPresupuesto, Presupuesto } from ".
 /* eslint-disable @typescript-eslint/no-explicit-any -- filas crudas de Supabase, se convierten acá */
 
 const CAMPOS =
-  "*, clientes(id, nombre, contacto), presupuesto_items(id, producto_id, descripcion, cantidad, precio_unitario_centavos, costo_impresion_centavos, costo_insumos_centavos, orden)";
+  "*, clientes(id, nombre, contacto), presupuesto_items(id, materiales, producto_id, descripcion, cantidad, precio_unitario_centavos, costo_impresion_centavos, costo_insumos_centavos, orden)";
 
 const aPresupuesto = (f: any): Presupuesto => ({
   id: f.id,
@@ -25,6 +25,7 @@ const aPresupuesto = (f: any): Presupuesto => ({
       (i: any): ItemPresupuesto => ({
         id: i.id,
         productoId: i.producto_id,
+        materiales: i.materiales ?? [],
         descripcion: i.descripcion,
         cantidad: Number(i.cantidad),
         precioUnitario: aPesos(i.precio_unitario_centavos),

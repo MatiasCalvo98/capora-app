@@ -34,7 +34,7 @@ Desde `app`, `npm test` ejecuta también [las pruebas de integración](app/src/l
 
 ## Seguimiento de pedidos
 
-La [migración de pedidos](app/supabase/migrations/20261215190204_pedidos_clientes_cobros.sql) se aplica después de la de cotización. Numera los pedidos anteriores por taller y conserva sus importes cobrados sin inventar movimientos históricos. La función pública `operar_pedido` llama a la función privada que verifica la sesión y la membresía, bloquea el presupuesto o pedido y guarda cada operación en una transacción. Las restricciones y los disparadores protegen el acuerdo y las referencias entre talleres.
+La [migración de pedidos](app/supabase/migrations/20261215205331_pedidos_clientes_cobros.sql) se aplica después de la de cotización. Numera los pedidos anteriores por taller y conserva sus importes cobrados sin inventar movimientos históricos. La función pública `operar_pedido` llama a la función privada que verifica la sesión y la membresía, bloquea el presupuesto o pedido y guarda cada operación en una transacción. Las restricciones y los disparadores protegen el acuerdo y las referencias entre talleres.
 
 Las [lecturas](app/src/lib/datos/pedidos.ts) alimentan Inicio, Pedidos y Clientes. Las [reglas de presentación](app/src/lib/pedidos.ts) separan el estado de producción de los importes pendientes. Las [acciones de pedidos](app/src/app/(app)/pedidos/acciones.ts) validan el formulario antes de llamar a la base.
 

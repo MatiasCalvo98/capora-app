@@ -5,6 +5,12 @@ const ml = { nombre: "ML", comisionPct: 0.15, cargoFijo: 1100, iibbPct: 0.035 };
 const opciones = { descuentoPct: 0, senaPct: 0.5, canal: null, multObjetivo: 3, multMinimo: 2 };
 
 describe("presupuesto", () => {
+  it("conserva las centésimas del descuento máximo al compartirlo", () => {
+    expect(textoWhatsapp({
+      taller: "Taller", numero: 1, cliente: null, items: [], descuento: 375.36, descuentoPct: 0.0204,
+      total: 18024.64, sena: 0, senaPct: 0, validoHasta: null, notas: null, formatear: String, fecha: String,
+    })).toContain("Descuento 2,04%");
+  });
   it("suma líneas, descuento y seña", () => {
     const r = calcularPresupuesto(
       [

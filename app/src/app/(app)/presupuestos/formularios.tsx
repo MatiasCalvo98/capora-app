@@ -7,6 +7,8 @@ import { Campo, Campos, Selector } from "@/components/ui/campo";
 import type { CanalVenta, Cliente, EstadoPresupuesto, Presupuesto } from "@/lib/datos/tipos";
 import { ESTADO_PRESUPUESTO_TEXTO } from "@/lib/datos/tipos";
 import { leerNumero, numParaCampo, pctParaCampo } from "@/lib/numeros";
+import { precioItem, type ItemDesdeCalculadora } from "@/lib/item-calculadora";
+import { formatARS } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   agregarItemMedida,
@@ -24,11 +26,13 @@ const caja =
 
 function CamposDatos({
   presupuesto,
+  seleccion,
   clientes,
   canales,
   validoPorDefecto,
 }: {
   presupuesto?: Presupuesto;
+  seleccion?: { id: string; cambiar: (id: string) => void };
   clientes: Cliente[];
   canales: CanalVenta[];
   validoPorDefecto: string;
@@ -50,8 +54,10 @@ function CamposDatos({
         ))}
       </datalist>
       <Campo etiqueta="Contacto del cliente" name="contacto" defaultValue={presupuesto?.cliente?.contacto ?? ""} placeholder="WhatsApp, Instagram o email" />
-      <Selector etiqueta="Canal" name="canal_id" defaultValue={presupuesto?.canalId ?? ""} ayuda="Define los precios y las comisiones.">
+      <Selector etiqueta="Canal" name="canal_id" {...(seleccion ? { value: seleccion.id, onChange: (e) => seleccion.cambiar(e.target.value) } : { defaultValue: presupuesto?.canalId ?? "" })} ayuda="Define los precios y las comisiones.">
         <option value="">Venta directa</option>
+        {presupuesto?.canalHistorico && !canales.some((c) => c.id === presupuesto.canalId && (c.comisionPct || c.cargoFijo || c.iibbPct)) &&
+          <option value={presupuesto.canalId ?? ""}>{presupuesto.canalHistorico.nombre} · original</option>}
         {canales
           .filter((c) => c.comisionPct > 0 || c.cargoFijo > 0 || c.iibbPct > 0)
           .map((c) => (
@@ -80,7 +86,6 @@ function CamposDatos({
   );
 }
 
-export type ItemDesdeCalculadora = { descripcion: string; precio: number; impresion: number; insumos: number };
 
 export function NuevoPresupuesto({
   clientes,
@@ -93,17 +98,20 @@ export function NuevoPresupuesto({
   validoPorDefecto: string;
   item: ItemDesdeCalculadora | null;
 }) {
+  const [canal, setCanal] = useState(item?.canal ?? "");
+  const precio = item && precioItem({ ...item, canal }, canales);
   return (
     <FormAccion accion={crearPresupuesto} textoBoton="Crear y agregar productos">
-      {item ? (
-        <>
-          <input type="hidden" name="item_descripcion" value={item.descripcion} />
-          <input type="hidden" name="item_precio" value={item.precio} />
-          <input type="hidden" name="item_impresion" value={item.impresion} />
-          <input type="hidden" name="item_insumos" value={item.insumos} />
-        </>
-      ) : null}
-      <CamposDatos clientes={clientes} canales={canales} validoPorDefecto={validoPorDefecto} />
+      {item && (
+        <div className="rounded-lg bg-surface-sunken px-4 py-3 text-sm" role="status">
+          <p className="break-words font-semibold">{item.descripcion}</p>
+          <p className="tabular">{precio == null ? "Revisá las comisiones del canal." : `${item.cantidad} × ${formatARS(precio)} · ${formatARS(item.cantidad * precio)} antes del descuento`}</p>
+          <input type="hidden" name="item_precio" value={precio ?? ""} />
+          {(["descripcion", "cantidad", "mult", "impresion", "insumos"] as const).map((k) =>
+            <input key={k} type="hidden" name={`item_${k}`} value={item[k]} />)}
+        </div>
+      )}
+      <CamposDatos clientes={clientes} canales={canales} validoPorDefecto={validoPorDefecto} seleccion={{ id: canal, cambiar: setCanal }} />
     </FormAccion>
   );
 }

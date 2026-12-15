@@ -110,6 +110,9 @@ const aProducto = (f: any): Producto => ({
   minutosImpresion: Number(f.minutos_impresion),
   minutosTrabajo: Number(f.minutos_trabajo),
   reservaFallas: f.reserva_fallas == null ? null : Number(f.reserva_fallas),
+  extraPlaca: aPesos(f.extra_placa_centavos),
+  precioKwh: f.precio_kwh_centavos == null ? null : aPesos(f.precio_kwh_centavos),
+  precioDirecto: f.directo_centavos == null ? null : aPesos(f.directo_centavos),
   activo: f.activo,
 });
 
@@ -118,7 +121,7 @@ export const leerProductos = cache(async () => {
   const { supabase, tallerId } = await sesion();
   const { data, error } = await supabase
     .from("productos")
-    .select("*, receta_lineas(id, producto_id, insumo_id, cantidad, orden), producto_precios(producto_id, canal_id, precio_centavos)")
+    .select("*, receta_lineas(*), producto_precios(producto_id, canal_id, precio_centavos)")
     .eq("taller_id", tallerId)
     .eq("activo", true)
     .order("nombre");
@@ -126,7 +129,7 @@ export const leerProductos = cache(async () => {
   return (data ?? []).map((f: any) => ({
     producto: aProducto(f),
     lineas: (f.receta_lineas ?? [])
-      .map((l: any): LineaProducto => ({ id: l.id, productoId: l.producto_id, insumoId: l.insumo_id, cantidad: Number(l.cantidad), orden: l.orden }))
+      .map((l: any): LineaProducto => ({ id: l.id, productoId: l.producto_id, insumoId: l.insumo_id, cantidad: Number(l.cantidad), orden: l.orden, indiceFilamento: l.indice_filamento }))
       .sort((a: LineaProducto, b: LineaProducto) => a.orden - b.orden),
     precios: (f.producto_precios ?? []).map((p: any): PrecioProducto => ({ productoId: p.producto_id, canalId: p.canal_id, precio: aPesos(p.precio_centavos) })),
   }));

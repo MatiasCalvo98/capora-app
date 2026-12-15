@@ -1,0 +1,35 @@
+# Capora · Mapa técnico
+
+La raíz contiene diseño y documentación. El proyecto ejecutable vive en [app](app/) y usa Next.js App Router, React, TypeScript, Tailwind, Supabase y Vitest. Consultá [package.json](app/package.json) y el lockfile para las versiones. El esquema versionado está en [migraciones](app/supabase/migrations/). Verificá el estado de cada base antes de aplicar cambios.
+
+## Seguir una cotización
+
+Las rutas de esta tabla son relativas a `app/src/`.
+
+| Etapa | Archivo | Responsabilidad |
+| --- | --- | --- |
+| Interpretar archivo | `lib/tresmf.ts` | Descomprimir, leer metadatos, interpretar placas y sumar consumos por índice |
+| Elegir placas | `app/(app)/calculadora/importar-3mf.tsx` | Presentar el desglose y pasar datos a la calculadora |
+| Cotizar | `app/(app)/calculadora/calculadora.tsx` | Editar materiales, parámetros y rendimiento del conjunto |
+| Cotizar y simular | `lib/cotizacion.ts`, `lib/guardar-cotizacion.ts` | Armar la receta común y validar la vista previa con datos del servidor |
+| Guardar | `app/(app)/calculadora/acciones.ts` | Crear producto, líneas de receta y precios por canal |
+| Reabrir | `lib/datos/leer.ts`, `lib/calculo-producto.ts` | Reconstruir el costo con insumos e impresora del taller |
+| Calcular | `lib/costos.ts`, `lib/numeros.ts` | Reglas monetarias y conversión de entradas |
+| Presupuestar | `lib/presupuesto.ts`, `lib/datos/presupuestos.ts` | Calcular líneas, descuentos, señas y saldos con costos registrados |
+| Presentar | `lib/pdf/presupuesto-pdf.tsx`, `components/ui/` | Generar PDF y reutilizar componentes visuales |
+
+## Flujo de cotización
+
+El navegador abre el archivo y transmite las placas elegidas con sus consumos por índice. La persona asigna cada bobina y define cuántas unidades vendibles obtiene. Para poder presupuestar con información parcial tiene que revisar y confirmar los datos. Las cotizaciones con máquina o precio manual se pueden presupuestar. Guardar una receta reutilizable requiere referencias al inventario y a una impresora activa.
+
+La calculadora y la ficha llaman a `armarReceta` y `costoReceta`. Al guardar, el servidor reconstruye la cotización con los precios del taller y compara el resultado con la vista previa. Se conserva la tarifa eléctrica o la reserva específica cuando difieren del taller. Una tarifa nula sigue la configuración del taller. Los extras manuales se expresan en centavos por tanda y se editan en la ficha.
+
+## Persistencia y pruebas
+
+La [migración de cotización](app/supabase/migrations/20261215180816_cotizacion_3mf.sql) requiere las tres anteriores. Agrega `guardar_cotizacion` y `crear_presupuesto`, funciones transaccionales con los permisos de quien realiza la operación. El guardado depende de esta migración. Las políticas restrictivas verifican las referencias entre tablas. Los presupuestos nuevos registran las condiciones del canal. Los anteriores conservan su cálculo con las condiciones disponibles.
+
+En la base de producción, las tres migraciones anteriores ya estaban reflejadas en el esquema y no figuraban en el historial de Supabase. La primera versión registrada es `20261215180816`. Antes de automatizar futuros despliegues, reconciliar el historial con el esquema para evitar ejecutar de nuevo los scripts iniciales.
+
+Desde `app`, `npm test` ejecuta también [las pruebas de integración](app/src/lib/persistencia.test.ts) con PGlite. Recrean el esquema completo en memoria, con sustitutos locales de Auth y Storage. Para la verificación final hay que probar las rutas autenticadas y las funciones RPC en un proyecto de desarrollo independiente.
+
+Consultar [reglas y ejemplo numérico](BUSINESS_RULES.md) y [criterios de aceptación](ROADMAP.md).

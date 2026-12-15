@@ -7,6 +7,8 @@
  * En cada canal se agregan sus comisiones para que te quede lo mismo que en venta directa.
  */
 
+import { aCentavos, aPesos } from "./numeros";
+
 export type LineaReceta = {
   concepto: "filamento" | "impresora" | "tiempo" | "insumo" | "packaging";
   nombre: string;
@@ -60,7 +62,7 @@ export function costoLinea(linea: LineaReceta): number {
 export type CostoUnidad = { impresion: number; insumos: number };
 
 export function costoReceta(receta: Receta) {
-  if (receta.unidadesPorPlaca <= 0) throw new Error("La placa tiene que tener al menos una unidad.");
+  if (!Number.isSafeInteger(receta.unidadesPorPlaca) || receta.unidadesPorPlaca <= 0) throw new Error("La placa tiene que tener al menos una unidad entera.");
   const subtotalImpresion = receta.lineas.filter((l) => !esInsumo(l)).reduce((s, l) => s + costoLinea(l), 0);
   const insumos = receta.lineas.filter(esInsumo).reduce((s, l) => s + costoLinea(l), 0);
   const reserva = subtotalImpresion * receta.reservaFallas;
@@ -92,10 +94,19 @@ export function netoCanal(precio: number, canal: Canal) {
 
 /** Precio en un canal para que te quede lo mismo que en venta directa, redondeado hacia arriba. */
 export function precioSugerido(costo: CostoUnidad, canal: Canal, multiplicador = MULTIPLICADOR_OBJETIVO, redondeo = 100): number {
-  const divisor = 1 - canal.comisionPct - canal.iibbPct;
+  const divisor = 1 - (canal.comisionPct + canal.iibbPct);
   if (divisor <= 0) throw new Error(`Las comisiones de ${canal.nombre} se llevan todo el precio.`);
   const exacto = (precioDirecto(costo, multiplicador) + canal.cargoFijo) / divisor;
-  return Math.ceil(exacto / redondeo) * redondeo;
+  return Math.ceil(exacto / redondeo - 1e-10) * redondeo;
+}
+
+export function esDirecto(c: Canal) {
+  return !c.comisionPct && !c.iibbPct && !c.cargoFijo;
+}
+
+/** Venta directa al centavo. El redondeo comercial se aplica a canales con cargos. */
+export function precioVenta(costo: CostoUnidad, canal: Canal, mult: number) {
+  return esDirecto(canal) ? aPesos(aCentavos(precioDirecto(costo, mult))) : precioSugerido(costo, canal, mult);
 }
 
 /** Multiplicador que realmente estás cobrando con un precio, después de comisiones y del recargo de insumos. */
@@ -119,4 +130,5 @@ export function gananciaPorHora(gananciaUnidad: number, unidadesPorPlaca: number
 
 /** El multiplicador se guarda en la base como proporción de margen: ×3 → 0,6667. */
 export const margenDeMultiplicador = (m: number) => 1 - 1 / m;
-export const multiplicadorDeMargen = (p: number) => (p >= 1 ? 20 : 1 / (1 - p));
+// La base guarda cuatro decimales de margen y el formulario acepta centésimas de multiplicador.
+export const multiplicadorDeMargen = (p: number) => (p >= 1 ? 20 : Math.round(100 / (1 - p)) / 100);

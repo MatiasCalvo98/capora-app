@@ -99,7 +99,9 @@ function leerCanal(datos: FormData) {
   const cargo = leerNumero(datos.get("cargo_fijo")) ?? 0;
   const iibb = leerPorcentaje(datos.get("iibb")) ?? 0;
   if (!nombre) return { error: "Poné un nombre para el canal." } as const;
-  if (comision < 0 || comision > 1 || iibb < 0 || iibb > 1 || cargo < 0) return { error: "Revisá los porcentajes y el cargo fijo." } as const;
+  if (comision < 0 || iibb < 0 || cargo < 0) return { error: "Revisá los porcentajes y el cargo fijo." } as const;
+  if (Math.round(comision * 10000) + Math.round(iibb * 10000) >= 10000)
+    return { error: "La comisión y los IIBB tienen que sumar menos de 100%." } as const;
   return { fila: { nombre, comision_pct: comision, cargo_fijo_centavos: aCentavos(cargo), iibb_pct: iibb } } as const;
 }
 

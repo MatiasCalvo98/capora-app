@@ -9,8 +9,8 @@ export function formatARS(valor: number): string {
 
 /** 34% · −4% (proporción 0..1 → porcentaje entero). */
 export function formatPct(proporcion: number): string {
-  const n = Math.round(proporcion * 100);
-  return n < 0 ? `−${Math.abs(n)}%` : `${n}%`;
+  const n = Math.round(proporcion * 10000) / 100;
+  return `${n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("es-AR", { maximumFractionDigits: 2 })}%`;
 }
 
 /** 200 min → "3 h 20 min". */

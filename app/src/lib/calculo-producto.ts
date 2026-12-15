@@ -8,7 +8,7 @@ import {
   gananciaPorHora,
   multiplicadorReal,
   netoCanal,
-  precioSugerido,
+  precioVenta,
   type CostoUnidad,
   type EstadoMargen,
   type LineaReceta,
@@ -24,16 +24,16 @@ export function costoHoraImpresora(impresora: Pick<Impresora, "amortizacionHora"
 }
 
 export function armarReceta(
-  producto: Producto,
-  lineas: LineaProducto[],
-  insumos: Map<string, Insumo>,
-  impresora: Impresora | null,
+  producto: Pick<Producto, "minutosImpresion" | "minutosTrabajo" | "unidadesPorPlaca" | "reservaFallas" | "extraPlaca" | "precioKwh">,
+  lineas: Pick<LineaProducto, "insumoId" | "cantidad">[],
+  insumos: ReadonlyMap<string, Pick<Insumo, "nombre" | "tipo" | "precioUnidad">>,
+  impresora: Pick<Impresora, "nombre" | "consumoWatts" | "amortizacionHora"> | null,
   taller: ConfigCosto,
 ): { receta: Receta; sinPrecio: string[] } {
   const sinPrecio: string[] = [];
   const recetaLineas: LineaReceta[] = lineas.map((l) => {
     const insumo = insumos.get(l.insumoId);
-    if (insumo && insumo.precioUnidad == null) sinPrecio.push(insumo.nombre);
+    if (insumo?.precioUnidad == null) sinPrecio.push(insumo?.nombre ?? "Insumo no disponible");
     return {
       concepto: insumo?.tipo ?? "insumo",
       nombre: insumo?.nombre ?? "Insumo borrado",
@@ -46,11 +46,14 @@ export function armarReceta(
       concepto: "impresora",
       nombre: impresora ? impresora.nombre : "Impresora sin elegir",
       cantidad: producto.minutosImpresion,
-      precioUnitario: impresora ? costoHoraImpresora(impresora, taller.precioKwh) / 60 : 0,
+      precioUnitario: impresora ? costoHoraImpresora(impresora, producto.precioKwh ?? taller.precioKwh) / 60 : 0,
     });
   }
   if (producto.minutosTrabajo > 0) {
     recetaLineas.push({ concepto: "tiempo", nombre: "Tu trabajo", cantidad: producto.minutosTrabajo, precioUnitario: taller.horaTrabajo / 60 });
+  }
+  if (producto.extraPlaca) {
+    recetaLineas.push({ concepto: "insumo", nombre: "Extras por placa", cantidad: 1, precioUnitario: producto.extraPlaca });
   }
   return {
     receta: { lineas: recetaLineas, unidadesPorPlaca: producto.unidadesPorPlaca, reservaFallas: producto.reservaFallas ?? taller.reservaFallas },
@@ -79,7 +82,7 @@ export function analizarCanal(
 ): ResultadoCanal {
   let sugerido: number | null = null;
   try {
-    sugerido = precioSugerido(costo, canal, taller.multObjetivo);
+    sugerido = precioVenta(costo, canal, taller.multObjetivo);
   } catch {
     sugerido = null;
   }

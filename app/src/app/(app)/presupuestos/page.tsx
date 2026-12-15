@@ -64,7 +64,7 @@ async function Contenido() {
   }
 
   const filas = presupuestos.map((p) => {
-    const canal = canales.find((c) => c.id === p.canalId) ?? null;
+    const canal = p.canalHistorico ?? canales.find((c) => c.id === p.canalId) ?? null;
     return {
       p,
       r: calcularPresupuesto(p.items, {

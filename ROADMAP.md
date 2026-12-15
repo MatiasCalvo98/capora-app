@@ -2,7 +2,7 @@
 
 ## Sprint 3 · Inventario y fallas
 
-Implementado en `codex/sprint-3-inventario` para revisión local. El inventario se activa por insumo. La migración remota y la publicación quedan pendientes.
+Implementado en `codex/sprint-3-inventario`. El inventario se activa por insumo. La migración se aplicó en Supabase luego de comprobar el flujo con dos talleres independientes en un entorno local.
 
 1. **Regresión.** Comprobar recetas por tanda, reservas, reintentos, sustituciones y aislamiento por taller.
 2. **Persistencia.** Mantener saldos físicos, reservas y movimientos. Confirmar la impresión o registrar una falla en una transacción.
@@ -10,7 +10,7 @@ Implementado en `codex/sprint-3-inventario` para revisión local. El inventario 
 4. **Cotización y pedidos.** Conservar las cantidades de la calculadora y del catálogo. Mostrar materiales y faltantes antes de aceptar. Permitir aceptar con faltantes. Liberar las reservas al cancelar.
 5. **Fallas.** Registrar motivo, impresora, tiempo, material perdido y necesidad de reimpresión. Corregir el consumo sugerido al terminar.
 6. **Inicio.** Mostrar valor de reposición, alertas, pedidos afectados, gramos usados y pérdidas estimadas del mes.
-7. **Verificación.** Revisar el flujo completo con datos ficticios en ambos temas. Antes de publicar, validar la integración autenticada con Supabase que incluya esta migración.
+7. **Verificación.** Se probó el flujo con datos ficticios en ambos temas y se verificó la integración con Supabase Auth y PostgREST locales.
 
 ### Caso de aceptación
 

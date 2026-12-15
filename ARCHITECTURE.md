@@ -40,7 +40,9 @@ Las [lecturas](app/src/lib/datos/pedidos.ts) alimentan Inicio, Pedidos y Cliente
 
 ## Inventario
 
-La [migración de inventario](app/supabase/migrations/20261215211248_inventario_fallas.sql) sigue a Pedidos. Mantiene los insumos anteriores sin seguimiento hasta que el taller indique su stock inicial. Los presupuestos previos quedan sin desglose de materiales. Los pedidos que carecen de reserva admiten consumo manual mientras estén por imprimir o imprimiendo.
+La [migración de inventario](app/supabase/migrations/20261215215337_inventario_fallas.sql) sigue a Pedidos. Mantiene los insumos anteriores sin seguimiento hasta que el taller indique su stock inicial. Los presupuestos previos quedan sin desglose de materiales. Los pedidos que carecen de reserva admiten consumo manual mientras estén por imprimir o imprimiendo.
+
+La tabla privada `capora_privada.operaciones_stock` conserva las claves de reintento. Tiene RLS activo sin políticas de acceso directo. Los roles `anon` y `authenticated` carecen de permisos sobre esa tabla. La función privada de inventario la usa después de comprobar la membresía del taller.
 
 La base conserva la receta de cada ítem, reserva al crear el pedido y libera al cancelar o terminar. La función `operar_inventario` valida membresía y claves de reintento. Bloquea primero el pedido y procesa los insumos en orden estable. Una falla y su merma se guardan juntas. El consumo final y el paso a entrega también.
 

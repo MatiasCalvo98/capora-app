@@ -1,5 +1,12 @@
 # Capora · Historial
 
+## Sprint 3 · Inventario y fallas · En revisión local
+
+- Insumos admite stock inicial, mínimos, compras con precio opcional, ajustes con motivo e historial. Inicio muestra el valor de reposición, los faltantes, los gramos consumidos y la pérdida estimada del mes.
+- Los presupuestos nuevos conservan materiales de la calculadora y del catálogo. Cada pedido reserva los insumos con seguimiento activo. El taller puede registrar una falla, corregir las cantidades al finalizar y liberar lo pendiente al cancelar.
+- Pasaron 63 pruebas, ESLint y la compilación. Con dos conexiones a PostgreSQL 17 se comprobó que una falla repetida se descuenta una vez y que dos pedidos concurrentes no pueden agotar el mismo saldo físico.
+- La [migración](app/supabase/migrations/20261215211248_inventario_fallas.sql) se aplicó únicamente en bases de prueba locales. Queda validar esta versión con autenticación de Supabase antes de publicar.
+
 ## Sprint 2 · Pedidos, clientes y cobros
 
 - Al aceptar un presupuesto se guarda una copia del acuerdo en un pedido único. Los presupuestos aceptados anteriormente también permiten crear su pedido.

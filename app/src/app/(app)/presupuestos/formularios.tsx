@@ -121,6 +121,7 @@ export function NuevoPresupuesto({
         <div className="rounded-lg bg-surface-sunken px-4 py-3 text-sm" role="status">
           <p className="break-words font-semibold">{item.descripcion}</p>
           <p className="tabular">{precio == null ? "Revisá las comisiones del canal." : `${item.cantidad} × ${formatARS(precio)} · ${formatARS(item.cantidad * precio)} antes del descuento`}</p>
+          <input type="hidden" name="item_materiales" value={item.materiales.map(m => m.insumo+"="+m.cantidad).join(";")} />
           <input type="hidden" name="item_precio" value={precio ?? ""} />
           {(["descripcion", "cantidad", "mult", "impresion", "insumos"] as const).map((k) =>
             <input key={k} type="hidden" name={`item_${k}`} value={item[k]} />)}

@@ -6,7 +6,8 @@ import { Variacion } from "@/components/app/variacion";
 import { buttonVariants } from "@/components/ui/button";
 import { CargandoPantalla } from "@/components/ui/esqueleto";
 import { Panel, Vacio } from "@/components/ui/panel";
-import { leerInsumos } from "@/lib/datos/leer";
+import { leerInventario } from "@/lib/datos/inventario";
+import { Balance, Bobina, IndicadoresStock } from "./stock";
 import type { Insumo, TipoInsumo } from "@/lib/datos/tipos";
 import { formatARS } from "@/lib/format";
 
@@ -23,7 +24,7 @@ export default function Insumos() {
     <>
       <Encabezado
         titulo="Insumos"
-        bajada="Lo que comprás, con el precio de hoy. Cuando cargás un precio nuevo, Capora recalcula el catálogo."
+        bajada="Precios, reservas y materiales disponibles para imprimir."
         acciones={
           <Link href="/insumos/nuevo" className={buttonVariants({ variant: "primary" })}>
             Nuevo insumo
@@ -43,7 +44,8 @@ const precioPorUnidad = (i: Insumo) => {
 };
 
 async function Contenido() {
-  const insumos = await leerInsumos();
+  const inv = await leerInventario();
+  const insumos = [...inv.porId.values()].filter(i => i.activo);
   if (insumos.length === 0) {
     return (
       <Panel>
@@ -63,6 +65,7 @@ async function Contenido() {
 
   return (
     <>
+      <IndicadoresStock inv={inv} />
       {GRUPOS.map(({ tipo, titulo }) => {
         const lista = insumos.filter((i) => i.tipo === tipo);
         if (lista.length === 0) return null;
@@ -71,9 +74,9 @@ async function Contenido() {
             <ul className="m-0 list-none p-0">
               {lista.map((i) => (
                 <li key={i.id} className="border-t border-line first:border-t-0">
-                  <Link href={`/insumos/${i.id}`} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-0.5 py-3 sm:grid-cols-[1fr_130px_120px_64px]">
+                  <Link href={`/insumos/${i.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 py-3 sm:grid-cols-[minmax(0,1fr)_130px_120px_64px]">
                     <span className="flex min-w-0 items-center gap-3">
-                      <ColorInsumo insumo={i} />
+                      {i.tipo==="filamento" ? <Bobina color={i.colorHex} /> : <ColorInsumo insumo={i} />}
                       <span className="min-w-0">
                         <span className="block truncate font-semibold">{i.nombre}</span>
                         <span className="block text-xs text-ink-muted">
@@ -86,6 +89,10 @@ async function Contenido() {
                     <span className="hidden text-right text-sm sm:block">
                       <Variacion valor={i.variacion} />
                     </span>
+                    <div className="col-span-full">
+                      {inv.stock.has(i.id) ? <Balance s={inv.stock.get(i.id)!} /> :
+                        <span className="text-xs font-medium text-brand-text">Activar inventario →</span>}
+                    </div>
                   </Link>
                 </li>
               ))}

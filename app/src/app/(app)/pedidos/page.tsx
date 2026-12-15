@@ -1,3 +1,4 @@
+import { leerInventario } from "@/lib/datos/inventario";
 import { Suspense } from "react";
 import Link from "next/link";
 import { FileText } from "lucide-react";
@@ -16,7 +17,8 @@ export default function Page() {
 }
 
 async function Contenido() {
-  const pedidos = await leerPedidos();
+  const [lista,inv] = await Promise.all([leerPedidos(),leerInventario()]);
+  const pedidos = lista.map(p=>({...p,faltante:inv.faltantes.has(p.id)}));
   const hoy = hoyAR();
   const r = indicadores(pedidos, hoy);
   return <>

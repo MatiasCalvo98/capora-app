@@ -1,3 +1,4 @@
+import { ResumenInventario } from "./insumos/resumen";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
@@ -76,6 +77,7 @@ async function Contenido() {
       <>
         <Encabezado titulo={saludo(ahora)} bajada={bajada} />
         {resumen}
+        <ResumenInventario pedidos={todos} />
         <Panel titulo="Empecemos" descripcion="Cinco pasos y Capora te muestra cuánto te deja cada pieza.">
           <ol className="m-0 list-none p-0">
             {pasos.map((p, i) => (
@@ -127,6 +129,7 @@ async function Contenido() {
       <Encabezado titulo={saludo(ahora)} bajada={bajada} acciones={acciones} />
 
       {resumen}
+      <ResumenInventario pedidos={todos} />
       {suba ? (
         <Aviso
           titulo={`${suba.nombre} subió ${formatPct(suba.variacion ?? 0)}.`}

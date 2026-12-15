@@ -1,5 +1,23 @@
 # Capora · Prioridades de desarrollo
 
+## Sprint 3 · Inventario y fallas
+
+Implementado en `codex/sprint-3-inventario` para revisión local. El inventario se activa por insumo. La migración remota y la publicación quedan pendientes.
+
+1. **Regresión.** Comprobar recetas por tanda, reservas, reintentos, sustituciones y aislamiento por taller.
+2. **Persistencia.** Mantener saldos físicos, reservas y movimientos. Confirmar la impresión o registrar una falla en una transacción.
+3. **Insumos.** Registrar stock inicial, compras, ajustes con motivo y mínimos. Consultar disponibilidad e historial por material y color.
+4. **Cotización y pedidos.** Conservar las cantidades de la calculadora y del catálogo. Mostrar materiales y faltantes antes de aceptar. Permitir aceptar con faltantes. Liberar las reservas al cancelar.
+5. **Fallas.** Registrar motivo, impresora, tiempo, material perdido y necesidad de reimpresión. Corregir el consumo sugerido al terminar.
+6. **Inicio.** Mostrar valor de reposición, alertas, pedidos afectados, gramos usados y pérdidas estimadas del mes.
+7. **Verificación.** Revisar el flujo completo con datos ficticios en ambos temas. Antes de publicar, validar la integración autenticada con Supabase que incluya esta migración.
+
+### Caso de aceptación
+
+Partir de 1.000 g de PLA negro, aceptar un pedido de 300 g y comprobar que queden 700 g disponibles. Registrar una falla de 80 g. Deben quedar 920 g físicos, 300 g reservados y 620 g disponibles. Confirmar la impresión por 300 g y verificar 620 g físicos y cero reservados. Al entregar, el saldo físico debe seguir en 620 g.
+
+Las bobinas individuales, los QR, la conexión a impresoras y los límites por suscripción quedan para más adelante.
+
 ## Sprint 2 · Pedidos, clientes y cobros
 
 Implementado en `codex/sprint-2-pedidos`. Permite seguir un trabajo desde la aceptación del presupuesto hasta la entrega y el cobro completo. Se verificó el recorrido con dos cuentas y talleres independientes en un entorno local con Supabase Auth y PostgREST.
@@ -62,7 +80,6 @@ La validación con archivos reales de OrcaSlicer queda para más adelante y no c
 
 | Orden | Entrega | Cómo comprobar el resultado |
 | --- | --- | --- |
-| 3 | Inventario y fallas | Reservar material, liberar al cancelar, registrar merma y descontar consumo real sin duplicados |
 | 4 | Rentabilidad y canales | Comparar lo previsto con lo cobrado y consumido, incluyendo envíos, financiación y publicidad cuando correspondan |
 | 5 | Adquisición y suscripciones | Cotizar sin registro, guardar con cuenta, probar límites y conservar historial al cambiar de plan |
 | 6 | Venta online | Publicar catálogo, compartir presupuesto, aceptar por enlace y consultar el estado del pedido |

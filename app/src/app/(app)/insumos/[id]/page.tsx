@@ -1,3 +1,4 @@
+import { StockInsumo } from "../stock";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -41,6 +42,7 @@ async function Contenido({ params }: { params: PageProps<"/insumos/[id]">["param
           </span>
         }
       />
+      <StockInsumo i={insumo} />
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-5">
           <Panel

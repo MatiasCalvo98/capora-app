@@ -10,6 +10,11 @@ const esquema = z.object({
   mult: numero.pipe(z.number().positive().max(1000)),
   impresion: numero,
   insumos: numero,
+  materiales: z.string().max(30000).optional().transform(t => t ? t.split(";").map(par => {
+    const [insumo,cantidad,...sobrantes] = par.split("=");
+    if (sobrantes.length) return null;
+    return { insumo, cantidad };
+  }) : []).pipe(z.array(z.object({ insumo:z.uuid(), cantidad:numero.pipe(z.number().positive().lt(1e12).refine(v=>Math.abs(v*1000-Math.round(v*1000))<1e-6)) })).max(500)),
   canal: z.union([z.literal(""), z.uuid()]),
 });
 export type ItemDesdeCalculadora = z.infer<typeof esquema>;

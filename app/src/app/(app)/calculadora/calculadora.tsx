@@ -1,5 +1,7 @@
 "use client";
 
+import { agrupar } from "@/lib/inventario";
+
 import { useActionState, useRef, useState } from "react";
 import Link from "next/link";
 import { ElegirMultiplicador } from "@/components/app/elegir-multiplicador";
@@ -253,6 +255,8 @@ export function Calculadora({ taller, impresoras, insumos, canales }: Props) {
                   </p>
                   <Link prefetch={false} href={`/presupuestos/nuevo?${new URLSearchParams({
                     descripcion: nombre.trim() || "Pieza impresa en 3D", cantidad: String(unidadesPorPlaca), canal: canalId,
+                    materiales: agrupar(lineas.filter(l => !l.insumoId.startsWith("manual-"))
+                      .map(l => ({ insumo:l.insumoId, cantidad:l.cantidad }))).map(m => m.insumo+"="+m.cantidad).join(";"),
                     mult: String(mult), impresion: String(r.costo.unidad.impresion), insumos: String(r.costo.unidad.insumos),
                   })}`} className={buttonVariants({ variant: "primary", size: "sm" })}>Hacer presupuesto</Link>
                 </div>

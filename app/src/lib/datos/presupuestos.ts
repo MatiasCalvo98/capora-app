@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { aPesos } from "@/lib/numeros";
 import { sesion } from "./leer";
-import type { EstadoPresupuesto, ItemPresupuesto, Presupuesto } from "./tipos";
+import type { Cliente, EstadoPresupuesto, ItemPresupuesto, Presupuesto } from "./tipos";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- filas crudas de Supabase, se convierten acá */
 
@@ -35,11 +35,17 @@ const aPresupuesto = (f: any): Presupuesto => ({
     .sort((a: ItemPresupuesto, b: ItemPresupuesto) => a.orden - b.orden),
 });
 
-export const leerPresupuestos = cache(async (): Promise<Presupuesto[]> => {
+export const leerPresupuestos = cache(async (clienteId?: string): Promise<Presupuesto[]> => {
   const { supabase, tallerId } = await sesion();
-  const { data, error } = await supabase.from("presupuestos").select(CAMPOS).eq("taller_id", tallerId).order("numero", { ascending: false });
-  if (error) throw error;
-  return (data ?? []).map(aPresupuesto);
+  const resultados: Presupuesto[] = [];
+  for (let desde = 0; ; desde += 500) {
+    let q = supabase.from("presupuestos").select(CAMPOS).eq("taller_id", tallerId);
+    if (clienteId) q = q.eq("cliente_id", clienteId);
+    const { data, error } = await q.order("numero", { ascending: false }).range(desde, desde + 499);
+    if (error) throw error;
+    resultados.push(...data.map(aPresupuesto));
+    if (data.length < 500) return resultados;
+  }
 });
 
 export const leerPresupuesto = cache(async (id: string): Promise<Presupuesto | null> => {
@@ -55,7 +61,12 @@ export const leerPresupuesto = cache(async (id: string): Promise<Presupuesto | n
 
 export const leerClientes = cache(async () => {
   const { supabase, tallerId } = await sesion();
-  const { data, error } = await supabase.from("clientes").select("id, nombre, contacto").eq("taller_id", tallerId).order("nombre");
-  if (error) throw error;
-  return (data ?? []).map((c: any) => ({ id: c.id as string, nombre: c.nombre as string, contacto: (c.contacto as string | null) ?? null }));
+  const clientes: Cliente[] = [];
+  for (let desde = 0; ; desde += 500) {
+    const { data, error } = await supabase.from("clientes").select("id,nombre,contacto,origen,notas")
+      .eq("taller_id", tallerId).order("id").range(desde, desde + 499);
+    if (error) throw error;
+    clientes.push(...data);
+    if (data.length < 500) return clientes.sort((a,b) => a.nombre.localeCompare(b.nombre, "es"));
+  }
 });

@@ -102,7 +102,7 @@ export type ItemPresupuesto = {
   orden: number;
 };
 
-export type Cliente = { id: string; nombre: string; contacto: string | null };
+export type Cliente = { id: string; nombre: string; contacto: string | null; origen?: string | null; notas?: string | null };
 
 export type Presupuesto = {
   canalHistorico: CanalVenta | null;

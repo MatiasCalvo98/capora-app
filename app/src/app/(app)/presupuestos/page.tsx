@@ -7,7 +7,7 @@ import { CargandoPantalla } from "@/components/ui/esqueleto";
 import { Panel, Vacio } from "@/components/ui/panel";
 import { leerCanales, leerTaller } from "@/lib/datos/leer";
 import { leerPresupuestos } from "@/lib/datos/presupuestos";
-import { formatARS, formatFecha, hoyAR } from "@/lib/format";
+import { formatImporte, formatFecha, hoyAR } from "@/lib/format";
 import { calcularPresupuesto } from "@/lib/presupuesto";
 
 export const metadata = { title: "Presupuestos" };
@@ -99,7 +99,7 @@ async function Contenido() {
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1">
                 <span className="tabular font-semibold">
-                  {formatARS(r.total)}
+                  {formatImporte(r.total)}
                 </span>
                 <EstadoPresupuestoChip
                   estado={p.estado}
@@ -155,10 +155,10 @@ async function Contenido() {
                     {formatFecha(p.creado)}
                   </td>
                   <td className="tabular py-3 pr-3 text-right font-semibold">
-                    {formatARS(r.total)}
+                    {formatImporte(r.total)}
                   </td>
                   <td className="tabular py-3 pr-3 text-right text-ink-muted">
-                    {r.lineas.length > r.sinCosto ? formatARS(r.ganancia) : "—"}
+                    {r.lineas.length > r.sinCosto ? formatImporte(r.ganancia) : "—"}
                   </td>
                   <td className="py-3 pl-4">
                     <EstadoPresupuestoChip

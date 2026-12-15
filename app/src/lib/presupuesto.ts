@@ -1,4 +1,5 @@
 import { estadoMultiplicador, multiplicadorReal, netoCanal, type Canal, type CostoUnidad, type EstadoMargen } from "./costos";
+import { aCentavos, aPesos } from "./numeros";
 import { formatPct } from "./format";
 
 /** Cálculo de un presupuesto. Funciones puras, en pesos. */
@@ -40,10 +41,16 @@ export function calcularPresupuesto<T extends ItemCalculable>(
       estado: multiplicador != null ? estadoMultiplicador(multiplicador, opciones.multObjetivo, opciones.multMinimo) : ganancia > 0 ? "rinde" : "norinde",
     };
   });
-  const subtotal = lineas.reduce((s, l) => s + l.subtotal, 0);
-  const descuento = subtotal * opciones.descuentoPct;
-  const total = subtotal - descuento;
-  const sena = Math.round(total * opciones.senaPct);
+  // Misma precisión que numeric(12,3), precios en centavos y tasas numeric(5,4) en PostgreSQL.
+  // Aplicar el descuento antes de redondear el total, incluso si hay fracciones de unidad.
+  const bruto = items.reduce((s, l) => s + BigInt(Math.round(l.cantidad * 1000)) * BigInt(aCentavos(l.precioUnitario)), BigInt(0));
+  const tasa = BigInt(Math.round(opciones.descuentoPct * 10000));
+  const centavos = Number((bruto * (BigInt(10000) - tasa) + BigInt(5000000)) / BigInt(10000000));
+  const subtotalCentavos = Number((bruto + BigInt(500)) / BigInt(1000));
+  const subtotal = aPesos(subtotalCentavos);
+  const descuento = aPesos(subtotalCentavos - centavos);
+  const total = aPesos(centavos);
+  const sena = Math.min(total, Number((BigInt(centavos) * BigInt(Math.round(opciones.senaPct * 10000)) + BigInt(500000)) / BigInt(1000000)));
   const conCosto = lineas.filter((l) => l.ganancia != null);
   return {
     lineas,
@@ -51,7 +58,7 @@ export function calcularPresupuesto<T extends ItemCalculable>(
     descuento,
     total,
     sena,
-    saldo: total - sena,
+    saldo: aPesos(centavos - aCentavos(sena)),
     /** Ganancia de las líneas con costo; `sinCosto` cuenta las que no lo tienen. */
     ganancia: conCosto.reduce((s, l) => s + (l.ganancia ?? 0), 0),
     sinCosto: lineas.length - conCosto.length,

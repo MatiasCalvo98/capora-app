@@ -2,7 +2,7 @@ import { createElement, type ReactElement } from "react";
 import { renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
 import { leerCanales, leerTaller, sesion } from "@/lib/datos/leer";
 import { leerPresupuesto } from "@/lib/datos/presupuestos";
-import { formatARS, formatFecha, formatPct } from "@/lib/format";
+import { formatImporte, formatFecha, formatPct } from "@/lib/format";
 import { aLatin1, PresupuestoPdf, type DatosPdf } from "@/lib/pdf/presupuesto-pdf";
 import { calcularPresupuesto } from "@/lib/presupuesto";
 
@@ -25,11 +25,11 @@ export async function GET(_: Request, { params }: RouteContext<"/presupuestos/[i
     fecha: formatFecha(p.creado),
     validoHasta: p.validoHasta ? formatFecha(p.validoHasta) : null,
     cliente: p.cliente ? { nombre: p.cliente.nombre, contacto: p.cliente.contacto } : null,
-    items: r.lineas.map((l) => ({ descripcion: l.descripcion, cantidad: cantidad(l.cantidad), precio: formatARS(l.precioUnitario), subtotal: formatARS(l.subtotal) })),
-    subtotal: formatARS(r.subtotal),
-    descuento: r.descuento > 0 ? { pct: formatPct(p.descuentoPct), monto: formatARS(r.descuento) } : null,
-    total: formatARS(r.total),
-    sena: r.sena > 0 ? { pct: formatPct(p.senaPct), monto: formatARS(r.sena), saldo: formatARS(r.saldo) } : null,
+    items: r.lineas.map((l) => ({ descripcion: l.descripcion, cantidad: cantidad(l.cantidad), precio: formatImporte(l.precioUnitario), subtotal: formatImporte(l.subtotal) })),
+    subtotal: formatImporte(r.subtotal),
+    descuento: r.descuento > 0 ? { pct: formatPct(p.descuentoPct), monto: formatImporte(r.descuento) } : null,
+    total: formatImporte(r.total),
+    sena: r.sena > 0 ? { pct: formatPct(p.senaPct), monto: formatImporte(r.sena), saldo: formatImporte(r.saldo) } : null,
     notas: p.notas,
   };
 

@@ -8,7 +8,10 @@ import { CargandoPantalla } from "@/components/ui/esqueleto";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { MarginChip } from "@/components/ui/margin-chip";
 import { Panel } from "@/components/ui/panel";
-import { leerCatalogo, leerProximosPedidos } from "@/lib/datos/leer";
+import { leerPedidos } from "@/lib/datos/pedidos";
+import { activo, atrasado, indicadores, saldo, ESTADOS } from "@/lib/pedidos";
+import { hoyAR, formatImporte } from "@/lib/format";
+import { leerCatalogo } from "@/lib/datos/leer";
 import { formatARS, formatMult, formatPct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +35,24 @@ function saludo(ahora: Date) {
 }
 
 async function Contenido() {
-  const [catalogo, pedidos] = await Promise.all([leerCatalogo(), leerProximosPedidos()]);
+  const [catalogo, todos] = await Promise.all([leerCatalogo(), leerPedidos()]);
+  const hoy = hoyAR();
+  const r = indicadores(todos, hoy);
+  const pedidos = todos.filter(activo).sort((a,b) => (a.entrega ?? "9999").localeCompare(b.entrega ?? "9999")).slice(0,4);
+  const resumen = <section className="glass rounded-[24px] p-5">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <h2 className="text-[17px] font-semibold">Actividad del taller</h2>
+      <Link className="text-sm font-semibold text-brand-text" href="/pedidos">Ver pedidos →</Link>
+    </div>
+    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
+      {[["Pedidos activos", r.activos], ["Entregas de hoy", r.hoy], ["Atrasados", r.atrasados],
+        ["Para entregar", r.listos], ["Por cobrar", formatImporte(r.pendiente)]].map(([label,valor]) =>
+        <div key={label} className="min-w-0">
+          <div className="text-[13px] text-ink-muted">{label}</div>
+          <div className={cn("tabular text-xl font-semibold break-words sm:text-2xl", label === "Atrasados" && !!r.atrasados && "text-norinde-fg")}>{valor}</div>
+        </div>)}
+    </div>
+  </section>;
   const { productos, canales, insumos, impresoras, taller } = catalogo;
   const ahora = new Date();
   const fecha = fechaLarga.format(ahora);
@@ -43,7 +63,7 @@ async function Contenido() {
     </Link>
   );
 
-  if (productos.length === 0) {
+  if (productos.length === 0 && !todos.length) {
     const pasos = [
       { hecho: taller.horaTrabajo > 0 || taller.precioKwh > 0, titulo: "Contale a Capora sobre tu taller", detalle: "Tu multiplicador, el precio de la luz y tu hora de trabajo.", href: "/ajustes", boton: "Ir a Ajustes" },
       { hecho: impresoras.length > 0, titulo: "Cargá tus impresoras", detalle: "Con el desgaste por hora y el consumo, el tiempo de impresión entra en el costo.", href: "/ajustes", boton: "Agregar impresora" },
@@ -55,6 +75,7 @@ async function Contenido() {
     return (
       <>
         <Encabezado titulo={saludo(ahora)} bajada={bajada} />
+        {resumen}
         <Panel titulo="Empecemos" descripcion="Cinco pasos y Capora te muestra cuánto te deja cada pieza.">
           <ol className="m-0 list-none p-0">
             {pasos.map((p, i) => (
@@ -105,6 +126,7 @@ async function Contenido() {
     <>
       <Encabezado titulo={saludo(ahora)} bajada={bajada} acciones={acciones} />
 
+      {resumen}
       {suba ? (
         <Aviso
           titulo={`${suba.nombre} subió ${formatPct(suba.variacion ?? 0)}.`}
@@ -185,21 +207,22 @@ async function Contenido() {
 
         <Panel titulo="Próximas entregas" className="flex flex-[1_1_260px] flex-col">
           {pedidos.length === 0 ? (
-            <p className="m-0 text-[13px] leading-5 text-ink-muted">Sin pedidos por ahora. La pantalla de Pedidos es lo próximo que se construye.</p>
+            <p className="m-0 text-[13px] leading-5 text-ink-muted">Sin entregas pendientes. Los presupuestos confirmados aparecen acá.</p>
           ) : (
             pedidos.map((e) => {
-              const f = e.fecha ? new Date(`${e.fecha}T12:00:00-03:00`) : null;
+              const f = e.entrega ? new Date(`${e.entrega}T12:00:00-03:00`) : null;
               return (
-                <div key={e.id} className="flex gap-3 border-t border-line py-3 first:border-t-0">
+                <Link key={e.id} href={`/pedidos/${e.id}`} className="flex gap-3 border-t border-line py-3 first:border-t-0 hover:text-brand-text">
                   <span className="tabular flex w-11 flex-none flex-col items-center rounded-sm bg-surface-sunken py-1.5 text-[11px] leading-[14px] uppercase text-ink-muted">
                     {f ? diaCorto.format(f).replace(".", "") : "—"}
                     <span className="text-base leading-5 text-ink">{f ? diaNumero.format(f) : ""}</span>
                   </span>
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold">{e.cliente}</div>
-                    <div className="text-xs leading-[17px] text-ink-muted">{e.falta > 0 ? `Falta cobrar ${formatARS(e.falta)}` : "Cobrado"}</div>
+                    <div className="text-sm font-semibold">{e.cliente?.nombre ?? "Sin cliente"} · N.º {e.numero}</div>
+                    <div className={cn("text-xs", atrasado(e,hoy) ? "text-norinde-fg" : "text-ink-muted")}>{atrasado(e,hoy) && "Atrasado · "}{ESTADOS[e.estado]}</div>
+                    <div className="text-xs leading-[17px] text-ink-muted">{saldo(e) > 0 ? `Falta cobrar ${formatImporte(saldo(e))}` : "Cobrado"}</div>
                   </div>
-                </div>
+                </Link>
               );
             })
           )}

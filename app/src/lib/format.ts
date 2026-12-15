@@ -45,3 +45,9 @@ export function sumarDias(iso: string, dias: number): string {
 export function hoyAR(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
 }
+
+/** Cobros y saldos muestran los centavos cuando hay una fracción de peso. */
+export function formatImporte(n: number) {
+  if (Number.isInteger(n)) return formatARS(n);
+  return "$" + n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}

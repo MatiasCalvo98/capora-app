@@ -1,5 +1,13 @@
 # Capora · Historial
 
+## Sprint 2 · Pedidos, clientes y cobros
+
+- Al aceptar un presupuesto se guarda una copia del acuerdo en un pedido único. Los presupuestos aceptados anteriormente también permiten crear su pedido.
+- Pedidos muestra la producción por estado, entregas atrasadas, historial y saldos por cobrar. Inicio enlaza las próximas entregas. Clientes agrupa presupuestos, pedidos e importes por ficha.
+- Se pueden registrar señas, pagos parciales y pagos completos, anular movimientos con motivo y revisar el dinero recibido al cancelar. El PDF y el pedido conservan los centavos.
+- La [migración de pedidos](app/supabase/migrations/20261215205331_pedidos_clientes_cobros.sql) se aplicó en Supabase el 15 de diciembre de 2026. Se comprobaron los permisos, las políticas por taller y la conservación de los recuentos. Dos sesiones simultáneas de PostgreSQL 17 local verificaron la conversión única, el reintento de un cobro y el rechazo de un pago superior al saldo.
+- Pasaron 53 pruebas de ocho archivos, ESLint y la compilación. Además de la preview en memoria se verificaron las rutas con dos cuentas en Supabase Auth, PostgREST y PostgreSQL 17 locales. Se comprobó el aislamiento entre talleres, la aceptación repetida, la seña, la entrega con saldo, el cobro final, la reapertura y el PDF.
+
 ## Sprint 1 · Cotización 3MF
 
 - Se incorporaron una [guía para retomar el desarrollo](AGENTS.md), el [mapa técnico](ARCHITECTURE.md) y un [caso numérico de control](BUSINESS_RULES.md).

@@ -33,6 +33,15 @@ describe("presupuesto", () => {
     expect(r.sinCosto).toBe(1);
   });
 
+  it("redondea a centavos como el pedido y nunca pide más que el total", () => {
+    const item = { cantidad: 1, precioUnitario: 1.5, costo: { impresion: 0, insumos: 0 } };
+    expect(calcularPresupuesto([item], { ...opciones, descuentoPct: 0.33, senaPct: 1 }))
+      .toMatchObject({ total: 1.01, descuento: 0.49, sena: 1, saldo: 0.01 });
+    expect(calcularPresupuesto([item], { ...opciones, senaPct: 1 }))
+      .toMatchObject({ total: 1.5, sena: 1.5, saldo: 0 });
+    expect(calcularPresupuesto([{ ...item, cantidad: 0.125, precioUnitario: 10.04 }], opciones).total).toBe(1.26);
+  });
+
   it("en un canal descuenta sus comisiones", () => {
     const r = calcularPresupuesto([{ cantidad: 1, precioUnitario: 6900, costo: { impresion: 1000, insumos: 200 } }], { ...opciones, canal: ml });
     // neto = 6900 − 15% − 3,5% − 1100 = 4523,5; (4523,5 − 260) / 1000 = ×4,26

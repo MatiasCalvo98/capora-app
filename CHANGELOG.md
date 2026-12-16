@@ -2,6 +2,7 @@
 
 ## Sprint 5C · Producción y Capora Connect (desarrollo)
 
+- Connect confirma el guardado cifrado del código LAN por impresora. Se puede recordar u olvidar con la impresión en curso. Desconectar conserva el acceso guardado.
 - Las cancelaciones de Bambu se distinguen de las fallas e interrupciones. El historial admite corrección manual, tasa de fallas y exclusión reversible de pruebas independientes.
 - Descarga desde Producción → Connect de un instalador para Windows x64 con prueba temporal, inicio opcional con la sesión y acceso en la bandeja del sistema.
 - Nuevo tablero con impresoras en vivo, avisos, planificación por tandas, calendario e historial. El inicio, los pedidos y Rentabilidad incorporan accesos o datos de producción.

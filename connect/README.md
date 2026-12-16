@@ -19,7 +19,8 @@ La compilación de prueba usa `http://127.0.0.1:3275` y necesita la preview func
 ### Privacidad, desconexión y desinstalación
 
 - Las lecturas pendientes se guardan en `%LOCALAPPDATA%\Capora Connect` y se reintentan al volver la conexión. El identificador de serie se usa en la PC para reconocer el equipo. Se envían estados, avisos, capas, porcentajes y tiempos asociados a un identificador de placa. La IP, el código LAN, la serie y los archivos quedan en la PC.
-- La credencial del vínculo se protege con DPAPI para tu usuario de Windows. El código LAN queda en memoria salvo que elijas recordarlo con la misma protección. **Desconectar** borra el código LAN guardado.
+- La credencial del vínculo se protege con DPAPI para tu usuario de Windows. Podés marcar **Recordar en esta PC** al conectar o elegirlo con la máquina en uso. Connect espera a que la impresora acepte el acceso y comprueba que Windows pueda volver a leer el archivo cifrado. La tarjeta muestra **Código LAN guardado en esta PC** al completar la verificación. Si el guardado falla, podés reintentar sin cortar la conexión.
+- **Desconectar** cierra la sesión actual y conserva el código guardado para la próxima apertura. Para borrarlo usá **Olvidar código LAN** con la máquina conectada. El monitoreo en curso y el vínculo del taller continúan.
 - Para cambiar de taller, esperá a que se sincronicen las lecturas, revocá en Capora y elegí **Quitar vínculo local** en el monitor. Esta última acción descarta las lecturas sin enviar. Las impresiones ya sincronizadas siguen en el historial.
 - Para desinstalar, revocá los vínculos, detené el monitor y quitá sus accesos de Inicio y de `shell:startup` si activaste el arranque automático. Eliminá la carpeta `%LOCALAPPDATA%\Capora Connect` si también querés descartar todos sus datos locales.
 

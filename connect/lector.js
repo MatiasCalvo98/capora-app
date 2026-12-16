@@ -1,6 +1,7 @@
 import mqtt from 'mqtt'
 import { seguridad } from './red.js'
 import { actualizar, resumen } from './estado.js'
+import { recordar } from './enlace.js'
 
 export function motivo(e) {
   if (e?.code === 'SERIE') return 'El modelo o la serie del certificado no coincide.'
@@ -9,10 +10,22 @@ export function motivo(e) {
   return 'Sin respuesta. Revisá la conexión y el acceso LAN de la impresora.'
 }
 
-export function leer(equipo, codigo, ca, conectar = mqtt.connect) {
+export function leer(equipo, codigo, ca, conectar = mqtt.connect, {guardar=false, guardado=false, persistir=recordar}={}) {
   const { ip, serie, modelo } = equipo
   const topic = 'device/' + serie
   let fase = 'Conectando', error = '', datos, cerrado = false, conectado = false
+  let acceso = guardado ? 'guardado' : guardar ? 'pendiente' : 'temporal'
+  function cambiarAcceso(recordarEnPC) {
+    if (!conectado || cerrado || typeof recordarEnPC !== 'boolean') return false
+    try {
+      persistir(modelo, serie, recordarEnPC ? codigo : null)
+      acceso = recordarEnPC ? 'guardado' : 'temporal'
+      return true
+    } catch {
+      acceso = recordarEnPC ? 'error' : 'error-olvidar'
+      return false
+    }
+  }
   const cliente = conectar({
     host:ip, port:8883, protocol:'mqtts', ...seguridad(ca, modelo, serie),
     username:'bblp', password:codigo, protocolVersion:4, clean:true,
@@ -27,6 +40,7 @@ export function leer(equipo, codigo, ca, conectar = mqtt.connect) {
     cliente.options.reconnectPeriod = 0
     cliente.end(true)
     delete cliente.options.password
+    codigo = undefined
   }
   cliente.on('error', e => {
     // Reintentar solo fallos transitorios después de autenticar la conexión.
@@ -45,6 +59,7 @@ export function leer(equipo, codigo, ca, conectar = mqtt.connect) {
     conectado = true
     cliente.options.reconnectPeriod = 15000
     fase = 'Esperando lectura'
+    if (acceso === 'pendiente') cambiarAcceso(true)
     cliente.subscribe(topic + '/report', { qos:0 }, (err, grants) => {
       if (cerrado) return
       if (err || !grants?.length || grants[0].qos === 128) return cerrar('No se pudo suscribir a los reportes.')
@@ -60,7 +75,8 @@ export function leer(equipo, codigo, ca, conectar = mqtt.connect) {
   })
   return {
     cerrar,
+    cambiarAcceso,
     vista: () => cerrado ? { fase:'lista', alerta:error } :
-      { fase:'monitor', estado:fase, activo:false, ...(datos && resumen(datos)) }
+      { fase:'monitor', estado:fase, activo:false, acceso, conectado, ...(datos && resumen(datos)) }
   }
 }

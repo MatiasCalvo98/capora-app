@@ -11,12 +11,20 @@ const tarjetas = new Map()
 const headers = { 'X-Capora':'local', 'Content-Type':'application/json' }
 const hora = ms => new Date(ms).toLocaleTimeString('es-AR',{hour12:false})
 const enLinea = d => d.fase === 'monitor' && !!d.recibido && d.estado !== 'Fuera de línea'
+const estadosAcceso = {
+  guardado:'Código LAN guardado en esta PC',
+  temporal:'Solo por esta sesión',
+  pendiente:'Esperando la confirmación de la impresora…',
+  error:'Windows no pudo guardar el código. La conexión sigue activa.',
+  'error-olvidar':'Windows no pudo borrar el código. Volvé a intentar.'
+}
 
 function tarjeta(nombre, modelo) {
   const el = document.querySelector('template').content.firstElementChild.cloneNode(true)
   const q = selector => el.querySelector(selector)
   q('h2').textContent = nombre
   const input = q('input'), boton = q('form button'), form = q('form')
+  const guardar = q('.guardar input'), recordar = q('.recordar')
   input.id = 'campo-' + modelo
   q('label').htmlFor = input.id
   q('.ayuda').id = 'ayuda-' + modelo
@@ -30,21 +38,29 @@ function tarjeta(nombre, modelo) {
     if (ocupado) return
     ocupado = true
     boton.disabled = true
+    guardar.disabled = true
+    recordar.disabled = true
     input.value = ''
     error = ''
     try {
       const r = await fetch(ruta,{method:'POST',headers,body:JSON.stringify({modelo,id,...campos})})
-      if (!r.ok) error = r.status === 409 ? 'La conexión cambió. Volvé a intentar.' : ruta==='/vincular' ? 'Revisá el código temporal, la conexión con Capora y su vencimiento.' : 'Revisá los datos ingresados y la red.'
+      if (!r.ok) error = r.status === 409 ? 'La conexión cambió. Volvé a intentar.' : ruta==='/vincular' ? 'Revisá el código temporal, la conexión con Capora y su vencimiento.' : ruta==='/recordar' ? 'No se pudo cambiar la preferencia.' : 'Revisá los datos ingresados y la red.'
     } catch { error = 'No se pudo contactar a Capora Connect.' }
-    finally { ocupado = false; boton.disabled = false }
+    finally { ocupado = false; boton.disabled = false; guardar.disabled = false }
     refrescar()
   }
   form.onsubmit = e => {
     e.preventDefault()
-    if (fase === 'lista') enviar('/conectar', {codigo:input.value.trim(),guardar:q('.guardar input').checked})
+    if (fase === 'lista') enviar('/conectar', {codigo:input.value.trim(),guardar:guardar.checked})
     if (fase === 'buscando') enviar('/verificar', {ip:input.value.trim()})
   }
   q('.salir').onclick = () => enviar('/desconectar')
+  recordar.onclick = () => {
+    const borrar = ['guardado','error-olvidar'].includes(q('.preferencia').dataset.acceso)
+    if (!borrar || confirm('¿Olvidar el código LAN de esta impresora en esta PC? La conexión actual seguirá activa.')) {
+      enviar('/recordar',{guardar:!borrar})
+    }
+  }
   q('.pareja').onsubmit = e => {
     e.preventDefault()
     const campo=q('.pareja input')
@@ -79,6 +95,15 @@ function tarjeta(nombre, modelo) {
     q('.estado').classList.toggle('en-linea',enLinea(d))
     q('small').textContent = d.serie ? 'Serie ····' + d.serie + ' · Certificado verificado' : 'Esperando señal de la red local'
     q('.lectura').hidden = fase !== 'monitor'
+    const acceso = d.acceso
+    const guardado = acceso==='guardado' || acceso==='error-olvidar'
+    q('.preferencia').hidden = !Object.hasOwn(estadosAcceso,acceso)
+    q('.preferencia').dataset.acceso = acceso||''
+    q('.preferencia span').textContent = estadosAcceso[acceso]||''
+    recordar.textContent = guardado ? 'Olvidar código LAN' : 'Recordar en esta PC'
+    recordar.hidden = acceso==='pendiente'
+    recordar.disabled = ocupado || !d.conectado
+    if (fase==='monitor' && acceso) guardar.checked = guardado || acceso==='pendiente'
     // Una sesión del monitor anterior puede continuar hasta que termine la placa.
     q('.lectura details').hidden = typeof d.enlace !== 'string'
     q('.sincronizacion').textContent=d.enlace||'El estado y los tiempos se enviarán al taller que elijas.'
@@ -114,6 +139,9 @@ async function refrescar() {
     if (!r.ok) throw new Error()
     aviso.hidden = true
     seccion.hidden = false
+    if(datos.some(d=>d.fase==='monitor' && typeof d.acceso!=='string')){
+      document.querySelector('footer').textContent='La nueva opción de guardado estará disponible cuando vuelvas a abrir Connect desde Inicio. Esperá a que terminen las impresiones antes de salir del monitor.'
+    }
     total.textContent = datos.filter(enLinea).length + ' de ' + datos.length + ' conectadas · ' +
       datos.filter(d=>d.activo).length + ' imprimiendo'
     for (const d of datos) {

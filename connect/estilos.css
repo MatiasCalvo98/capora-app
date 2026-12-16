@@ -27,6 +27,11 @@ form button { color:var(--on-action); background:var(--action) }
 .ayuda b { color:var(--ink) }
 .guardar { margin-top:12px }
 .guardar input { width:auto; min-width:auto; accent-color:var(--brand) }
+.preferencia { margin-top:16px; padding-top:16px; border-top:1px solid var(--line); font-size:13px }
+.preferencia span { flex:1 1 140px }
+.preferencia .recordar { font-size:13px; padding:8px 12px; color:var(--brand-text) }
+.preferencia[data-acceso="guardado"] span { color:var(--rinde-fg) }
+.preferencia[data-acceso^="error"] span { color:var(--justo-fg) }
 .pareja input,.olvidar { margin-top:10px; display:block }
 .error,#aviso { margin-top:14px; font-size:14px; background:var(--justo-bg); color:var(--justo-fg); padding:12px; border-radius:12px; overflow-wrap:anywhere }
 .en-linea::before { content:""; display:inline-block; width:7px; height:7px; margin-right:7px; background:currentColor; border-radius:50%; vertical-align:1px }

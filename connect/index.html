@@ -25,7 +25,7 @@
       <p>En la pantalla de la A1 mini o la A1 Combo, abrí <b>Ajustes</b> y avanzá hasta <b>Modo solo LAN</b> (LAN Only Mode). Suele estar en la página 3 de 4. Según la versión, también puede aparecer en Red.</p>
       <p>Entrá sin cambiar el interruptor. Buscá <b>Código de acceso</b> (Access Code). Cada impresora tiene el suyo. Respetá las mayúsculas y minúsculas. La serie sirve para identificar la tarjeta y la IP para localizar la máquina.</p>
     </details>
-    <footer>Solo lectura · El código LAN queda en memoria salvo que elijas recordarlo con la protección de Windows. Desconectar elimina el código guardado. Cerrar la pestaña mantiene el monitoreo.</footer>
+    <footer>Solo lectura · Windows protege los códigos guardados para tu usuario. Desconectar cierra la sesión actual. Para borrar el acceso de esta PC, elegí Olvidar código LAN.</footer>
   </main>
   <template>
     <article>
@@ -52,6 +52,9 @@
           <div class="linea"><span class="tiempo"></span><span class="capa"></span></div>
         </div>
         <div class="linea"><small></small><button class="salir">Desconectar</button></div>
+        <div class="preferencia linea" hidden>
+          <span role="status"></span><button class="recordar" type="button"></button>
+        </div>
         <details>
           <summary>Vincular con Capora</summary>
           <p class="sincronizacion"></p>

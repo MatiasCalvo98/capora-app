@@ -94,7 +94,7 @@ test('distingue pausa, errores de impresión y avisos HMS, y los limpia', () => 
   assert.match(resumen(actualizar(b,mensaje({gcode_state:'FAILED'}))).alerta,/falla/)
 })
 
-function simular(d) {
+function simular(d,preferencia) {
   const bus = new EventEmitter()
   const envios = []
   const lector = leer(d,'prueba12','ca', opciones => {
@@ -106,11 +106,63 @@ function simular(d) {
     }
     bus.publish = (canal,body) => envios.push([canal,JSON.parse(body)])
     return bus
-  })
+  },preferencia)
   const informar = (equipo,estado) => bus.emit('message','device/'+equipo.serie+'/report',
     Buffer.from(JSON.stringify(mensaje({gcode_state:estado}))))
   return {bus,lector,envios,informar}
 }
+
+test('la Combo guarda únicamente una conexión aceptada y la conserva al desconectar',()=>{
+  const escritos=[]
+  const preferencia={guardar:true, persistir:(...args)=>escritos.push(args)}
+  const rechazo=simular(combo,preferencia)
+  rechazo.bus.emit('error',{code:5})
+  assert.equal(escritos.length,0)
+  const {bus,lector}=simular(combo,preferencia)
+  assert.equal(lector.vista().acceso,'pendiente')
+  bus.emit('connect')
+  assert.equal(lector.vista().acceso,'guardado')
+  bus.emit('close')
+  bus.emit('connect')
+  lector.cerrar()
+  assert.deepEqual(escritos,[[combo.modelo,combo.serie,'prueba12']])
+})
+
+test('cambiar Recordar durante la impresión no altera el lector, la otra máquina ni el avance',()=>{
+  const escritos=[]
+  const preferencia={persistir:(...args)=>escritos.push(args)}
+  const {bus,lector,informar,envios}=simular(combo,preferencia)
+  const otra=simular(mini,{...preferencia,guardado:true})
+  assert.equal(lector.cambiarAcceso(true),false)
+  bus.emit('connect')
+  informar(combo,'RUNNING')
+  assert.equal(lector.vista().acceso,'temporal')
+  assert.equal(lector.cambiarAcceso(true),true)
+  assert.equal(lector.vista().acceso,'guardado')
+  assert.equal(lector.vista().activo,true)
+  assert.equal(lector.cambiarAcceso(false),true)
+  assert.equal(lector.vista().acceso,'temporal')
+  assert.equal(otra.lector.vista().acceso,'guardado')
+  assert.deepEqual(escritos,[[combo.modelo,combo.serie,'prueba12'],[combo.modelo,combo.serie,null]])
+  assert.equal(envios.length,1)
+  assert.equal(lector.vista().activo,true)
+  assert.ok(!JSON.stringify(lector.vista()).includes('prueba12'))
+})
+
+test('un fallo al guardar se informa y permite reintentar sin reconectar ni repetir el envío',()=>{
+  let llamadas=0
+  const {bus,lector,informar,envios}=simular(combo,{guardar:true,persistir:()=>{
+    if (++llamadas===1)throw Error('prueba12')
+  }})
+  bus.emit('connect')
+  informar(combo,'RUNNING')
+  assert.equal(lector.vista().activo,true)
+  assert.equal(lector.vista().acceso,'error')
+  assert.ok(!JSON.stringify(lector.vista()).includes('prueba12'))
+  assert.equal(lector.cambiarAcceso(true),true)
+  assert.equal(lector.vista().acceso,'guardado')
+  assert.equal(envios.length,1)
+})
 
 test('dos conexiones simultáneas aisladas, una única petición de estado por conexión', () => {
   const a = simular(mini), b = simular(combo)

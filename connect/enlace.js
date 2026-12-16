@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { acumular } from './registro.js'
@@ -25,8 +25,23 @@ export function recordar(modelo, serie, codigo) {
   const dir = join(process.env.LOCALAPPDATA, 'Capora Connect')
   mkdirSync(dir, { recursive: true })
   const file = join(dir, modelo + '.lan')
+  if (codigo === null) {
+    if (existsSync(file)) unlinkSync(file)
+    return
+  }
   if (codigo !== undefined) {
-    writeFileSync(file, codigo ? proteger(JSON.stringify({ serie, codigo })) : Buffer.alloc(0))
+    if (typeof codigo !== 'string' || !/^[a-zA-Z0-9]{8}$/.test(codigo) || !serie) throw Error('Datos LAN inválidos')
+    const valor = JSON.stringify({ serie, codigo })
+    const cifrado = proteger(valor)
+    const temporal = file + '.' + randomBytes(8).toString('hex') + '.tmp'
+    try {
+      writeFileSync(temporal, cifrado, { flag:'wx', mode:0o600, flush:true })
+      // Verificar la lectura con DPAPI antes de sustituir una preferencia válida.
+      if (proteger(readFileSync(temporal), true).toString() !== valor) throw Error('No se pudo verificar el acceso')
+      renameSync(temporal, file)
+    } finally {
+      if (existsSync(temporal)) unlinkSync(temporal)
+    }
     return
   }
   if (!existsSync(file)) return

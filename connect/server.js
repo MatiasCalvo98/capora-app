@@ -31,8 +31,10 @@ async function identificar(t, datos) {
   try {
     t.equipo = await verificar(datos, ca)
     t.id = randomUUID()
-    const clave=recordar(t.modelo,t.equipo.serie)
-    if(clave)t.lector=leer(t.equipo,clave,ca)
+    let clave
+    try { clave=recordar(t.modelo,t.equipo.serie) }
+    catch { t.error='Windows no pudo abrir el acceso guardado. Volvé a ingresar el código LAN.' }
+    if(clave)t.lector=leer(t.equipo,clave,ca,undefined,{guardado:true})
   } catch (e) {
     t.error = motivo(e)
   } finally { t.buscando = false }
@@ -90,8 +92,11 @@ const server = createServer(async (req,res) => {
       return fin(await t.enlace.vincular(codigo,t.equipo.serie)?200:403)
     }
     if(req.url==='/olvidar')return fin(t.enlace.quitar()?200:409)
+    if(req.url==='/recordar') {
+      if(typeof guardar!=='boolean'||!t.lector?.vista().conectado)return fin(409)
+      return fin(t.lector.cambiarAcceso(guardar)?200:500)
+    }
     if (req.url === '/desconectar') {
-      recordar(modelo,t.equipo.serie,null)
       t.lector?.cerrar()
       t.lector = null
       t.error = ''
@@ -101,8 +106,7 @@ const server = createServer(async (req,res) => {
     if (req.url !== '/conectar' || t.lector || !local(t.equipo.ip) ||
         typeof codigo !== 'string' || !/^[a-zA-Z0-9]{8}$/.test(codigo)) return fin(400)
     t.error = ''
-    recordar(modelo,t.equipo.serie,guardar===true?codigo:null)
-    t.lector = leer(t.equipo,codigo,ca)
+    t.lector = leer(t.equipo,codigo,ca,undefined,{guardar:guardar===true})
     return fin(200)
   } catch { return fin(400) }
 })

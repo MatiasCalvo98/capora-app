@@ -37,9 +37,18 @@
         <p class="ayuda" hidden>En la impresora, abrí <b>Ajustes → Modo solo LAN</b> y leé el código de acceso sin activar el modo.</p>
       </form>
       <div class="lectura" hidden>
-        <strong></strong>
-        <progress max="100" aria-label="Avance de la placa"></progress>
-        <div class="linea"><span class="tiempo"></span><span class="capa"></span></div>
+        <div class="reposo" hidden>
+          <svg width="36" height="36" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 27V6a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v21M2 28h28M4 10h8m8 0h8M9 24h14"/>
+            <path d="M12 8h8v6h-8zM14 14l2 3 2-3"/>
+          </svg>
+          <div><b>Conectada</b><p>Sin impresión en curso</p></div>
+        </div>
+        <div class="avance" hidden>
+          <strong></strong>
+          <progress max="100" aria-label="Avance de la placa"></progress>
+          <div class="linea"><span class="tiempo"></span><span class="capa"></span></div>
+        </div>
         <div class="linea"><small></small><button class="salir">Desconectar</button></div>
       </div>
       <p class="error" role="alert" hidden></p>

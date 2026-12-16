@@ -10,6 +10,7 @@ tema.onclick = () => {
 const tarjetas = new Map()
 const headers = { 'X-Capora':'local', 'Content-Type':'application/json' }
 const hora = ms => new Date(ms).toLocaleTimeString('es-AR',{hour12:false})
+const enLinea = d => d.fase === 'monitor' && !!d.recibido && d.estado !== 'Fuera de línea'
 
 function tarjeta(nombre, modelo) {
   const el = document.querySelector('template').content.firstElementChild.cloneNode(true)
@@ -65,13 +66,19 @@ function tarjeta(nombre, modelo) {
       boton.textContent = lista ? 'Conectar' : 'Verificar'
     }
     q('.estado').textContent = d.estado || (lista ? 'Detectada' : fase === 'verificando' ? 'Verificando' : 'Buscando')
+    q('.estado').classList.toggle('en-linea',enLinea(d))
     q('small').textContent = d.serie ? 'Serie ····' + d.serie + ' · Certificado verificado' : 'Esperando señal de la red local'
     q('.lectura').hidden = fase !== 'monitor'
-    q('.lectura strong').textContent = d.porcentaje == null ? '—' : d.porcentaje + ' %'
+    const libre = d.estado === 'Disponible'
+    const hayCapa = d.capa != null && d.capas > 0
+    q('.reposo').hidden = !libre
+    q('.avance').hidden = libre || (d.porcentaje == null && d.minutos == null && !hayCapa)
+    q('.avance strong').textContent = d.porcentaje == null ? '' : d.porcentaje + ' %'
+    q('progress').hidden = d.porcentaje == null
     q('progress').value = d.porcentaje ?? 0
-    q('.tiempo').textContent = d.minutos == null ? 'Sin estimación' :
+    q('.tiempo').textContent = d.minutos == null || d.estado === 'Finalizada' ? '' :
       'Restan ' + (d.minutos >= 60 ? Math.floor(d.minutos/60) + ' h ' : '') + d.minutos%60 + ' min'
-    q('.capa').textContent = d.capa != null && d.capas ? 'Capa ' + d.capa + ' de ' + d.capas : ''
+    q('.capa').textContent = hayCapa ? 'Capa ' + d.capa + ' de ' + d.capas : ''
     q('.lectura small').textContent = d.recibido ? 'Lectura · ' + hora(d.recibido) : 'Sin lectura reciente'
     const texto = error || d.alerta || ''
     if (q('.error').textContent !== texto) q('.error').textContent = texto
@@ -88,7 +95,7 @@ async function refrescar() {
     if (!r.ok) throw new Error()
     aviso.hidden = true
     seccion.hidden = false
-    total.textContent = datos.filter(d=>d.serie).length + ' de 2 detectadas · ' +
+    total.textContent = datos.filter(enLinea).length + ' de ' + datos.length + ' conectadas · ' +
       datos.filter(d=>d.activo).length + ' imprimiendo'
     for (const d of datos) {
       if (!tarjetas.has(d.modelo)) tarjetas.set(d.modelo,tarjeta(d.nombre,d.modelo))

@@ -21,6 +21,7 @@ import { Panel, Vacio } from "@/components/ui/panel";
 import { Campo, Selector } from "@/components/ui/campo";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { formatDuracion, formatImporte, formatFecha } from "@/lib/format";
+import { avisosBambu, textoAvisos } from "@/lib/avisos-bambu.mjs";
 import {
   activas,
   avance,
@@ -78,6 +79,32 @@ function Barra({ valor }: { valor: number }) {
         className="h-full rounded-full bg-gradient-to-r from-brand/60 to-brand transition-all"
         style={{ width: valor + "%" }}
       />
+    </div>
+  );
+}
+
+function AvisosMaquina({ reporte }: { reporte: string }) {
+  return (
+    <div role="status" className="mb-4 space-y-3 rounded-2xl bg-justo-bg p-4 text-sm text-justo-fg">
+      {avisosBambu(reporte).map(({ titulo, detalle, guia }) => (
+        <div key={titulo} className="flex items-start gap-2.5">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <div className="min-w-0 break-words">
+            <p className="font-semibold">{titulo}</p>
+            {detalle && <p className="mt-1 leading-relaxed">{detalle}</p>}
+            {guia && (
+              <a
+                href={guia}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 inline-block font-semibold underline underline-offset-4"
+              >
+                Ver guía de Bambu Lab ↗
+              </a>
+            )}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -166,7 +193,7 @@ function Maquinas({ datos }: Props) {
                     : "Vinculá esta máquina desde Connect."}
               </div>
             )}
-            {alerta && <p className="mb-4 text-sm break-words text-justo-fg">{alerta}</p>}
+            {alerta && <AvisosMaquina reporte={alerta} />}
             <div className={fila + " mt-auto justify-between"}>
               <span className={nota}>
                 {e?.recibido ? "Última lectura · " + hora(Date.parse(e.recibido)) : "Sin lecturas"}
@@ -329,8 +356,7 @@ function Ficha({ datos, p }: Props & { p: Placa }) {
         )}
         {historial.map((e) => (
           <p key={e.momento}>
-            {hora(Date.parse(e.momento))} · {actividad(e, p)}{" "}
-            {e.alerta && <span> · Reporte original de la máquina · {e.alerta}</span>}
+            {hora(Date.parse(e.momento))} · {actividad(e, p)} {e.alerta && <span> · {textoAvisos(e.alerta)}</span>}
           </p>
         ))}
         {p.motivo && <p>Motivo · {p.motivo}</p>}
@@ -580,7 +606,8 @@ export function Tablero({ datos, pedido, vista }: Props & { pedido: string; vist
   useEffect(() => {
     for (const e of datos.equipos) {
       const texto =
-        (e.vinculado && (!vigente(e.recibido, datos.ahora) ? "Sin señal" : e.alerta || e.estado)) || "";
+        (e.vinculado && (!vigente(e.recibido, datos.ahora) ? "Sin señal" : textoAvisos(e.alerta) || e.estado)) ||
+        "";
       if (
         avisos &&
         texto &&
@@ -714,6 +741,13 @@ export function Tablero({ datos, pedido, vista }: Props & { pedido: string; vist
                   <span className={nota}>{hora(Date.parse(e.momento))}</span>
                   <b>{placa && maquina(datos, placa.impresora_id)}</b>
                   <span className="break-words">{actividad(e, placa)}</span>
+                  {avisosBambu(e.alerta)
+                    .filter((a) => a.detalle)
+                    .map((a) => (
+                      <span key={a.titulo} className="text-justo-fg">
+                        {a.titulo}
+                      </span>
+                    ))}
                   {!!placa?.fin && (
                     <button className={link} onClick={() => cambiar("historial")}>
                       Ver historial →

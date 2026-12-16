@@ -15,6 +15,7 @@ let sitio
 try { sitio = readFileSync(destino,'utf8').trim() } catch(e) { if(e.code!=='ENOENT') throw e }
 const tarjetas = Object.keys(modelos).map(modelo => ({ modelo, nombre:modelos[modelo], enlace:enlace(modelo,{sitio}) }))
 const recursos = new Map([
+  ['/avisos-bambu.mjs', ['../app/src/lib/avisos-bambu.mjs','text/javascript']],
   ['/', ['index.html','text/html']], ['/panel.js', ['panel.js','text/javascript']],
   ['/estilos.css', ['estilos.css','text/css']]
 ])

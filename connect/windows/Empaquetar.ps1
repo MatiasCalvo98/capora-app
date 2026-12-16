@@ -11,7 +11,8 @@ Add-Type -AssemblyName System.Drawing
 $raiz = (Resolve-Path "$PSScriptRoot\..").Path
 $salida = Join-Path $raiz 'build'
 $paquete = Join-Path $salida ('paquete-' + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path "$paquete\connect","$paquete\app\src\app" | Out-Null
+New-Item -ItemType Directory -Path "$paquete\connect","$paquete\app\src\app","$paquete\app\src\lib" | Out-Null
+Copy-Item -LiteralPath "$raiz\..\app\src\lib\avisos-bambu.mjs" -Destination "$paquete\app\src\lib"
 Copy-Item -LiteralPath "$raiz\..\app\src\app\globals.css" -Destination "$paquete\app\src\app"
 foreach($archivo in 'server.js','registro.js','enlace.js','red.js','estado.js','lector.js','index.html','panel.js','estilos.css','package.json','package-lock.json','README.md') {
   Copy-Item -LiteralPath "$raiz\$archivo" -Destination "$paquete\connect"

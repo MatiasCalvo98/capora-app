@@ -34,6 +34,9 @@ form button { color:var(--on-action); background:var(--action) }
 .preferencia[data-acceso^="error"] span { color:var(--justo-fg) }
 .pareja input,.olvidar { margin-top:10px; display:block }
 .error,#aviso { margin-top:14px; font-size:14px; background:var(--justo-bg); color:var(--justo-fg); padding:12px; border-radius:12px; overflow-wrap:anywhere }
+.error strong { display:block; margin-bottom:3px }
+.error strong:not(:first-child) { margin-top:12px }
+.error a { display:block; width:fit-content; color:inherit; font-weight:600; text-underline-offset:3px; margin-top:8px }
 .en-linea::before { content:""; display:inline-block; width:7px; height:7px; margin-right:7px; background:currentColor; border-radius:50%; vertical-align:1px }
 .reposo { display:flex; align-items:center; gap:16px; padding:18px; border-radius:16px; background:var(--rinde-bg); color:var(--brand-text) }
 .reposo b { color:var(--ink); font-size:17px; letter-spacing:-.4px }

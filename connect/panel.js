@@ -1,3 +1,5 @@
+import { avisosBambu } from './avisos-bambu.mjs'
+
 const seccion = document.querySelector('section')
 const aviso = document.querySelector('#aviso')
 const total = document.querySelector('#total')
@@ -28,7 +30,7 @@ function tarjeta(nombre, modelo) {
   input.id = 'campo-' + modelo
   q('label').htmlFor = input.id
   q('.ayuda').id = 'ayuda-' + modelo
-  let id, fase, ocupado = false, error = ''
+  let id, fase, ultimoAviso, ocupado = false, error = ''
   input.oninput = () => {
     input.setCustomValidity(fase === 'lista' && input.validity.patternMismatch
       ? 'Buscá los 8 caracteres de Código de acceso en Ajustes → Modo solo LAN. La serie y la IP no sirven como código.'
@@ -124,9 +126,28 @@ function tarjeta(nombre, modelo) {
       ? d.capas + (d.capas === 1 ? ' capa en total' : ' capas en total')
       : 'Capa ' + d.capa + ' de ' + d.capas
     q('.lectura small').textContent = d.recibido ? 'Lectura · ' + hora(d.recibido) : 'Sin lectura reciente'
-    const texto = error || d.alerta || ''
-    if (q('.error').textContent !== texto) q('.error').textContent = texto
-    q('.error').hidden = !texto
+    const texto = [error,d.alerta].filter(Boolean).join(' · ')
+    if (ultimoAviso !== texto) {
+      ultimoAviso = texto
+      const mensajes = avisosBambu(texto)
+      const bloque = q('.error')
+      bloque.hidden = !mensajes.length
+      bloque.replaceChildren()
+      for (const {titulo,detalle,guia} of mensajes) {
+        const encabezado = document.createElement('strong')
+        encabezado.textContent = titulo
+        bloque.append(encabezado)
+        if (detalle) bloque.append(document.createTextNode(detalle))
+        if (guia) {
+          const link = document.createElement('a')
+          link.href = guia
+          link.target = '_blank'
+          link.rel = 'noreferrer'
+          link.textContent = 'Ver guía de Bambu Lab ↗'
+          bloque.append(link)
+        }
+      }
+    }
   }
 }
 let leyendo = false

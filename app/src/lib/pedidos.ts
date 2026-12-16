@@ -14,7 +14,10 @@ export type Pedido = ResumenPedido & {
   id: string; numero: number; presupuestoId: string | null; cliente: { id: string; nombre: string; contacto: string | null } | null;
   consumido: boolean; faltante?: boolean;
   creado: string; finalizado: string | null; notas: string | null; canal: string; descuento: number; sena: number;
-  items: { descripcion: string; cantidad: number; precio: number }[];
+  condiciones?: import("./costos").Canal;
+  reserva?: number | null;
+  items: { descripcion: string; cantidad: number; precio: number; productoId?: string | null;
+    costo?: number; impresion?: number; insumos?: number }[];
 };
 export type Cobro = {
   id: string; monto: number; fecha: string; medio: keyof typeof MEDIOS; concepto: keyof typeof CONCEPTOS;

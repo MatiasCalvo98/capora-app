@@ -27,10 +27,11 @@ export function Volumen({ costo, unidades, canal, precio, objetivo }: {
           <p>{canal.nombre} · {r.placas} {r.placas === 1 ? "tanda" : "tandas"} de {unidades}</p>
           <p className="tabular font-semibold">{formatARS(r.precio)} por pieza · {formatARS(r.total)} en total</p>
           <p>Ganancia por pieza <b className="tabular">{formatARS(r.ganancia)}</b> · total <b className="tabular">{formatARS(r.gananciaTotal)}</b></p>
-          <p className={r.descuentoMaximo == null || pct > r.descuentoMaximo ? "text-justo-fg" : "text-ink-muted"}>
+          <p className={!r.cumple ? "text-justo-fg" : "text-ink-muted"}>
             {r.descuentoMaximo == null ? `Para llegar a tu objetivo, cobrá al menos ${formatARS(Math.ceil(r.minimo))} por pieza.`
               : `Descuento máximo para tu objetivo · ${pctParaCampo(r.descuentoMaximo)}%`}
           </p>
+          {!!canal.extras?.tramos.length && <p className="text-xs text-ink-muted">{r.cumple?"Alcanzás el objetivo.":"Este precio no cubre el objetivo."} El cargo cambia por tramo, verificá cada descuento.</p>}
         </div>
       ) : <p role="alert" className="mt-4 text-sm text-justo-fg">Revisá la cantidad entera, el costo y el descuento de 0 a menos de 100%.</p>}
     </Panel>

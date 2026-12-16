@@ -1,3 +1,4 @@
+import { Comparador } from "@/components/app/comparador";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -138,6 +139,8 @@ async function Contenido({ params }: { params: PageProps<"/catalogo/[id]">["para
             ) : null}
           </Panel>
 
+          {!p.sinPrecio.length && (p.impresora || !producto.minutosImpresion) &&
+            <Comparador costo={costo.porUnidad} canales={catalogo.canales} precio={producto.precioDirecto ?? precioDirecto(costo.unidad,catalogo.taller.multObjetivo)} />}
           <Panel titulo="Datos del producto">
             <EditarProducto producto={producto} impresoras={catalogo.impresoras} reservaTaller={catalogo.taller.reservaFallas} />
           </Panel>

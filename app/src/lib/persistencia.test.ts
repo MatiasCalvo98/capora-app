@@ -31,7 +31,7 @@ const preparar = (datos: unknown) => prepararProducto(datos, taller, impresoras,
 const guardar = (d: unknown) => db.query("select public.guardar_cotizacion($1,$2)", [id(1), JSON.stringify(d)]);
 const presupuestar = (cantidad: number) => db.query("select public.crear_presupuesto($1,$2)", [id(1), JSON.stringify({
   cliente: "Cliente de prueba", canal_id: id(4), descuento_pct: 0.1, sena_pct: 0.5,
-  item: { descripcion: "Soportes", precio: 460000, cantidad, impresion: 115500, insumos: 10000 },
+  item: { descripcion: "Soportes", precio: 460000, cantidad, reserva: 5500, impresion: 115500, insumos: 10000 },
 })]);
 
 beforeAll(async () => {
@@ -425,4 +425,43 @@ it("exige confirmar los materiales y permite sustituir una bobina sin descontar 
   await expect(operar({accion:"estado",pedido,estado:"imprimiendo"})).rejects.toThrow();
   await operar({accion:"estado",pedido,estado:"entregado",confirmar:true});
   expect(await balance()).toEqual([{fisico:1000,reservado:0},{fisico:260,reservado:0}]);
+});
+
+it("congela la reserva, los tramos y las tarifas aunque después cambie el taller",async()=>{
+  const extras={publicidadPct:0.02,financiacionPct:0.03,envio:100,otros:0,tramos:[{desde:4000,cargo:50}]};
+  await db.query("update canales set extras=$1",[JSON.stringify(extras)]);
+  const datos=await enviar();
+  await db.exec("update canales set extras=null; update talleres set precio_kwh_centavos=10000,hora_trabajo_centavos=600000");
+  const pedido=await operar(datos);
+  expect((await db.query("select reserva_centavos::int,canal_historico from pedidos")).rows[0])
+    .toMatchObject({reserva_centavos:22000,canal_historico:{extras}});
+  const insertar=(t:string)=>db.query(`insert into pedido_resultados
+    (pedido_id,taller_id,materiales_centavos,minutos,manual,impresora_id,cargos)
+    values($1,$2,280000,120,12,$3,'{"envio":1000}')`,[pedido,t,id(3)]);
+  await expect(insertar(id(2))).rejects.toThrow();
+  await insertar(id(1));
+  await db.exec("update talleres set precio_kwh_centavos=0,hora_trabajo_centavos=0; update pedido_resultados set manual=10");
+  expect((await db.query("select energia_hora::int,trabajo_hora::int,desgaste_hora::int,manual from pedido_resultados")).rows)
+    .toEqual([{energia_hora:1000,trabajo_hora:600000,desgaste_hora:39000,manual:10}]);
+  await expect(db.exec("update pedido_resultados set trabajo_hora=0")).rejects.toThrow();
+  await expect(db.query("update canales set extras=$1",[JSON.stringify({...extras,publicidadPct:0.9})])).rejects.toThrow();
+});
+it("impide duplicar, borrar o cargar gastos de un taller ajeno",async()=>{
+  const insertar=(t:string)=>db.query(`insert into gastos_taller(id,taller_id,categoria,detalle,monto_centavos,fecha,mensual)
+    values($1,$2,'Software','Diseño',50000,'2026-11-01',true)`,[id(75),t]);
+  await expect(insertar(id(9))).rejects.toThrow();
+  await insertar(id(1));
+  await expect(insertar(id(1))).rejects.toThrow();
+  await expect(db.exec("delete from gastos_taller")).rejects.toThrow();
+  await expect(db.exec("update gastos_taller set hasta='2026-10-01'")).rejects.toThrow();
+  await db.exec("update gastos_taller set hasta='2026-12-01'");
+});
+
+it("permite un gasto puntual sin fecha de fin y evita convertirlo en una serie", async () => {
+  await db.query(`insert into gastos_taller(id,taller_id,categoria,detalle,monto_centavos,fecha,mensual)
+    values($1,$2,'Herramientas','Calibre',10000,'2026-12-15',false)`,[id(76),id(1)]);
+  await expect(db.query("update gastos_taller set hasta='2026-12-16' where id=$1",[id(76)]))
+    .rejects.toMatchObject({code:"23514"});
+  const {rows}=await db.query("select monto_centavos::int,hasta,anulado from gastos_taller where id=$1",[id(76)]);
+  expect(rows).toEqual([{monto_centavos:10000,hasta:null,anulado:false}]);
 });

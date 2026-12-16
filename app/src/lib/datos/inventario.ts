@@ -11,7 +11,7 @@ type Falla = { id:string; motivo:string; impresora_id:string|null; pedido_id:str
   gramos_perdidos:number; costo_centavos:number|null; ocurrio_at:string; reimprimir:boolean|null };
 
 type Tablas = { existencias:Existencia; reservas_stock:ReservaDB; movimientos_stock:Movimiento; fallas:Falla };
-async function filas<T extends keyof Tablas>(tabla:T, filtros:Record<string,string|boolean>={}, desde?:string) {
+export async function filas<T extends keyof Tablas>(tabla:T, filtros:Record<string,string|boolean>={}, desde?:string) {
   const {supabase,tallerId}=await sesion();
   const lista:Tablas[T][]=[];
   for (let inicio=0; ; inicio+=500) {

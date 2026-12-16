@@ -1,3 +1,4 @@
+import { RentabilidadPedido } from "../rentabilidad";
 import { leerInventario } from "@/lib/datos/inventario";
 import { MaterialesPedido } from "../materiales";
 import { Suspense } from "react";
@@ -57,6 +58,7 @@ async function Detalle({ params }: Pick<PageProps<"/pedidos/[id]">,"params">) {
           {p.notas && <p className="mt-4 text-sm break-words whitespace-pre-wrap text-ink-muted">{p.notas}</p>}
         </Panel>
         <MaterialesPedido p={p} inv={inv} />
+        <RentabilidadPedido p={p} />
         {enCurso && <Panel titulo="Producción" descripcion="El estado del trabajo se actualiza por separado de los cobros.">
           {p.estado === "para_entregar" && <details className="mb-5 border-b border-line pb-4">
             <summary className="cursor-pointer font-semibold text-brand-text">Marcar como entregado</summary>

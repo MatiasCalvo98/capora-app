@@ -34,6 +34,7 @@ export type CanalVenta = {
   comisionPct: number;
   cargoFijo: number;
   iibbPct: number;
+  extras?: import("../costos").Extras;
 };
 
 export type TipoInsumo = "filamento" | "insumo" | "packaging";

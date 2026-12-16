@@ -95,14 +95,25 @@ export async function quitarImpresora(id: string): Promise<Resultado> {
 
 function leerCanal(datos: FormData) {
   const nombre = texto(datos.get("nombre"));
-  const comision = leerPorcentaje(datos.get("comision")) ?? 0;
-  const cargo = leerNumero(datos.get("cargo_fijo")) ?? 0;
-  const iibb = leerPorcentaje(datos.get("iibb")) ?? 0;
-  if (!nombre) return { error: "Poné un nombre para el canal." } as const;
-  if (comision < 0 || iibb < 0 || cargo < 0) return { error: "Revisá los porcentajes y el cargo fijo." } as const;
-  if (Math.round(comision * 10000) + Math.round(iibb * 10000) >= 10000)
-    return { error: "La comisión y los IIBB tienen que sumar menos de 100%." } as const;
-  return { fila: { nombre, comision_pct: comision, cargo_fijo_centavos: aCentavos(cargo), iibb_pct: iibb } } as const;
+  if (!nombre || nombre.length>120) return {error:"Revisá el nombre del canal."} as const;
+  const numero = (k:string) => texto(datos.get(k)) ? leerNumero(datos.get(k)) ?? NaN : 0;
+  const [comision,iibb,financiacion,publicidad,cargo,envio,otros] =
+    ["comision","iibb","financiacion","publicidad","cargo_fijo","envio","otros"].map(numero);
+  const valido = (n:number)=>n>=0 && n<=1e10 && Math.abs(n*100-Math.round(n*100))<0.001;
+  if (![comision,iibb,financiacion,publicidad,cargo,envio,otros].every(valido))
+    return {error:"Usá importes y porcentajes positivos con hasta dos decimales."} as const;
+  if (Math.round((comision+iibb+financiacion+publicidad)*100)>=10000)
+    return {error:"Los porcentajes del canal tienen que sumar menos del 100%."} as const;
+  const tramos:{desde:number;cargo:number}[]=[];
+  for(let i=0;i<3;i++){
+    const desde=numero("desde"+i), fijo=numero("fijo"+i);
+    if(!texto(datos.get("desde"+i)) && !texto(datos.get("fijo"+i))) continue;
+    if(!valido(desde)||!valido(fijo)||!texto(datos.get("fijo"+i))||desde<=(tramos.at(-1)?.desde??0))
+      return {error:"Completá cada tramo con un precio creciente y su cargo. Usá 0 para quitar el cargo."} as const;
+    tramos.push({desde,cargo:fijo});
+  }
+  return {fila:{nombre,comision_pct:comision/100,cargo_fijo_centavos:aCentavos(cargo),iibb_pct:iibb/100,
+    extras:{financiacionPct:financiacion/100,publicidadPct:publicidad/100,envio,otros,tramos}}} as const;
 }
 
 export async function crearCanal(_: Resultado, datos: FormData): Promise<Resultado> {
@@ -118,8 +129,8 @@ export async function crearCanal(_: Resultado, datos: FormData): Promise<Resulta
 export async function editarCanal(id: string, _: Resultado, datos: FormData): Promise<Resultado> {
   const r = leerCanal(datos);
   if ("error" in r) return fallo(r.error!);
-  const { supabase } = await sesion();
-  const { error } = await supabase.from("canales").update(r.fila).eq("id", id);
+  const { supabase,tallerId } = await sesion();
+  const { error } = await supabase.from("canales").update(r.fila).eq("id", id).eq("taller_id",tallerId).select("id").single();
   if (error) return falloBase(error);
   refrescar();
   return exito();

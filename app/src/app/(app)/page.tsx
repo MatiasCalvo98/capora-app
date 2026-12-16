@@ -1,3 +1,4 @@
+import { informe } from "@/lib/datos/rentabilidad";
 import { ResumenInventario } from "./insumos/resumen";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -38,6 +39,7 @@ function saludo(ahora: Date) {
 async function Contenido() {
   const [catalogo, todos] = await Promise.all([leerCatalogo(), leerPedidos()]);
   const hoy = hoyAR();
+  const mes=await informe({desde:hoy.slice(0,7)+"-01",hasta:hoy},false);
   const r = indicadores(todos, hoy);
   const pedidos = todos.filter(activo).sort((a,b) => (a.entrega ?? "9999").localeCompare(b.entrega ?? "9999")).slice(0,4);
   const resumen = <section className="glass rounded-[24px] p-5">
@@ -53,6 +55,10 @@ async function Contenido() {
           <div className={cn("tabular text-xl font-semibold break-words sm:text-2xl", label === "Atrasados" && !!r.atrasados && "text-norinde-fg")}>{valor}</div>
         </div>)}
     </div>
+    <Link href="/rentabilidad" className="mt-4 flex flex-wrap justify-between gap-2 border-t border-line pt-4 text-sm">
+      <span>Ganancia del mes{mes.pendientes?" · estimada":""} <b className="tabular">{mes.ganancia==null?"Pendiente":formatImporte(mes.ganancia)}</b></span>
+      <span className="font-semibold text-brand-text">Ver rentabilidad →</span>
+    </Link>
   </section>;
   const { productos, canales, insumos, impresoras, taller } = catalogo;
   const ahora = new Date();

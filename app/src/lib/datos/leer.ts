@@ -70,6 +70,7 @@ export const leerCanales = cache(async (): Promise<CanalVenta[]> => {
     comisionPct: Number(f.comision_pct),
     cargoFijo: aPesos(f.cargo_fijo_centavos),
     iibbPct: Number(f.iibb_pct),
+    extras: f.extras ?? undefined,
   }));
 });
 

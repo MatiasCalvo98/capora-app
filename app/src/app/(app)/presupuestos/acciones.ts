@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exito, fallo, falloBase, type Resultado } from "@/lib/acciones";
-import { esDirecto, precioVenta } from "@/lib/costos";
+import { tasa, esDirecto, precioVenta } from "@/lib/costos";
 import { VENTA_DIRECTA } from "@/lib/presupuesto";
 import { leerItemCalculadora, precioItem } from "@/lib/item-calculadora";
 import { leerCanales, leerCatalogo, sesion } from "@/lib/datos/leer";
@@ -48,18 +48,19 @@ export async function crearPresupuesto(_: Resultado, datos: FormData): Promise<R
   const { supabase, tallerId } = await sesion();
 
   const canales = await leerCanales();
-  if (r.fila.canal_id && !canales.some((c) => c.id === r.fila.canal_id && c.comisionPct + c.iibbPct < 1)) return fallo("Revisá el canal elegido.");
+  if (r.fila.canal_id && !canales.some((c) => c.id === r.fila.canal_id && tasa(c) < 1)) return fallo("Revisá el canal elegido.");
   let item = null;
   if (datos.has("item_descripcion")) {
     const d = leerItemCalculadora({
       materiales: datos.get("item_materiales") ?? "",
       descripcion: datos.get("item_descripcion"), cantidad: datos.get("item_cantidad"), mult: datos.get("item_mult"),
+      reserva: datos.get("item_reserva") ?? undefined,
       impresion: datos.get("item_impresion"), insumos: datos.get("item_insumos"), canal: r.fila.canal_id ?? "",
     });
     const precio = d && precioItem(d, canales);
     if (!d || !precio || precio !== Number(datos.get("item_precio"))) return fallo("Cambió la cotización. Revisá el precio, la cantidad y el canal.");
     item = { materiales: d.materiales, descripcion: d.descripcion, cantidad: d.cantidad, precio: aCentavos(precio),
-      impresion: aCentavos(d.impresion), insumos: aCentavos(d.insumos) };
+      reserva:d.reserva == null ? null : aCentavos(d.reserva), impresion: aCentavos(d.impresion), insumos: aCentavos(d.insumos) };
   }
   const { data: id, error } = await supabase.rpc("crear_presupuesto", {
     p_taller: tallerId, p_datos: { ...r.fila, cliente: r.cliente, contacto: r.contacto, item },
@@ -124,7 +125,7 @@ export async function agregarProducto(presupuestoId: string, _: Resultado, datos
   if (p.sinPrecio.length || (!p.impresora && p.producto.minutosImpresion > 0)) return fallo("Completá los costos de la receta en el catálogo.");
   const enCanal = p.canales.find((c) => presupuesto.canal_id ? c.canal.id === presupuesto.canal_id : esDirecto(c.canal));
   const canal = presupuesto.canal_historico ?? enCanal?.canal ?? (presupuesto.canal_id ? null : VENTA_DIRECTA);
-  if (!canal || canal.comisionPct + canal.iibbPct >= 1) return fallo("Revisá el canal del presupuesto.");
+  if (!canal || tasa(canal) >= 1) return fallo("Revisá el canal del presupuesto.");
   const precio = enCanal?.precio ?? (esDirecto(canal) ? p.producto.precioDirecto : null)
     ?? precioVenta(p.costo.unidad, canal, catalogo.taller.multObjetivo);
 
@@ -135,6 +136,7 @@ export async function agregarProducto(presupuestoId: string, _: Resultado, datos
     cantidad,
     precio_unitario_centavos: aCentavos(precio),
     costo_unitario_centavos: aCentavos(p.costo.unidad.impresion + p.costo.unidad.insumos),
+    reserva_centavos: aCentavos(p.costo.reserva/p.producto.unidadesPorPlaca),
     costo_impresion_centavos: aCentavos(p.costo.unidad.impresion),
     costo_insumos_centavos: aCentavos(p.costo.unidad.insumos),
     orden: await siguienteOrden(supabase, presupuestoId),

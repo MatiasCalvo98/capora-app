@@ -1,5 +1,6 @@
 "use client";
 
+import { esDirecto } from "@/lib/costos";
 import { useActionState, useState, useTransition } from "react";
 import { Check, Copy, MessageCircle, X } from "lucide-react";
 import { BotonAccion, FormAccion } from "@/components/ui/form-accion";
@@ -69,10 +70,10 @@ function CamposDatos({ inicial, presupuesto, seleccion, clientes, canales, valid
       <ElegirCliente key={presupuesto?.cliente?.id ?? "nuevo"} clientes={clientes} inicial={presupuesto?.cliente ?? inicial} />
       <Selector etiqueta="Canal" name="canal_id" {...(seleccion ? { value: seleccion.id, onChange: (e) => seleccion.cambiar(e.target.value) } : { defaultValue: presupuesto?.canalId ?? "" })} ayuda="Define los precios y las comisiones.">
         <option value="">Venta directa</option>
-        {presupuesto?.canalHistorico && !canales.some((c) => c.id === presupuesto.canalId && (c.comisionPct || c.cargoFijo || c.iibbPct)) &&
+        {presupuesto?.canalHistorico && !canales.some((c) => c.id === presupuesto.canalId && !esDirecto(c)) &&
           <option value={presupuesto.canalId ?? ""}>{presupuesto.canalHistorico.nombre} · original</option>}
         {canales
-          .filter((c) => c.comisionPct > 0 || c.cargoFijo > 0 || c.iibbPct > 0)
+          .filter((c) => !esDirecto(c))
           .map((c) => (
             <option key={c.id} value={c.id}>
               {c.nombre}
@@ -122,6 +123,7 @@ export function NuevoPresupuesto({
           <p className="break-words font-semibold">{item.descripcion}</p>
           <p className="tabular">{precio == null ? "Revisá las comisiones del canal." : `${item.cantidad} × ${formatARS(precio)} · ${formatARS(item.cantidad * precio)} antes del descuento`}</p>
           <input type="hidden" name="item_materiales" value={item.materiales.map(m => m.insumo+"="+m.cantidad).join(";")} />
+          {item.reserva != null && <input type="hidden" name="item_reserva" value={item.reserva} />}
           <input type="hidden" name="item_precio" value={precio ?? ""} />
           {(["descripcion", "cantidad", "mult", "impresion", "insumos"] as const).map((k) =>
             <input key={k} type="hidden" name={`item_${k}`} value={item[k]} />)}

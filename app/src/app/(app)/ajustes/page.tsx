@@ -113,7 +113,12 @@ async function Contenido() {
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <span className="font-semibold">{c.nombre}</span>
                     <span className="tabular text-sm text-ink-muted">
-                      {formatPct(c.comisionPct)}
+                      {formatPct(c.comisionPct)} de comisión
+                      {c.extras?.financiacionPct ? " · Financiación " + formatPct(c.extras.financiacionPct) : ""}
+                      {c.extras?.publicidadPct ? " · Publicidad " + formatPct(c.extras.publicidadPct) : ""}
+                      {c.extras?.envio ? " · Envío " + formatARS(c.extras.envio) : ""}
+                      {c.extras?.otros ? " · Otros " + formatARS(c.extras.otros) : ""}
+                      {c.extras?.tramos.length ? " · Cargo por tramo" : ""}
                       {c.cargoFijo > 0 ? ` + ${formatARS(c.cargoFijo)}` : ""}
                       {c.iibbPct > 0 ? ` · IIBB ${(c.iibbPct * 100).toLocaleString("es-AR")}%` : ""}
                     </span>

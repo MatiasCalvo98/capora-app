@@ -1,0 +1,153 @@
+import { randomBytes } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { acumular } from './registro.js'
+
+function proteger(valor, abrir = false) {
+  // DPAPI del usuario de Windows. El secreto viaja por stdin, nunca por argumentos.
+  const modo = abrir ? 'Unprotect' : 'Protect'
+  const script =
+    'Add-Type -AssemblyName System.Security; $a=[Convert]::FromBase64String([Console]::In.ReadToEnd()); [Convert]::ToBase64String([Security.Cryptography.ProtectedData]::' +
+    modo +
+    "($a,$null,'CurrentUser'))"
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+    windowsHide: true,
+    input: Buffer.from(valor).toString('base64'),
+    encoding: 'utf8',
+    timeout: 8000,
+  })
+  if (r.status !== 0 || !r.stdout.trim()) throw Error('No se pudo usar la protección local de Windows')
+  return Buffer.from(r.stdout.trim(), 'base64')
+}
+
+export function recordar(modelo, serie, codigo) {
+  const dir = join(process.env.LOCALAPPDATA, 'Capora Connect')
+  mkdirSync(dir, { recursive: true })
+  const file = join(dir, modelo + '.lan')
+  if (codigo !== undefined) {
+    writeFileSync(file, codigo ? proteger(JSON.stringify({ serie, codigo })) : Buffer.alloc(0))
+    return
+  }
+  if (!existsSync(file)) return
+  const buf = readFileSync(file)
+  if (!buf.length) return
+  const previo = JSON.parse(proteger(buf, true).toString())
+  if (previo.serie === serie) return previo.codigo
+}
+
+export function enlace(
+  modelo,
+  {
+    directorio = join(process.env.LOCALAPPDATA, 'Capora Connect'),
+    sitio = process.env.CAPORA_URL || 'http://127.0.0.1:3275',
+    enviar = fetch,
+  } = {},
+) {
+  const url = new URL('/api/connect', sitio)
+  if (url.protocol !== 'https:' && url.hostname !== '127.0.0.1') throw Error('Se requiere HTTPS')
+  mkdirSync(directorio, { recursive: true })
+  const archivo = join(directorio, modelo + '.json')
+  let datos = { pendientes: [], prev: {} },
+    token,
+    ocupado = false,
+    aviso = '',
+    revocado = false
+  function guardar() {
+    writeFileSync(archivo + '.tmp', JSON.stringify(datos))
+    renameSync(archivo + '.tmp', archivo)
+  }
+  if (existsSync(archivo)) {
+    datos = JSON.parse(readFileSync(archivo, 'utf8'))
+    if (datos.cifrado && datos.url === url.href)
+      token = proteger(Buffer.from(datos.cifrado, 'base64'), true).toString()
+  }
+  async function post(clave, codigo, lote) {
+    return enviar(url, {
+      method: 'POST',
+      redirect: 'error',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clave, codigo, lote }),
+      signal: AbortSignal.timeout(9000),
+    })
+  }
+  async function sincronizar() {
+    if (ocupado || !token || revocado || !datos.pendientes.length) return
+    ocupado = true
+    try {
+      const lote = datos.pendientes.slice(0, 30)
+      const r = await post(token, null, lote)
+      if (r.status === 204) {
+        datos.pendientes.splice(0, lote.length)
+        aviso = ''
+        guardar()
+      } else {
+        revocado = r.status === 403
+        aviso = revocado
+          ? 'Vínculo revocado. Quitá el vínculo local para usar otro código.'
+          : 'Sin sincronizar. Reintentando…'
+      }
+    } catch {
+      aviso = 'Sin conexión con Capora. Lecturas guardadas en esta PC.'
+    } finally {
+      ocupado = false
+    }
+  }
+  return {
+    async vincular(codigo, serie) {
+      if (ocupado || token || !/^[a-f0-9]{32}$/.test(codigo) || !serie) return false
+      ocupado = true
+      try {
+        const nuevo = randomBytes(32).toString('hex')
+        const cifrado = proteger(nuevo).toString('base64')
+        const r = await post(nuevo, codigo, [])
+        if (r.status !== 204) return false
+        token = nuevo
+        datos = { cifrado, url: url.href, serie, prev: {}, pendientes: [] }
+        guardar()
+        revocado = false
+        aviso = ''
+        return true
+      } finally {
+        ocupado = false
+      }
+    },
+    actualizar(d, serie) {
+      if (!token || revocado || serie !== datos.serie) return
+      const p = acumular(datos.prev, d)
+      if (!p) return
+      const antes = datos.prev
+      const cambio = ['estado', 'trabajo', 'porcentaje', 'capa', 'minutos', 'capas', 'alerta'].some(
+        (k) => p[k] !== antes[k],
+      )
+      if (!cambio && p.recibido - antes.recibido < 15000) return
+      datos.prev = p
+      const ultima = datos.pendientes.at(-1)
+      if (
+        ultima &&
+        datos.pendientes.length > 30 &&
+        ultima.trabajo === p.trabajo &&
+        ultima.estado === p.estado &&
+        ultima.alerta === p.alerta
+      )
+        datos.pendientes.pop()
+      datos.pendientes.push(p)
+      guardar()
+    },
+    sincronizar,
+    estado(serie) {
+      return !token
+        ? ''
+        : serie !== datos.serie
+          ? 'Cambió la impresora. Revisá el vínculo.'
+          : aviso || 'Vinculada con Capora'
+    },
+    quitar() {
+      if (ocupado) return false
+      token = null
+      datos = { pendientes: [], prev: {} }
+      guardar()
+      return true
+    },
+  }
+}

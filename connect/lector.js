@@ -24,13 +24,18 @@ export function leer(equipo, codigo, ca, conectar = mqtt.connect) {
     cerrado = true
     error = mensaje
     datos = null
+    cliente.options.reconnectPeriod = 0
     cliente.end(true)
     delete cliente.options.password
   }
-  cliente.on('error', e => cerrar(motivo(e)))
+  cliente.on('error', e => {
+    // Reintentar solo fallos transitorios después de autenticar la conexión.
+    if (cliente.options.reconnectPeriod && ['ECONNRESET','ECONNREFUSED','EHOSTUNREACH','ENETUNREACH','ETIMEDOUT','EPIPE'].includes(e?.code)) return
+    cerrar(motivo(e))
+  })
   cliente.on('close', () => {
     if (cerrado) return
-    if (!conectado) return cerrar('No se pudo iniciar sesión. Revisá el código y la red.')
+    if (!cliente.options.reconnectPeriod) return cerrar('No se pudo iniciar sesión. Revisá el código y la red.')
     conectado = false
     datos = null
     fase = 'Reconectando'

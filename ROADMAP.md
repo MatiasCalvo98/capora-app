@@ -1,5 +1,15 @@
 # Capora · Prioridades de desarrollo
 
+## Sprint 5C · Producción y Capora Connect
+
+Implementado y probado en desarrollo en `codex/sprint-5-suscripciones`. La publicación y la [migración](app/supabase/migrations/20261216220535_produccion_connect.sql) en el proyecto remoto están pendientes. El Sprint 5B sigue separado.
+
+1. Conectar una A1 mini y una A1 con [Connect para Windows](connect/README.md). Validar certificado, asociación por código temporal, recuperación de lecturas y revocación.
+2. Seguir una placa sin pedido desde el laminador. Verificar pausa, reanudación, fin y clasificación posterior. Revisar la actividad y los avisos con el tablero abierto.
+3. Programar tandas, cambiar prioridad y máquina, contrastar entrega y disponibilidad en Calendario. Asociar la placa al pedido y comprobar su avance por unidades.
+4. Confirmar por separado los consumos independientes y la merma. Verificar el historial por destino y los costos observados. Probar los dos temas en celular y escritorio.
+5. Antes de publicar, validar una instalación de Windows en el equipo de destino, definir la URL HTTPS de la aplicación y revisar los permisos del entorno remoto. Aplicar la migración antes de desplegar la app con autorización.
+
 ## Sprint 5 · Adquisición y suscripciones
 
 Rama `codex/sprint-5-suscripciones`. La etapa 5A pasó las pruebas locales con Supabase Auth, PostgreSQL y PostgREST. No requiere migraciones.

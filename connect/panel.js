@@ -34,17 +34,26 @@ function tarjeta(nombre, modelo) {
     error = ''
     try {
       const r = await fetch(ruta,{method:'POST',headers,body:JSON.stringify({modelo,id,...campos})})
-      if (!r.ok) error = r.status === 409 ? 'La conexión cambió. Volvé a intentar.' : 'Revisá los datos ingresados y la red.'
+      if (!r.ok) error = r.status === 409 ? 'La conexión cambió. Volvé a intentar.' : ruta==='/vincular' ? 'Revisá el código temporal, la conexión con Capora y su vencimiento.' : 'Revisá los datos ingresados y la red.'
     } catch { error = 'No se pudo contactar a Capora Connect.' }
     finally { ocupado = false; boton.disabled = false }
     refrescar()
   }
   form.onsubmit = e => {
     e.preventDefault()
-    if (fase === 'lista') enviar('/conectar', {codigo:input.value.trim()})
+    if (fase === 'lista') enviar('/conectar', {codigo:input.value.trim(),guardar:q('.guardar input').checked})
     if (fase === 'buscando') enviar('/verificar', {ip:input.value.trim()})
   }
   q('.salir').onclick = () => enviar('/desconectar')
+  q('.pareja').onsubmit = e => {
+    e.preventDefault()
+    const campo=q('.pareja input')
+    enviar('/vincular',{codigo:campo.value.trim()})
+    campo.value=''
+  }
+  q('.olvidar').onclick = () => {
+    if(confirm('Se eliminarán el vínculo y las lecturas pendientes de esta PC. Revocá también el acceso en Capora.')) enviar('/olvidar')
+  }
   seccion.append(el)
   return d => {
     const lista = d.fase === 'lista'
@@ -60,6 +69,7 @@ function tarjeta(nombre, modelo) {
       else input.maxLength = 15
       input.setCustomValidity('')
       q('.ayuda').hidden = !lista
+      q('.guardar').hidden = !lista || typeof d.enlace !== 'string'
       if (lista) input.setAttribute('aria-describedby',q('.ayuda').id)
       else input.removeAttribute('aria-describedby')
       q('label').textContent = lista ? 'Código de acceso LAN' : 'IP local de la impresora'
@@ -69,6 +79,11 @@ function tarjeta(nombre, modelo) {
     q('.estado').classList.toggle('en-linea',enLinea(d))
     q('small').textContent = d.serie ? 'Serie ····' + d.serie + ' · Certificado verificado' : 'Esperando señal de la red local'
     q('.lectura').hidden = fase !== 'monitor'
+    // Una sesión del monitor anterior puede continuar hasta que termine la placa.
+    q('.lectura details').hidden = typeof d.enlace !== 'string'
+    q('.sincronizacion').textContent=d.enlace||'El estado y los tiempos se enviarán al taller que elijas.'
+    q('.olvidar').hidden=!d.enlace
+    q('.pareja').hidden=!!d.enlace
     const libre = d.estado === 'Disponible'
     const espera = d.activo && d.porcentaje == null
     q('.reposo').hidden = !libre

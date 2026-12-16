@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 /** Navegación de escritorio (desde 1024 px). En pantallas chicas la reemplaza NavMovil. */
 export function NavLateral({ taller, pie }: { taller?: React.ReactNode; pie?: React.ReactNode }) {
   return (
-    <nav aria-label="Principal" className="glass sticky top-5 hidden h-[calc(100dvh-40px)] w-[240px] flex-none flex-col gap-1 rounded-xl px-3.5 py-5 lg:flex">
+    <nav aria-label="Principal" className="glass sticky top-5 hidden h-[calc(100dvh-40px)] w-[240px] flex-none flex-col gap-1 overflow-y-auto rounded-xl px-3.5 py-5 lg:flex">
       <Link href="/" className="flex items-center gap-2.5 px-2.5 pt-1 pb-5 text-[22px] font-semibold tracking-[-0.04em]">
         <Isotipo />
         capora

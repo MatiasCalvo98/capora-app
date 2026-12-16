@@ -2,6 +2,7 @@ import { Campo, Campos, Selector } from "@/components/ui/campo";
 import { FormAccion } from "@/components/ui/form-accion";
 import { Panel } from "@/components/ui/panel";
 import { leerImpresoras, leerTaller } from "@/lib/datos/leer";
+import { leerPlacas } from "@/lib/datos/produccion";
 import { resultadoPedido } from "@/lib/datos/rentabilidad";
 import { formatImporte, formatPct } from "@/lib/format";
 import { numParaCampo } from "@/lib/numeros";
@@ -12,8 +13,11 @@ import { guardarResultado } from "../rentabilidad/acciones";
 const dinero=(n:number|null)=>n==null?"—":formatImporte(n);
 
 export async function RentabilidadPedido({p}:{p:Pedido}){
-  const [r,maquinas,taller]=await Promise.all([resultadoPedido(p),leerImpresoras(),leerTaller()]);
+  const [r,maquinas,taller,placas]=await Promise.all([resultadoPedido(p),leerImpresoras(),leerTaller(),leerPlacas(p.id)]);
   const v=r.registro;
+  const buenas=placas.filter(x=>x.estado==="Finalizada");
+  const unica=new Set(buenas.map(x=>x.impresora_id)).size===1;
+  const minutos=unica?Math.round(buenas.reduce((a,x)=>a+x.segundos,0)/60):undefined;
   const cancelado=p.estado==="cancelado";
   const detalle:[string,number|null,number|null][]=[
     ["Venta",p.total,r.venta],["Producción",r.previsto,r.produccion],
@@ -44,12 +48,12 @@ export async function RentabilidadPedido({p}:{p:Pedido}){
         <p className="text-[13px] text-ink-muted">Incluí materiales, embalaje y extras de la impresión correcta. {r.consumo!=null?"Consumo registrado en stock · "+dinero(r.consumo)+". Sumá lo que falte.":"Ingresá el total que usaste."} Las fallas se suman aparte.</p>
         <Campos>
           <Campo etiqueta="Total de materiales" name="materiales" id="real-materiales" numerico prefijo="$" defaultValue={numParaCampo(v?.materiales??r.consumo)} />
-          <Selector etiqueta="Impresora usada" name="impresora" id="real-impresora" defaultValue={v?.impresora??""}>
+          <Selector etiqueta="Impresora usada" name="impresora" id="real-impresora" defaultValue={v?v.impresora??"":unica?buenas[0].impresora_id:""}>
             <option value="">Sin impresión</option>
             {v?.impresora && !maquinas.some(i=>i.id===v.impresora) && <option value={v.impresora}>Máquina anterior</option>}
             {maquinas.map(i=><option key={i.id} value={i.id}>{i.nombre} · {dinero(v?.impresora===i.id?v.energiaHora+v.desgasteHora:i.amortizacionHora+i.consumoWatts*taller.precioKwh/1000)}/h</option>)}
           </Selector>
-          <Campo etiqueta="Impresión exitosa" name="minutos" id="real-minutos" numerico sufijo="min" defaultValue={v?.minutos} />
+          <Campo etiqueta="Impresión exitosa" name="minutos" id="real-minutos" numerico sufijo="min" defaultValue={v?.minutos??minutos} ayuda={!v&&buenas.length?(unica?"Sugerido por Connect. Revisá el tiempo registrado.":"Varias máquinas. Revisá los tiempos y tarifas de cada tanda."):undefined} />
           <Campo etiqueta="Trabajo manual" name="manual" numerico sufijo="min" defaultValue={v?.manual} ayuda={dinero(v?.trabajoHora??taller.horaTrabajo)+"/h"} />
         </Campos>
         <p className="text-[13px] text-ink-muted">Cargos totales del pedido en pesos. Dejá en blanco para usar el importe indicado. Escribí 0 si no te lo cobraron.</p>

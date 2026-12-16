@@ -4,6 +4,12 @@ Capora ayuda a un taller de impresión 3D a responder tres preguntas antes de ac
 
 El público inicial son makers y talleres chicos de Argentina que cotizan por WhatsApp, venden por varios canales y necesitan actualizar precios cuando cambia el costo de reposición.
 
+## Producción del taller
+
+Quien imprime un regalo, un prototipo o una pieza de repuesto también necesita conocer sus horas y costos. Cada placa observada por Connect entra al historial sin exigir un cliente ni un pedido. El taller puede clasificarla después o asociarla a un pedido abierto. Una impresión personal cuenta en el uso de la máquina sin generar una venta.
+
+El tablero reúne avance por máquina, avisos, cola y calendario. La persona a cargo inicia las impresiones desde su laminador, revisa las piezas y confirma los consumos. La primera integración admite una Bambu Lab A1 mini y una A1, incluida la Combo, por PC Windows.
+
 ## Recorrido de referencia
 
 Una persona lamina cuatro soportes en una placa. Importa el 3MF, comprueba los gramos de cada material y asigna los precios de sus bobinas. Carga cuatro unidades, el tiempo manual y el embalaje. Compara la venta directa con otro canal, guarda la receta y le pasa un presupuesto al cliente. Al repetir el trabajo, puede actualizar el costo del catálogo sin alterar el acuerdo original.

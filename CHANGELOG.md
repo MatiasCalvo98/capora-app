@@ -1,5 +1,12 @@
 # Capora · Historial
 
+## Sprint 5C · Producción y Capora Connect (desarrollo)
+
+- Nuevo tablero con impresoras en vivo, avisos, planificación por tandas, calendario e historial. El inicio, los pedidos y Rentabilidad incorporan accesos o datos de producción.
+- Cada impresión puede seguir independiente, clasificarse o vincularse a un pedido. Se distinguen consumo confirmado, merma, tiempo observado y costos estimados.
+- Connect para Windows incorpora vinculación por máquina, credenciales protegidas, reintentos tras cortes y paquete local con arranque opcional.
+- Requiere la migración `20261216220535_produccion_connect.sql` antes de publicar. Validada en PostgreSQL local con dos talleres de prueba.
+
 ## Sprint 5A · Primera cotización y alta del taller
 
 - La portada pública muestra una venta de impresión 3D. Se pueden combinar una comisión, una rebaja y una reimpresión para ver la ganancia y el precio necesario para recuperarla.

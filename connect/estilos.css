@@ -25,6 +25,9 @@ input { flex:1; width:100%; background:var(--surface-sunken); font-variant-numer
 form button { color:var(--on-action); background:var(--action) }
 .ayuda { margin-top:10px; font-size:13px }
 .ayuda b { color:var(--ink) }
+.guardar { margin-top:12px }
+.guardar input { width:auto; min-width:auto; accent-color:var(--brand) }
+.pareja input,.olvidar { margin-top:10px; display:block }
 .error,#aviso { margin-top:14px; font-size:14px; background:var(--justo-bg); color:var(--justo-fg); padding:12px; border-radius:12px; overflow-wrap:anywhere }
 .en-linea::before { content:""; display:inline-block; width:7px; height:7px; margin-right:7px; background:currentColor; border-radius:50%; vertical-align:1px }
 .reposo { display:flex; align-items:center; gap:16px; padding:18px; border-radius:16px; background:var(--rinde-bg); color:var(--brand-text) }

@@ -113,6 +113,26 @@ test('dos conexiones simultáneas aisladas, una única petición de estado por c
   assert.equal(b.lector.vista().estado,'En pausa')
 })
 
+test('un corte de red después de validar permite recuperar la conexión, un rechazo la detiene', () => {
+  const {lector,bus,informar,envios} = simular(mini)
+  bus.emit('connect')
+  informar(mini,'RUNNING')
+  for(const code of ['ECONNRESET','EHOSTUNREACH']) {
+    bus.emit('error',{code})
+    bus.emit('close')
+    assert.equal(lector.vista().estado,'Reconectando')
+    assert.equal(lector.vista().activo,false)
+    assert.equal(bus.options.reconnectPeriod,15000)
+  }
+  bus.emit('connect')
+  informar(mini,'PAUSE')
+  assert.equal(envios.length,2)
+  assert.equal(lector.vista().estado,'En pausa')
+  bus.emit('error',{code:5})
+  assert.equal(bus.options.reconnectPeriod,0)
+  assert.equal(bus.options.password,undefined)
+})
+
 test('un código rechazado detiene los intentos sin filtrar credenciales', () => {
   const {lector,bus,envios} = simular(mini)
   bus.emit('error',{code:5,message:'prueba12'})

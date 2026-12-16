@@ -1,25 +1,38 @@
-# Capora Connect · Prueba local
+# Capora Connect · Sprint 5C
 
 Monitorea una A1 mini y una A1 (con o sin AMS Lite) en la red de la PC.
-Es una herramienta independiente de Next.js y Supabase. No se relacionan
-impresiones con pedidos ni se modifican inventario, costos o estados del taller.
+Podés usar el monitor solo o vincular cada impresora con un taller de Capora.
+Cada placa detectada se guarda sin exigir un pedido. Elegí su destino desde
+Producción durante el trabajo o al terminarlo.
 
 ## Uso en Windows
 
-1. Encendé ambas impresoras en la misma red privada IPv4 que la PC. Usá Node 22 o superior y Bambu Studio.
-2. Desde la carpeta `connect`, ejecutá `npm ci --ignore-scripts` para instalar dependencias y `npm start` para iniciar el monitor.
+1. Encendé las impresoras en la misma red privada IPv4 que la PC. Instalá Bambu Studio.
+2. Extraé el ZIP y ejecutá `Instalar.cmd`. Se instala para tu usuario y pregunta si querés abrirlo al iniciar Windows. Para desarrollo con Node 22 o superior, ejecutá `npm ci --ignore-scripts` y `npm start` en `connect`. Mantené una sola instancia.
 3. Abrí [el panel local](http://127.0.0.1:3260). Si no llega un anuncio, escribí la IP que muestra la impresora. Comprobá la terminación de la serie.
 4. En la pantalla de cada A1, abrí **Ajustes → Modo solo LAN** (suele estar en la página 3 de 4). Dejá el interruptor como está. Buscá **Código de acceso** (Access Code) e ingresá sus 8 caracteres en la tarjeta correspondiente. Según el firmware también puede aparecer en Red. [Referencia para la A1 mini](https://forum.bambulab.com/t/a1-mini-where-do-i-find-the-access-code/56991).
-5. Conservá la PC encendida. Para finalizar, elegí **Desconectar** en cada tarjeta y cerrá el proceso con Ctrl+C en la consola donde arrancaste el servicio. Cerrar la pestaña no detiene el conector.
+5. En **Producción → Connect**, el dueño del taller genera un código de un solo uso para la impresora que ya creó en Ajustes. Pegalo dentro de los 10 minutos en **Vincular con Capora** en la misma máquina del panel local. Repetí con cada impresora.
+6. Conservá la PC encendida. Cerrar la pestaña mantiene el monitor funcionando. Para detenerlo usá **Detener Capora Connect** en Inicio o Ctrl+C si lo ejecutaste por consola.
 
-Para verificar solo detección y certificados usá `npm run buscar`. Para ejecutar las pruebas sin impresoras usá `npm test`.
+El destino predeterminado de esta versión es `http://127.0.0.1:3275`. Para otro entorno configurá `CAPORA_URL` antes de iniciar el proceso. Usá HTTPS fuera de la PC. La aplicación destino necesita la migración de producción y la ruta `/api/connect`.
+
+### Privacidad, desconexión y desinstalación
+
+- Las lecturas pendientes se guardan en `%LOCALAPPDATA%\Capora Connect` y se reintentan al volver la conexión. El identificador de serie se usa en la PC para reconocer el equipo. Se envían estados, avisos, capas, porcentajes y tiempos asociados a un identificador de placa. La IP, el código LAN, la serie y los archivos quedan en la PC.
+- La credencial del vínculo se protege con DPAPI para tu usuario de Windows. El código LAN queda en memoria salvo que elijas recordarlo con la misma protección. **Desconectar** borra el código LAN guardado.
+- Para cambiar de taller, esperá a que se sincronicen las lecturas, revocá en Capora y elegí **Quitar vínculo local** en el monitor. Esta última acción descarta las lecturas sin enviar. Las impresiones ya sincronizadas siguen en el historial.
+- Para desinstalar, revocá los vínculos, detené el monitor y quitá sus accesos de Inicio y de `shell:startup` si activaste el arranque automático. Eliminá la carpeta `%LOCALAPPDATA%\Capora Connect` si también querés descartar todos sus datos locales.
+
+### Validación
+
+Para verificar solo detección y certificados usá `npm run buscar`. Para ejecutar las pruebas sin impresoras usá `npm test`. Desde `connect`, `./windows/Empaquetar.ps1` arma el ZIP con Node y las dependencias de la caché local de npm. Extraelo y ejecutá `./Instalar.ps1 -SoloPrueba` para validar en una carpeta temporal sin crear accesos.
 
 ## Funcionamiento y límites
 
 - Se escuchan anuncios SSDP locales en UDP 2021 y 1990. La conexión MQTT usa TLS en 8883, con la CA del archivo `resources/cert/printer.cer` de Bambu Studio en Program Files. Si está en otra ubicación, indicá su ruta mediante `CAPORA_CA`. Nunca se desactiva la verificación del certificado. Además se comprueban el modelo y la serie.
-- El panel se sirve en la interfaz de loopback. Está pensado para una PC de confianza y una sola persona. Otros procesos o usuarios de la misma PC podrían consultar el estado. No lo expongas a la red. No habilites logs de depuración de MQTT. Los códigos se conservan en memoria para la conexión, nunca se escriben en archivos de configuración.
+- El panel se sirve en la interfaz de loopback. Está pensado para una PC de confianza y una sola persona. Otros procesos o usuarios de la misma PC podrían consultar el estado. No lo expongas a la red. No habilites logs de depuración de MQTT.
 - Se escucha el canal de reportes de cada serie y solo se solicita una instantánea de estado (`pushall`) al suscribirse. No hay acciones de impresión, control, cámara ni cambios de configuración.
-- Se combinan reportes parciales. A los 45 segundos sin recibir datos se oculta el avance. Los avisos HMS se muestran por código y pueden ser informativos. Las alertas solo se ven en el panel abierto. No se detectan defectos visuales.
+- Se combinan reportes parciales. A los 45 segundos sin recibir datos se oculta el avance local. Producción marca la pérdida de señal al minuto. Los avisos HMS se muestran por código y pueden ser informativos. Los avisos del navegador requieren permiso y mantener abierto el tablero de Producción. No se detectan defectos visuales.
 - El contador representa máquinas que reportan RUNNING. El porcentaje pertenece a la placa, no al pedido completo. Una máquina puede tardar en comunicar cambios. Si el acceso falla, revisá red, código y compatibilidad del firmware. Si cambia la IP después de detectarla, reiniciá el servicio para volver a buscar.
 - Para validar con una impresión, compará porcentaje, minutos y capas con la pantalla de cada máquina. Verificá que el estado de la otra permanezca independiente. No hace falta provocar fallas para probar el manejo de errores.
 

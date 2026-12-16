@@ -3,11 +3,12 @@ import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { certificados, escuchar, local, modelos, verificar } from './red.js'
 import { leer, motivo } from './lector.js'
+import { enlace, recordar } from './enlace.js'
 
 const host = '127.0.0.1:3260'
 const origen = 'http://' + host
 const ca = certificados()
-const tarjetas = Object.keys(modelos).map(modelo => ({ modelo, nombre:modelos[modelo] }))
+const tarjetas = Object.keys(modelos).map(modelo => ({ modelo, nombre:modelos[modelo], enlace:enlace(modelo) }))
 const recursos = new Map([
   ['/', ['index.html','text/html']], ['/panel.js', ['panel.js','text/javascript']],
   ['/estilos.css', ['estilos.css','text/css']]
@@ -25,6 +26,8 @@ async function identificar(t, datos) {
   try {
     t.equipo = await verificar(datos, ca)
     t.id = randomUUID()
+    const clave=recordar(t.modelo,t.equipo.serie)
+    if(clave)t.lector=leer(t.equipo,clave,ca)
   } catch (e) {
     t.error = motivo(e)
   } finally { t.buscando = false }
@@ -37,6 +40,7 @@ function vista(t) {
     t.lector = null
   }
   return { modelo:t.modelo, nombre:t.nombre, id:t.id,
+    enlace:t.enlace.estado(t.equipo?.serie),
     serie:t.equipo?.serie.slice(-4), alerta:t.error,
     fase:t.buscando ? 'verificando' : t.equipo ? 'lista' : 'buscando', ...actual }
 }
@@ -67,7 +71,7 @@ const server = createServer(async (req,res) => {
       raw += chunk
       if (raw.length > 1024) return fin(413)
     }
-    const {modelo,ip,id,codigo} = JSON.parse(raw)
+    const {modelo,ip,id,codigo,guardar} = JSON.parse(raw)
     const t = tarjetas.find(t => t.modelo === modelo)
     if (!t || t.buscando) return fin(409)
     if (req.url === '/verificar' && !t.lector && local(ip)) {
@@ -75,7 +79,13 @@ const server = createServer(async (req,res) => {
       return fin(200)
     }
     if (!t.equipo || !id || id !== t.id) return fin(409)
+    if(req.url==='/vincular') {
+      if(typeof codigo!=='string'||!t.lector?.vista().recibido)return fin(400)
+      return fin(await t.enlace.vincular(codigo,t.equipo.serie)?200:403)
+    }
+    if(req.url==='/olvidar')return fin(t.enlace.quitar()?200:409)
     if (req.url === '/desconectar') {
+      recordar(modelo,t.equipo.serie,null)
       t.lector?.cerrar()
       t.lector = null
       t.error = ''
@@ -85,11 +95,20 @@ const server = createServer(async (req,res) => {
     if (req.url !== '/conectar' || t.lector || !local(t.equipo.ip) ||
         typeof codigo !== 'string' || !/^[a-zA-Z0-9]{8}$/.test(codigo)) return fin(400)
     t.error = ''
+    recordar(modelo,t.equipo.serie,guardar===true?codigo:null)
     t.lector = leer(t.equipo,codigo,ca)
     return fin(200)
   } catch { return fin(400) }
 })
 server.requestTimeout = 10000
+setInterval(()=>{
+  for(const t of tarjetas){
+    try {
+      if(t.lector)t.enlace.actualizar(t.lector.vista(),t.equipo.serie)
+      void t.enlace.sincronizar()
+    } catch { t.error='Revisá el espacio disponible para guardar lecturas.' }
+  }
+},2000)
 server.listen(3260, '127.0.0.1', () => {
   console.log('Capora Connect · ' + origen)
   const detener = escuchar(datos => {

@@ -25,7 +25,7 @@
       <p>En la pantalla de la A1 mini o la A1 Combo, abrí <b>Ajustes</b> y avanzá hasta <b>Modo solo LAN</b> (LAN Only Mode). Suele estar en la página 3 de 4. Según la versión, también puede aparecer en Red.</p>
       <p>Entrá sin cambiar el interruptor. Buscá <b>Código de acceso</b> (Access Code). Cada impresora tiene el suyo. Respetá las mayúsculas y minúsculas. La serie sirve para identificar la tarjeta y la IP para localizar la máquina.</p>
     </details>
-    <footer>Solo lectura · Los códigos quedan en memoria en esta PC hasta que desconectes cada máquina o cierres el servidor. Cerrar la pestaña mantiene el monitoreo.</footer>
+    <footer>Solo lectura · El código LAN queda en memoria salvo que elijas recordarlo con la protección de Windows. Desconectar elimina el código guardado. Cerrar la pestaña mantiene el monitoreo.</footer>
   </main>
   <template>
     <article>
@@ -35,6 +35,7 @@
         <label></label>
         <div class="fila"><input required autocomplete="off" spellcheck="false"><button></button></div>
         <p class="ayuda" hidden>En la impresora, abrí <b>Ajustes → Modo solo LAN</b> y leé el código de acceso sin activar el modo.</p>
+        <label class="guardar" hidden><input type="checkbox"> Recordar en esta PC con Windows</label>
       </form>
       <div class="lectura" hidden>
         <div class="reposo" hidden>
@@ -51,6 +52,17 @@
           <div class="linea"><span class="tiempo"></span><span class="capa"></span></div>
         </div>
         <div class="linea"><small></small><button class="salir">Desconectar</button></div>
+        <details>
+          <summary>Vincular con Capora</summary>
+          <p class="sincronizacion"></p>
+          <form class="pareja" autocomplete="off">
+            <label>Código temporal de Producción → Connect
+              <input type="password" required pattern="[a-f0-9]{32}" placeholder="Pegá el código de Capora" autocomplete="off">
+            </label>
+            <button>Vincular</button>
+          </form>
+          <button class="olvidar" hidden>Quitar vínculo local</button>
+        </details>
       </div>
       <p class="error" role="alert" hidden></p>
     </article>

@@ -61,19 +61,20 @@ export function estimar(e: Entrada) {
 
 export const venta = 12500;
 
-export function simularVenta(comision: boolean, descuento: boolean, falla: boolean) {
+export function simularVenta(comision: boolean, descuento: boolean, falla: boolean, precioLista = venta) {
   const { resultado: r } = estimar(florero);
   if (!r) throw new Error("Revisá la receta del florero.");
-  const cobrado = descuento ? venta * 0.9 : venta;
+  const factorDescuento = descuento ? 0.9 : 1;
+  const cobrado = precioLista * factorDescuento;
   const cargos = comision ? netoCanal(cobrado, r.canal).comision : 0;
   // Una reimpresión completa reemplaza la reserva por la pérdida de máquina y material.
   const merma = r.receta.lineas.filter(l => l.concepto === "filamento" || l.concepto === "impresora")
     .reduce((s, l) => s + costoLinea(l), 0);
   const costo = r.costo.subtotalImpresion + r.costo.insumos;
   const cobertura = falla ? merma : r.costo.reserva;
-  const gananciaInicial = venta - r.costo.porUnidad;
+  const gananciaInicial = precioLista - r.costo.porUnidad;
   const netoObjetivo = costo + cobertura + gananciaInicial;
-  const fraccion = (comision ? 1 - r.canal.comisionPct : 1) * (cobrado / venta);
+  const fraccion = (comision ? 1 - r.canal.comisionPct : 1) * factorDescuento;
   // Mínimo de lista en pesos enteros, antes del descuento y de la comisión.
   const listaObjetivo = Math.ceil(netoObjetivo / fraccion - 1e-9);
   return { cobrado, cargos, costo, cobertura, ganancia: cobrado - cargos - costo - cobertura, listaObjetivo };

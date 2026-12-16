@@ -7,6 +7,14 @@ test("la demostración descuenta antes de aplicar la comisión y reemplaza la re
   expect(simularVenta(true, true, true)).toEqual({ cobrado: 11250, costo: 5440, cobertura: 4200, cargos: 1687.5, ganancia: -77.5, listaObjetivo: 21491 });
 });
 
+test("el precio elegido se aplica antes de los cargos y actualiza el objetivo de ganancia", () => {
+  expect(simularVenta(false, false, false, 5000).ganancia).toBe(-700);
+  expect(simularVenta(false, false, false, 5700).ganancia).toBe(0);
+  expect(simularVenta(true, true, false, 10000)).toEqual({
+    cobrado: 9000, cargos: 1350, costo: 5440, cobertura: 260, ganancia: 1950, listaObjetivo: 13072,
+  });
+});
+
 test("la prueba pública conserva la receta de control por unidad", () => {
   const r = estimar({ ...florero, materiales: [{ gramos: "100", kilo: "18.000", indice: 1 }, { gramos: "20", kilo: "30.000", indice: 3 }],
     horas: "2", trabajo: "12", desgaste: "380", unidades: "4", extra: "400" }).resultado;

@@ -1,9 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Box, Check, CirclePlay, Layers3, Plus, TrendingUp } from "lucide-react";
+import { ArrowRight, Check, CirclePlay, Layers3, Plus } from "lucide-react";
 import { Capas } from "@/components/app/capas";
-import { formatARS, formatPct } from "@/lib/format";
-import { simularVenta, venta } from "@/lib/primera-cotizacion";
+import { Portada, VentaInteractiva } from "./portada";
 import { Ejemplo, Recorrido } from "./demo";
 import s from "../publico.module.css";
 
@@ -21,10 +20,11 @@ const preguntas = [
 ];
 
 export default function Landing() {
-  const { ganancia } = simularVenta(false, false, false);
   return <main>
-    <section className={s.portada}>
-      <div className={s.ancho}>
+    <VentaInteractiva>
+      <Portada imagen={
+        <Image src="/florero.webp" width={1254} height={1254} alt="Una impresora 3D termina un florero de PLA con relieve en espiral" preload unoptimized/>
+      }>
         <div className={s.intro}>
           <p className={s.etiqueta}><Layers3 size={17}/> Para talleres de impresión 3D</p>
           <h1>Imprimís sin parar.<br/><em>¿Cuánto te queda?</em></h1>
@@ -35,22 +35,10 @@ export default function Landing() {
           </div>
           <div className={s.nota}><Check size={15}/> Sin registro <Check size={15}/> Sin tarjeta</div>
         </div>
-        <figure className={s.foto} aria-label="Ejemplo de venta directa de un florero">
-          <Image src="/florero.webp" width={1254} height={1254} alt="Una impresora 3D termina un florero de PLA con relieve en espiral" sizes="(max-width: 760px) 100vw, 650px" preload unoptimized/>
-          <div className={s.archivo}>
-            <Box size={24} strokeWidth={1.55}/>
-            <div><b>Florero.3mf</b><span>160 g · 4 h</span></div>
-          </div>
-          <figcaption className={s.ganancia}>
-            <span><TrendingUp size={17}/> Ganancia por pieza</span>
-            <div>{formatARS(ganancia)} <small>{formatPct(ganancia / venta)}</small></div>
-            <p>Venta directa · {formatARS(venta)}</p>
-          </figcaption>
-        </figure>
-      </div>
-    </section>
+      </Portada>
+      <div className={s.ancho}><Ejemplo/></div>
+    </VentaInteractiva>
     <div className={s.ancho}>
-      <Ejemplo/>
       <Recorrido/>
       <section id="planes" className={s.planes}>
         <p className={s.etiqueta}>Planes</p>

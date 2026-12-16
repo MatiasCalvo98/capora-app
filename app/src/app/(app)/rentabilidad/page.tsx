@@ -14,7 +14,8 @@ import { evolucion, rankings } from "@/lib/rentabilidad";
 import { precioDirecto, netoCanal } from "@/lib/costos";
 import { VENTA_DIRECTA } from "@/lib/presupuesto";
 import { Gastos } from "./gastos";
-import { Grafico } from "./grafico";
+import { Ventas, Fallas } from "./grafico";
+import { Costos } from "./costos";
 
 export const metadata={title:"Rentabilidad"};
 type Props=PageProps<"/rentabilidad">;
@@ -31,15 +32,32 @@ export default function Page({searchParams}:Props){
 }
 
 function Ranking({titulo,lista,nota}:{titulo:string;lista:ReturnType<typeof rankings>["canales"];nota:string}){
-  const max=Math.max(1,...lista.map(g=>Math.abs(g.ganancia)));
-  return <Panel titulo={titulo} descripcion={nota}>
+  const max = Math.max(1, ...lista.map(g => Math.abs(g.ganancia)));
+  return <Panel titulo={titulo} className="@container flex flex-col">
     {!lista.length && <p className="text-sm text-ink-muted">Todavía no hay ventas con costos en este período.</p>}
-    {lista.slice(0,6).map((g,i)=><div key={i} className="mb-4 text-sm">
-      <div className="flex flex-wrap justify-between gap-1 font-semibold"><span className="break-words">{g.nombre}</span>
-        <span className="tabular">{dinero(g.ganancia)}</span></div>
-      <div className="my-2 h-2 rounded-full bg-surface-sunken"><div className={"h-full rounded-full "+(g.ganancia<0?"bg-norinde-fg":"bg-brand")} style={{width:100*Math.abs(g.ganancia)/max+"%"}}/></div>
-      <p className="tabular text-xs text-ink-muted">{dinero(g.venta)} vendidos · {porcentaje(g.margen)} de margen{g.estimado?" · Estimado":g.hora!=null?" · "+dinero(g.hora)+"/h":""}</p>
-    </div>)}
+    <ol className="divide-y divide-line">
+      {lista.slice(0,6).map((g,i) => <li key={i} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 py-4 first:pt-1">
+        <span className={"tabular flex size-8 items-center justify-center rounded-full text-[13px] font-medium " +
+          (i===0 && g.ganancia>0 ? "bg-rinde-bg text-rinde-fg" : "bg-surface-sunken text-ink-muted")}>{i+1}</span>
+        <div className="min-w-0 text-sm">
+          <div className="flex flex-wrap justify-between gap-1 font-semibold [overflow-wrap:anywhere]">
+            <span>{g.nombre}</span>
+            <span className={"tabular font-medium " + (g.ganancia<0?"text-norinde-fg":"text-brand-text")}>
+              {g.ganancia<0?"−":""}{dinero(Math.abs(g.ganancia))}
+            </span>
+          </div>
+          <div className="my-2.5 h-1 rounded-full bg-surface-sunken" aria-hidden="true">
+            <div className={"h-full rounded-full "+(g.ganancia<0?"bg-norinde-fg":"bg-brand")}
+              style={{width:100*Math.abs(g.ganancia)/max+"%"}}/>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-ink-muted">
+            <span>{dinero(g.venta)} vendidos{g.estimado?" · Estimado":g.hora!=null?" · "+dinero(g.hora)+"/h":""}</span>
+            <span>{porcentaje(g.margen)} de margen</span>
+          </div>
+        </div>
+      </li>)}
+    </ol>
+    {!!lista.length && <p className="mt-auto pt-2 text-xs leading-5 text-ink-muted">{nota}</p>}
   </Panel>;
 }
 
@@ -61,9 +79,10 @@ async function Contenido({searchParams}:Pick<Props,"searchParams">){
     precioDirecto({impresion:i.impresion,insumos:i.insumos??0},taller.multObjetivo)*0.99).map(i=>i.descripcion)))];
   const comparables=r.filas.filter(x=>x.venta && x.p.reserva!=null && !x.incompletas);
   const exceso=comparables.reduce((s,x)=>s+x.perdidas-x.p.reserva!,0);
-  const costos:[string,number,string][]=[["Producción",r.produccion,"bg-brand"],["Canales",r.comercial,"bg-ink-muted"],
-    ["Fallas",r.perdidas,"bg-norinde-fg"],["Gastos del taller",r.fijos,"bg-justo-fg"]];
-  const total=costos.reduce((s,c)=>s+c[1],0);
+  const costos = [
+    { nombre: "Producción", monto: r.produccion }, { nombre: "Canales", monto: r.comercial },
+    { nombre: "Fallas", monto: r.perdidas }, { nombre: "Gastos del taller", monto: r.fijos },
+  ];
   const estado=r.ganancia==null?"Faltan costos":r.pendientes?"Resultado estimado":"Después de gastos";
   const filas=r.filas.sort((a,b)=>b.fecha!.localeCompare(a.fecha!));
   return <>
@@ -93,22 +112,11 @@ async function Contenido({searchParams}:Pick<Props,"searchParams">){
       {!!r.pendientes && <a href="#pedidos" className="text-sm text-brand-text sm:col-span-full">{r.pendientes} sin confirmar · revisá los costos para completar la ganancia por hora →</a>}
     </div>
     <div className="grid gap-5 xl:grid-cols-2">
-      <Panel titulo="Ventas y ganancia" descripcion="Elegí una barra para ver los importes. Los pedidos cuentan al entregarlos y las cancelaciones solo suman los costos conocidos.">
-        <Grafico key={rango.desde+rango.hasta} serie={serie} />
-      </Panel>
-      <Panel titulo="En qué se fue la plata" descripcion={r.ganancia==null?"Costos conocidos. Faltan datos para cerrar el período.":"Costos del período · "+dinero(total)}>
-        <div className="mb-4 flex h-4 overflow-hidden rounded-full bg-surface-sunken">
-          {costos.map(([k,n,c])=><div key={k} className={c} style={{width:(total?n/total*100:0)+"%"}}/>)}
-        </div>
-        {costos.map(([k,n,c])=><div key={k} className="flex flex-wrap justify-between gap-1 border-b border-line py-3 text-sm">
-          <span><i className={"mr-2 inline-block size-2.5 rounded-full "+c}/>{k}</span><b className="tabular">{dinero(n)}</b>
-        </div>)}
-      </Panel>
+      <Ventas key={rango.desde+rango.hasta} serie={serie} />
+      <Costos costos={costos} incompleto={r.ganancia==null} />
       <Ranking titulo="Ganancia por canal" lista={canales} nota="Entregas con costos conocidos, antes de gastos generales."/>
       <Ranking titulo="Productos más rentables" lista={productos} nota="En pedidos mixtos se reparten ganancia y tiempo según el importe vendido. Los trabajos sin producto se agrupan por nombre."/>
-      <Panel titulo="Fallas registradas" descripcion="Por fecha de la falla, incluso de pedidos abiertos. En la ganancia, la pérdida se descuenta una sola vez al cerrar el pedido.">
-        <Grafico key={rango.desde+rango.hasta} serie={serie} fallas />
-      </Panel>
+      <Fallas key={"fallas"+rango.desde+rango.hasta} serie={serie} />
       <Panel titulo="Para revisar" descripcion="Según las entregas de este período y el objetivo actual del taller.">
         <div className="flex flex-col gap-3 text-sm break-words">
           {!!debajo.length && <Link href="/catalogo" className="rounded-lg bg-justo-bg p-3 text-justo-fg">Revisá precios por debajo del objetivo · {debajo.slice(0,3).join(", ")} →</Link>}

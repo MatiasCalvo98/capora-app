@@ -6,7 +6,8 @@
 - En `/cotizar` se puede cotizar sin cuenta a mano o con un 3MF laminado. Al elegir continuar se conserva la receta durante 24 horas en el mismo navegador. El archivo y los identificadores del taller quedan fuera del borrador. El precio simulado y la comisión son comparativos. El catálogo usa las tarifas y los canales del taller.
 - Inicio ofrece retomar o descartar el borrador. La guía de `/empezar` usa las acciones existentes de taller, impresoras e insumos. La receta se confirma en la calculadora. Se separaron los formularios de edición y archivo del producto para que la ficha se pueda reabrir sin errores de hidratación.
 - La portada y el simulador comparten un control de precio. El recorrido de un pedido muestra la seña, las reservas de material y el margen. Avanza automáticamente mientras está a la vista, se puede pausar y respeta la preferencia de reducir movimiento.
-- Verificación local con 79 pruebas, ESLint, TypeScript, compilación y Chrome en ambos temas. El recorrido de alta y guardado usó acceso simulado y PostgreSQL en memoria. Falta comprobar el enlace de correo con Supabase Auth en desarrollo. Sin migración ni publicación.
+- Se corrigió la redirección de acceso para conservar el origen del navegador. Guardar desde la guía retira el borrador completado y respeta una receta distinta abierta en otra pestaña. Se incorporaron [métricas de adquisición](PRODUCT.md#medición-del-sprint-5a).
+- Pasaron 81 pruebas, ESLint, TypeScript, compilación y Chrome en ambos temas. En PostgreSQL 17, Supabase Auth y PostgREST locales se probaron enlaces recibidos por SMTP local, dos talleres, reingreso, cancelación, descarte y guardado desde un 3MF sintético. Se verificó el PDF por $16.692 con seña de $8.346 y el rechazo de la descarga desde el otro taller. Sin migración nueva.
 
 ## Sprint 4 · Rentabilidad y canales de venta
 

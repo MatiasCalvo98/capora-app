@@ -44,3 +44,12 @@ export function leerBorrador() {
     return null;
   }
 }
+
+/** Otra pestaña puede haber iniciado una receta distinta mientras se guardaba. */
+export function terminarBorrador(inicial: Entrada) {
+  try {
+    if (JSON.stringify(leerBorrador()) === JSON.stringify(inicial)) localStorage.removeItem(CLAVE);
+  } catch {
+    // La receta ya está guardada. El bloqueo del navegador no debe impedir abrirla.
+  }
+}

@@ -65,7 +65,7 @@ Plata en centavos (`bigint`), proporciones como `0.15`. Todas las tablas tienen 
 
 ## Login
 
-Se entra con un **enlace por email**, sin contraseña (`/ingresar`). El enlace vuelve a `/auth/callback`, que abre la sesión. `src/proxy.ts` manda a `/ingresar` a quien no inició sesión. Al registrarse, la base crea el taller del usuario.
+Se entra con un **enlace por email**, sin contraseña (`/ingresar`). El enlace vuelve a `/auth/callback`, que abre la sesión. `src/proxy.ts` presenta la portada en `/` para visitantes y el taller para sesiones activas. `/descubri` y `/cotizar` son públicas. Si se intenta abrir una pantalla privada sin sesión, se redirige a `/ingresar`. Al registrarse, la base crea el taller del usuario.
 
 Configuración en Supabase → **Authentication → URL Configuration**:
 

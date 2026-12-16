@@ -1,5 +1,5 @@
-import { recuperar } from "./borrador-publico";
-import { expect, test } from "vitest";
+import { leerBorrador, recordar, recuperar, terminarBorrador } from "./borrador-publico";
+import { expect, test, vi } from "vitest";
 import { estimar, florero, simularVenta } from "./primera-cotizacion";
 
 test("la demostración descuenta antes de aplicar la comisión y reemplaza la reserva al fallar", () => {
@@ -39,4 +39,25 @@ test("el borrador conserva el costo sin aceptar precios calculados, archivos ni 
 test("ignora borradores inválidos y entradas sin precio", () => {
   for (const texto of ["{", null, "[]", JSON.stringify({ entrada: { ...florero, materiales: [] }, vence: 999 })])
     expect(recuperar(texto, 1)).toBeNull();
+});
+
+test("al completar una receta se respeta la nueva versión abierta en otra pestaña", () => {
+  const almacen = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => almacen.get(k) ?? null,
+    setItem: (k: string, v: string) => almacen.set(k, v),
+    removeItem: (k: string) => almacen.delete(k),
+  });
+  try {
+    expect(recordar(florero)).toBe(true);
+    const anterior = leerBorrador()!;
+    const nueva = { ...florero, nombre: "Otra pieza" };
+    expect(recordar(nueva)).toBe(true);
+    terminarBorrador(anterior);
+    expect(leerBorrador()).toEqual(nueva);
+    terminarBorrador(leerBorrador()!);
+    expect(leerBorrador()).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

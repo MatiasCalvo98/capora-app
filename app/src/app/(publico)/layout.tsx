@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import { medir } from "./metricas";
 import { useSelectedLayoutSegment } from "next/navigation";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -12,6 +14,7 @@ function Marca() {
 }
 
 export default function Publico({ children }: { children: React.ReactNode }) {
+  useEffect(() => { medir("visita"); }, []);
   const base = useSelectedLayoutSegment() === "cotizar" ? "/descubri" : "";
   return <div className={s.web}>
     <header className={s.barra}>

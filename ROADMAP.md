@@ -2,11 +2,11 @@
 
 ## Sprint 5 · Adquisición y suscripciones
 
-Rama `codex/sprint-5-suscripciones`. La etapa 5A está en revisión local.
+Rama `codex/sprint-5-suscripciones`. La etapa 5A pasó las pruebas locales con Supabase Auth, PostgreSQL y PostgREST. No requiere migraciones.
 
 1. Revisar la portada en Día y Noche. Con las tres opciones del ejemplo activas, una venta de lista de $12.500 deja una pérdida de $77,50. Para conservar la ganancia original de $6.800, el precio mínimo de lista en pesos enteros es $21.491.
 2. Cotizar sin registro, continuar en el mismo navegador y configurar el taller. Comparar el costo por unidad antes y después de guardar con las mismas tarifas. Verificar el descarte y el vencimiento del borrador.
-3. Antes de publicar, validar el registro por correo y el regreso al taller existente en un entorno aislado. Definir cómo medir la visita, la primera cotización y el primer producto guardado.
+3. Se verificó el alta y el regreso al mismo taller con enlaces de correo capturados localmente. Consultar [métricas de adquisición](PRODUCT.md#medición-del-sprint-5a) y comprobar Vercel antes de publicar.
 4. Para 5B, validar [planes](PLANS.md), precios, prueba, límites, cobros y conservación del historial. La portada presenta Maker como gratuito y Pro como próximo. No se activaron pagos ni límites nuevos.
 
 ## Sprint 4 · Rentabilidad y canales de venta

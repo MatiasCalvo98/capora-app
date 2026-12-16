@@ -5,6 +5,9 @@ import { agrupar } from "@/lib/inventario";
 
 import { useActionState, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { Resultado } from "@/lib/acciones";
+import { terminarBorrador } from "@/lib/borrador-publico";
 import { ElegirMultiplicador } from "@/components/app/elegir-multiplicador";
 import { SelectorModelo } from "@/components/app/selector-modelo";
 import { buscarModelo, KWH_PROMEDIO } from "@/lib/impresoras";
@@ -122,9 +125,17 @@ export function Calculadora({ taller, impresoras, insumos, canales, inicial }: P
   const seleccionado = r?.precios.find((p) => p.canal.id === canalId);
   const precio = canalId ? seleccionado?.precio : r?.directo;
   const puedeGuardar = r && r.directo > 0 && impresora && filas.every((f) => f.insumoId !== "manual");
-  const [resultado, guardar, guardando] = useActionState(guardarComoProducto.bind(null, {
-    ...datos, impresoraId, lineas, mult, costo: r?.costo.unidad, precios: r?.precios.map((p) => ({ canalId: p.canal.id, precio: p.precio })),
-  }), null);
+  const router = useRouter();
+  const [resultado, guardar, guardando] = useActionState(async (_: Resultado, form: FormData) => {
+    const respuesta = await guardarComoProducto({
+      ...datos, impresoraId, lineas, mult, costo: r?.costo.unidad,
+      precios: r?.precios.map((p) => ({ canalId: p.canal.id, precio: p.precio })),
+    }, form);
+    if (!respuesta || !("productoId" in respuesta)) return respuesta;
+    if (inicial) terminarBorrador(inicial);
+    router.push(`/catalogo/${respuesta.productoId}`);
+    return null;
+  }, null);
   const conjunto = (importacion?.placas ?? 0) > 1;
 
   return (

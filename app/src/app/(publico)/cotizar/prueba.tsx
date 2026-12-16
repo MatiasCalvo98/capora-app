@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { medir } from "../metricas";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Plus, X } from "lucide-react";
 import { Importar3mf, type DatosImportados } from "@/app/(app)/calculadora/importar-3mf";
@@ -47,8 +48,15 @@ export function Prueba() {
   const valor = lista ? leerNumero(lista) : r?.directo;
   const problema = parcial && !confirmada ? "Revisá y confirmá los datos de la placa." : error ||
     (!valor || valor < 0 || valor > 1e10 ? "Revisá el precio de venta." : "");
+  // Ver el florero precargado no cuenta como cotización propia.
+  const personalizada = e.materiales !== florero.materiales || e.horas !== florero.horas ||
+    e.minutos !== florero.minutos || e.unidades !== florero.unidades || lista !== String(venta);
+  useEffect(() => {
+    if (personalizada && !problema) medir("cotizacion");
+  }, [personalizada, problema]);
   const seguir = () => {
     if (!recordar(e)) return avisar(true);
+    medir("continuar");
     router.push("/ingresar?registro=1");
   };
 

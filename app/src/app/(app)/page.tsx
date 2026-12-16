@@ -1,3 +1,4 @@
+import { Retomar } from "./retomar";
 import { informe } from "@/lib/datos/rentabilidad";
 import { ResumenInventario } from "./insumos/resumen";
 import { Suspense } from "react";
@@ -82,6 +83,7 @@ async function Contenido() {
     return (
       <>
         <Encabezado titulo={saludo(ahora)} bajada={bajada} />
+        <Retomar nuevo/>
         {resumen}
         <ResumenInventario pedidos={todos} />
         <Panel titulo="Empecemos" descripcion="Cinco pasos y Capora te muestra cuánto te deja cada pieza.">
@@ -134,6 +136,7 @@ async function Contenido() {
     <>
       <Encabezado titulo={saludo(ahora)} bajada={bajada} acciones={acciones} />
 
+      <Retomar/>
       {resumen}
       <ResumenInventario pedidos={todos} />
       {suba ? (

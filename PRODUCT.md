@@ -28,3 +28,32 @@ Cuando el cliente acepta, el taller confirma la fecha de entrega, registra la se
 Medir el tiempo hasta la primera cotización, la proporción que guarda y reutiliza una receta y las diferencias de costo al reabrirla. Para los pedidos, medir conversión de presupuestos y entregas a tiempo. Distinguir las estimaciones del catálogo de los resultados efectivamente registrados.
 
 Las hipótesis comerciales se documentan en [Planes](PLANS.md). Las prioridades de implementación están en [Roadmap](ROADMAP.md).
+
+## Medición del Sprint 5A
+
+En los registros de ejecución de Vercel, filtrar por producción y por `capora.adquisicion`. Contar cada evento en el mismo intervalo. El navegador envía cada categoría una vez por sesión de pestaña si admite almacenamiento y no está activo Do Not Track. La medición es aproximada, sin identificadores de personas, archivos ni importes.
+
+- `visita` indica que se abrió la portada o la calculadora pública.
+- `cotizacion` indica un cálculo válido al personalizar la cantidad, material, duración o precio. Ver el ejemplo precargado no cuenta.
+- `continuar` indica que se conservó una receta para seguir con una cuenta. Se puede continuar también con el ejemplo.
+
+La proporción de primeras cotizaciones sobre visitas describe el uso de la prueba. Para medir altas confirmadas y qué porcentaje de esos talleres guardó al menos un producto, usar esta consulta de solo lectura con acceso administrativo. Incluye productos archivados. Agrupa por fecha de alta en Argentina, por lo que las cohortes nuevas pueden seguir activándose. Estos agregados no atribuyen altas a visitas individuales.
+
+```sql
+with altas as (
+  select tm.taller_id, min(u.email_confirmed_at) as alta
+  from public.taller_miembros tm
+  join auth.users u on u.id = tm.user_id
+  where tm.rol = 'duenio' and u.email_confirmed_at is not null
+  group by tm.taller_id
+), primeros as (
+  select taller_id, min(created_at) as guardado
+  from public.productos group by taller_id
+)
+select (alta at time zone 'America/Argentina/Buenos_Aires')::date as dia,
+       count(*) as talleres_confirmados,
+       count(guardado) as talleres_con_producto,
+       round(100.0 * count(guardado) / count(*), 1) as activacion_pct
+from altas left join primeros using (taller_id)
+group by 1 order by 1 desc;
+```

@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
 
 /** Rutas que se ven sin iniciar sesión. */
-const PUBLICAS = ["/ingresar", "/auth"];
+const PUBLICAS = ["/ingresar", "/auth", "/descubri", "/cotizar"];
 
 /**
  * Refresca la sesión de Supabase en cada pedido y manda a /ingresar a quien no inició sesión.
@@ -39,6 +39,13 @@ export async function proxy(request: NextRequest) {
     return r;
   };
 
+  if (!conSesion && ruta === "/") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/descubri";
+    const landing = NextResponse.rewrite(url);
+    response.cookies.getAll().forEach((c) => landing.cookies.set(c));
+    return landing;
+  }
   if (!conSesion && !esPublica) return redirigir("/ingresar");
   if (conSesion && ruta === "/ingresar") return redirigir("/");
   return response;

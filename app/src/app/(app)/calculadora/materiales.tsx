@@ -10,6 +10,7 @@ import type { FilamentoUsado } from "@/lib/tresmf";
 export type Fila = {
   id: number;
   origen?: FilamentoUsado;
+  indice?: number;
   insumoId: string;
   cantidad: string;
   precioKg: string;
@@ -41,7 +42,7 @@ export function Materiales({ filas, cambiar, insumos, agregar }: {
               <div className="flex items-center gap-2">
                 {f.origen && <span aria-hidden className="size-3.5 rounded-full border border-line-strong" style={{ background: f.origen.color }} />}
                 <span className="flex-1 text-sm font-semibold">
-                  {f.origen ? `Filamento ${f.origen.indice} · ${f.origen.tipo || "Sin tipo"}` : f.filamento ? "Filamento" : "Insumo o packaging"}
+                  {f.origen ? `Filamento ${f.origen.indice} · ${f.origen.tipo || "Sin tipo"}` : f.filamento ? f.indice ? "Filamento " + f.indice : "Filamento" : "Insumo o packaging"}
                 </span>
                 {f.origen && <span className="tabular text-xs text-ink-muted">{numParaCampo(f.origen.gramos)} g</span>}
                 {(!f.filamento || filas.filter((l) => l.filamento).length > 1) && (

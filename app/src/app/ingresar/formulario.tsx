@@ -9,8 +9,8 @@ import { enviarEnlace, ingresarConContrasena, type EstadoContrasena, type Estado
 const campo = "glass-strong rounded-md border-line-strong px-4 py-3 text-[15px] aria-invalid:border-norinde-fg";
 
 /** Ingreso: con contraseña (por defecto) o con enlace por email. */
-export function FormularioIngreso({ errorEnlace }: { errorEnlace: boolean }) {
-  const [modo, setModo] = useState<"contrasena" | "enlace">(errorEnlace ? "enlace" : "contrasena");
+export function FormularioIngreso({ errorEnlace, registro }: { errorEnlace: boolean; registro: boolean }) {
+  const [modo, setModo] = useState<"contrasena" | "enlace">(errorEnlace || registro ? "enlace" : "contrasena");
   return (
     <div className="flex flex-col gap-5">
       {modo === "contrasena" ? <FormContrasena /> : <FormEnlace errorEnlace={errorEnlace} />}

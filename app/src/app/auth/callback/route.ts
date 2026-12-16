@@ -1,10 +1,10 @@
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 /** Destino del enlace del email: canjea el código por una sesión y entra a la app. */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const tipo = searchParams.get("type") as EmailOtpType | null;
@@ -16,5 +16,9 @@ export async function GET(request: NextRequest) {
       ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type: tipo })
       : { error: new Error("Falta el código") };
 
-  return NextResponse.redirect(new URL(error ? "/ingresar?error=enlace" : "/", origin));
+  // Una ubicación relativa conserva el host que recibió la cookie y el borrador.
+  return new Response(null, {
+    status: 303,
+    headers: { Location: error ? "/ingresar?error=enlace" : "/", "Cache-Control": "private, no-store" },
+  });
 }

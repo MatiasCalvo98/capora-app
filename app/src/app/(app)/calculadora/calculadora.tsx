@@ -23,7 +23,10 @@ import { leerNumero, numParaCampo, pctParaCampo } from "@/lib/numeros";
 import { guardarComoProducto } from "./acciones";
 import { Importar3mf, type DatosImportados } from "./importar-3mf";
 
+import type { Entrada } from "@/lib/primera-cotizacion";
+
 type Props = {
+  inicial?: Entrada;
   taller: TallerCotizacion;
   impresoras: Impresora[];
   insumos: Insumo[];
@@ -32,27 +35,31 @@ type Props = {
 
 const n = (t: string) => leerNumero(t) ?? 0;
 
-export function Calculadora({ taller, impresoras, insumos, canales }: Props) {
-  const [impresoraId, setImpresoraId] = useState(impresoras[0]?.id ?? "otra");
+export function Calculadora({ taller, impresoras, insumos, canales, inicial }: Props) {
+  const [impresoraId, setImpresoraId] = useState(impresoras.find(i => inicial && i.modelo === inicial.modelo)?.id ?? impresoras[0]?.id ?? "otra");
   const [modelo, setModelo] = useState("Bambu Lab A1");
   const [consumo, setConsumo] = useState("95");
   const [vidaUtil, setVidaUtil] = useState("4320");
   const [repuestos, setRepuestos] = useState("");
-  const [kwh, setKwh] = useState(numParaCampo(taller.precioKwh > 0 ? taller.precioKwh : KWH_PROMEDIO));
-  const [error, setError] = useState(pctParaCampo(taller.reservaFallas));
-  const [horas, setHoras] = useState("");
-  const [minutos, setMinutos] = useState("");
-  const [trabajo, setTrabajo] = useState("");
-  const [extra, setExtra] = useState("");
+  const [kwh, setKwh] = useState(inicial?.kwh ?? numParaCampo(taller.precioKwh > 0 ? taller.precioKwh : KWH_PROMEDIO));
+  const [error, setError] = useState(inicial?.reserva ?? pctParaCampo(taller.reservaFallas));
+  const [horas, setHoras] = useState(inicial?.horas ?? "");
+  const [minutos, setMinutos] = useState(inicial?.minutos ?? "");
+  const [trabajo, setTrabajo] = useState(inicial?.trabajo ?? "");
+  const [extra, setExtra] = useState(inicial?.extra ?? "");
   const [mult, setMult] = useState(taller.multObjetivo);
 
-  const [nombre, setNombre] = useState("");
-  const [unidades, setUnidades] = useState("1");
+  const [nombre, setNombre] = useState(inicial?.nombre ?? "");
+  const [unidades, setUnidades] = useState(inicial?.unidades ?? "1");
   const [canalId, setCanalId] = useState("");
   const [importacion, setImportacion] = useState<DatosImportados | null>(null);
   const [confirmada, setConfirmada] = useState(false);
-  const siguiente = useRef(1);
-  const [filas, setFilas] = useState<Fila[]>(() => [{ ...nuevaFila(0, true), insumoId: insumos.some((i) => i.tipo === "filamento") ? "" : "manual" }]);
+  const siguiente = useRef(inicial?.materiales.length ?? 1);
+  const [filas, setFilas] = useState<Fila[]>(() => inicial?.materiales.map((f, id) => {
+    const bobinas = insumos.filter(i => i.tipo === "filamento" && i.unidad === "g" && i.precioUnidad != null);
+    const unica = inicial.materiales.length === 1 && bobinas.length === 1 && Math.abs(bobinas[0].precioUnidad! * 1000 - n(f.kilo)) < 0.005 ? bobinas[0] : null;
+    return { ...nuevaFila(id, true), indice: f.indice, cantidad: f.gramos, precioKg: f.kilo, insumoId: unica?.id ?? "manual" };
+  }) ?? [{ ...nuevaFila(0, true), insumoId: insumos.some((i) => i.tipo === "filamento") ? "" : "manual" }]);
 
   const importar = (d: DatosImportados, mismoArchivo: boolean) => {
     if (!mismoArchivo) setNombre(d.nombre.slice(0, 200));
@@ -87,7 +94,7 @@ export function Calculadora({ taller, impresoras, insumos, canales }: Props) {
     const manual = f.insumoId === "manual";
     const insumoId = manual ? `manual-${f.id}` : f.insumoId;
     if (manual) mapa.set(insumoId, { tipo: "filamento", nombre: "Filamento manual", precioUnidad: n(f.precioKg) > 0 ? n(f.precioKg) / 1000 : null });
-    return { insumoId, cantidad: n(f.cantidad), indice: f.origen && Number.isInteger(f.origen.indice) && f.origen.indice > 0 ? f.origen.indice : null };
+    return { insumoId, cantidad: n(f.cantidad), indice: f.origen && Number.isInteger(f.origen.indice) && f.origen.indice > 0 ? f.origen.indice : f.indice ?? null };
   });
   const unidadesPorPlaca = n(unidades);
   const minutosImpresion = Math.round(n(horas) * 60 + n(minutos));

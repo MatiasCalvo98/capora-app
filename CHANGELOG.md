@@ -1,5 +1,12 @@
 # Capora · Historial
 
+## Sprint 5A · Primera cotización y alta del taller
+
+- La portada pública muestra una venta de impresión 3D. Se pueden combinar una comisión, una rebaja y una reimpresión para ver la ganancia y el precio necesario para recuperarla.
+- En `/cotizar` se puede cotizar sin cuenta a mano o con un 3MF laminado. Al elegir continuar se conserva la receta durante 24 horas en el mismo navegador. El archivo y los identificadores del taller quedan fuera del borrador. El precio simulado y la comisión son comparativos. El catálogo usa las tarifas y los canales del taller.
+- Inicio ofrece retomar o descartar el borrador. La guía de `/empezar` usa las acciones existentes de taller, impresoras e insumos. La receta se confirma en la calculadora. Se separaron los formularios de edición y archivo del producto para que la ficha se pueda reabrir sin errores de hidratación.
+- Verificación local con 78 pruebas, ESLint, TypeScript, compilación y Chrome en ambos temas. El recorrido de alta y guardado usó acceso simulado y PostgreSQL en memoria. Falta comprobar el enlace de correo con Supabase Auth en desarrollo. Sin migración ni publicación.
+
 ## Sprint 4 · Rentabilidad y canales de venta
 
 - Calculadora y Catálogo comparan a igual precio o ganancia deseada. Ajustes incorpora financiación, envío, publicidad, otros cargos y tres tramos de precio por canal.

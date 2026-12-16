@@ -56,9 +56,10 @@ export async function guardarMultiplicadores(_: Resultado, datos: FormData): Pro
 
 function leerImpresora(datos: FormData) {
   const nombre = texto(datos.get("nombre"));
-  const desgaste = leerNumero(datos.get("amortizacion_hora")) ?? 0;
-  const watts = leerNumero(datos.get("consumo_watts")) ?? 0;
+  const desgaste = leerNumero(datos.get("amortizacion_hora") || "0");
+  const watts = leerNumero(datos.get("consumo_watts") || "0");
   if (!nombre) return { error: "Poné un nombre para la impresora." } as const;
+  if (desgaste == null || watts == null || !Number.isInteger(watts)) return { error: "Revisá el desgaste y el consumo en watts enteros." } as const;
   if (desgaste < 0 || watts < 0) return { error: "Los valores no pueden ser negativos." } as const;
   return {
     fila: { nombre, modelo: texto(datos.get("modelo")) || null, amortizacion_hora_centavos: aCentavos(desgaste), consumo_watts: Math.round(watts) },

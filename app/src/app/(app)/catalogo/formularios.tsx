@@ -62,17 +62,14 @@ export function NuevoProducto({ impresoras, reservaTaller }: { impresoras: Impre
 
 export function EditarProducto({ producto, impresoras, reservaTaller }: { producto: Producto; impresoras: Impresora[]; reservaTaller: number }) {
   return (
-    <FormAccion
-      accion={editarProducto.bind(null, producto.id)}
-      variante="secondary"
-      pie={
-        <BotonAccion accion={archivarProducto.bind(null, producto.id)} confirmar={`¿Archivar ${producto.nombre}? Deja de aparecer en el catálogo.`}>
-          Archivar producto
-        </BotonAccion>
-      }
-    >
-      <CamposProducto producto={producto} impresoras={impresoras} reservaTaller={reservaTaller} />
-    </FormAccion>
+    <div className="grid gap-4">
+      <FormAccion accion={editarProducto.bind(null, producto.id)} variante="secondary">
+        <CamposProducto producto={producto} impresoras={impresoras} reservaTaller={reservaTaller} />
+      </FormAccion>
+      <BotonAccion accion={archivarProducto.bind(null, producto.id)} confirmar={`¿Archivar ${producto.nombre}? Deja de aparecer en el catálogo.`}>
+        Archivar producto
+      </BotonAccion>
+    </div>
   );
 }
 

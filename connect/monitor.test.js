@@ -44,6 +44,20 @@ test('los cambios parciales retienen los minutos y la capa, sin exponer archivos
   assert.equal(resumen(cambio,50000).porcentaje,undefined)
 })
 
+test('la Combo puede anunciar duración y capas antes del primer porcentaje', () => {
+  const inicio = actualizar(null,mensaje({gcode_state:'RUNNING',mc_remaining_time:50,total_layer_num:75}))
+  const r = resumen(inicio)
+  assert.equal(r.activo,true)
+  assert.equal(r.minutos,50)
+  assert.equal(r.capas,75)
+  assert.equal(r.capa,undefined)
+  assert.equal(r.porcentaje,undefined)
+  const avance = resumen(actualizar(inicio,mensaje({mc_percent:1,layer_num:1})))
+  assert.equal(avance.capas,75)
+  assert.equal(avance.capa,1)
+  assert.equal(avance.porcentaje,1)
+})
+
 test('cambia de placa, oculta porcentajes inválidos y admite cero', () => {
   const d = actualizar(null,mensaje({gcode_state:'FINISH',mc_percent:100,layer_num:240}))
   const otra = actualizar(d,mensaje({gcode_state:'PREPARE',mc_percent:0}))

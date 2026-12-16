@@ -70,15 +70,18 @@ function tarjeta(nombre, modelo) {
     q('small').textContent = d.serie ? 'Serie ····' + d.serie + ' · Certificado verificado' : 'Esperando señal de la red local'
     q('.lectura').hidden = fase !== 'monitor'
     const libre = d.estado === 'Disponible'
-    const hayCapa = d.capa != null && d.capas > 0
+    const espera = d.activo && d.porcentaje == null
     q('.reposo').hidden = !libre
-    q('.avance').hidden = libre || (d.porcentaje == null && d.minutos == null && !hayCapa)
+    q('.avance').hidden = libre || (!espera && d.porcentaje == null && d.minutos == null && !d.capas)
+    q('.espera').hidden = !espera
     q('.avance strong').textContent = d.porcentaje == null ? '' : d.porcentaje + ' %'
     q('progress').hidden = d.porcentaje == null
     q('progress').value = d.porcentaje ?? 0
     q('.tiempo').textContent = d.minutos == null || d.estado === 'Finalizada' ? '' :
       'Restan ' + (d.minutos >= 60 ? Math.floor(d.minutos/60) + ' h ' : '') + d.minutos%60 + ' min'
-    q('.capa').textContent = hayCapa ? 'Capa ' + d.capa + ' de ' + d.capas : ''
+    q('.capa').textContent = !d.capas ? '' : d.capa == null
+      ? d.capas + (d.capas === 1 ? ' capa en total' : ' capas en total')
+      : 'Capa ' + d.capa + ' de ' + d.capas
     q('.lectura small').textContent = d.recibido ? 'Lectura · ' + hora(d.recibido) : 'Sin lectura reciente'
     const texto = error || d.alerta || ''
     if (q('.error').textContent !== texto) q('.error').textContent = texto

@@ -1,5 +1,12 @@
 # Capora · Historial
 
+## Sprint 4 · Rentabilidad y canales de venta
+
+- Calculadora y Catálogo comparan a igual precio o ganancia deseada. Ajustes incorpora financiación, envío, publicidad, otros cargos y tres tramos de precio por canal.
+- Cada pedido compara costos previstos, pérdida por fallas, producción confirmada y gastos comerciales. Rentabilidad reúne resultados, cobros, saldos, gastos generales, gráficos y recomendaciones. Inicio enlaza la ganancia del mes.
+- Pasaron 72 pruebas, ESLint, TypeScript y la compilación. PostgreSQL local en memoria verificó la migración, las tarifas históricas y permisos. Se comprobaron 13 pantallas en Día y Noche a 320, 390, 1.024 y 1.440 px, el PDF, los filtros y la reapertura de costos con datos de prueba.
+- La [migración](app/supabase/migrations/20261215220850_rentabilidad_canales.sql) está preparada para revisión. Pendiente la integración con Supabase Auth y PostgREST antes de publicar.
+
 ## Sprint 3 · Inventario y fallas
 
 - Insumos admite stock inicial, mínimos, compras con precio opcional, ajustes con motivo e historial. Inicio muestra el valor de reposición, los faltantes, los gramos consumidos y la pérdida estimada del mes.

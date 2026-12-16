@@ -20,6 +20,7 @@ Cuando el cliente acepta, el taller confirma la fecha de entrega, registra la se
 | Insumos y ajustes | Stock opcional, reservas, movimientos, mínimos, precios de reposición, máquinas y canales |
 | Presupuestos | Ítems, cliente, descuento, seña, estados, PDF y texto para WhatsApp |
 | Pedidos | Tablero, faltantes, consumo real, fallas, entregas, historial, cobros y saldos pendientes |
+| Rentabilidad | Comparador y precio por ganancia deseada, resultados por pedido, gastos del taller, cobros y márgenes por período |
 | Clientes | Búsqueda por nombre o contacto, presupuestos, pedidos y saldos por cliente |
 
 ## Cómo evaluar el producto

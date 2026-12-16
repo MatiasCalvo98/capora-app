@@ -19,13 +19,13 @@ Llamamos I al costo unitario de impresión con reserva y S al resto de insumos p
 | Concepto | Cálculo |
 | --- | --- |
 | Precio directo | I × multiplicador + S × 1,30 |
-| Sugerido de canal con cargos | (precio directo + cargo fijo) / (1 − comisión − IIBB), redondeado hacia arriba al múltiplo configurado en la función, por defecto $100 |
-| Neto del canal | Precio cobrado × (1 − comisión − IIBB) − cargo fijo por unidad |
+| Sugerido de canal con cargos | Primer múltiplo de $100 cuyo neto cubra el precio directo, revisando cada tramo |
+| Neto del canal | Precio cobrado × (1 − comisión − IIBB − financiación − publicidad) − cargo del tramo − envío − otros |
 | Ganancia estimada | Neto − I − S |
 | Multiplicador real | (neto − S × 1,30) / I, indefinido si I es cero |
 | Ganancia por hora | Ganancia unitaria × unidades / horas de impresión de la placa |
 
-Si comisión e IIBB suman 100 % o más, el motor rechaza el precio sugerido. Con tiempo nulo o negativo en minutos, la función de ganancia por hora devuelve cero. El indicador de rendimiento compara el multiplicador con el objetivo y el mínimo del taller con tolerancia del 1 %. Los valores de referencia son ×3 y ×2.
+Si los porcentajes del canal suman 100 % o más, el motor rechaza el precio sugerido. Con tiempo nulo o negativo en minutos, la función de ganancia por hora devuelve cero. El indicador de rendimiento compara el multiplicador con el objetivo y el mínimo del taller con tolerancia del 1 %. Los valores de referencia son ×3 y ×2.
 
 ## Caso de control para el sprint
 
@@ -72,3 +72,13 @@ Para una cantidad Q y un rendimiento U se consideran Q/U tandas, redondeando hac
 El descuento máximo se calcula comparando el precio de lista con el mínimo exacto que cubre el multiplicador objetivo, incluidos cargos e impuestos. Se trunca hacia abajo a centésimas de porcentaje. Si el mínimo supera el precio de lista se indica el precio necesario. Para cuatro soportes a $4.600, sin extras de pedido, el máximo es 2,04%.
 
 La venta directa se guarda en centavos. En canales con cargos se redondea el sugerido hacia arriba a múltiplos de $100. Cambiar costos de reposición modifica el sugerido del catálogo. El precio de venta guardado y los costos de ítems ya presupuestados se conservan.
+
+## Rentabilidad del taller
+
+- El cargo fijo base se reemplaza al alcanzar cada uno de hasta tres umbrales crecientes. Se usa el precio unitario con descuento. El simulador inverso busca el primer centavo viable por tramo. Para volumen se prueban los pasos de 0,01 % de descuento. Un aumento de cargo puede hacer que un descuento intermedio pierda el objetivo.
+- Los importes comerciales reales se cargan por pedido completo. Un campo vacío conserva el cálculo con las condiciones históricas. Cero reemplaza el cargo. Al cancelar se toman únicamente los importes expresos y los costos incurridos.
+- El costo confirmado contiene materiales de la impresión correcta, extras, energía, desgaste y trabajo manual. El consumo con precio de inventario es una sugerencia que el taller debe completar. Las tarifas se guardan al registrar el resultado y al cambiar de máquina se actualiza su tarifa. La falla ya incluye material y tiempo de máquina perdidos. Al confirmar se elimina la reserva prevista.
+- Antes de confirmar se muestra una estimación. Si hubo pérdidas y se conoce la reserva, se reemplaza por las pérdidas. Si falta el desglose histórico, un costo de línea o el precio de una falla, la ganancia queda pendiente. Los cancelados sin confirmar muestran los costos conocidos.
+- Las fechas son de Argentina. Ventas y costos se computan al cerrar el pedido. La evolución de fallas usa el momento del incidente. Cobrado suma pagos vigentes por fecha de pago, incluso señas. Por cobrar muestra el saldo actual de lo entregado en el período.
+- Los gastos mensuales se imputan completos en el día de origen o el último día disponible del mes. La fecha de fin es inclusiva. Para cambiar el importe se termina la serie y se crea otra. Anular elimina todas las ocurrencias de los informes.
+- El margen del taller divide la ganancia después de gastos por las ventas. La ganancia por hora usa minutos de máquina correctos y perdidos, solo con costos confirmados. Los rankings toman entregas con resultado conocido antes de gastos generales. En pedidos mixtos se prorratean ganancia y minutos por participación en la venta.

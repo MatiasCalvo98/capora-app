@@ -25,7 +25,16 @@ export type Receta = {
   reservaFallas: number;
 };
 
+export type Extras = {
+  financiacionPct: number;
+  publicidadPct: number;
+  envio: number;
+  otros: number;
+  tramos: { desde: number; cargo: number }[];
+};
+
 export type Canal = {
+  extras?: Extras;
   nombre: string;
   /** Comisión del canal sobre el precio, ej. 0.15. */
   comisionPct: number;
@@ -87,21 +96,47 @@ export function precioDirecto(costo: CostoUnidad, multiplicador: number): number
 
 /** Lo que te queda de un precio después de las comisiones del canal. */
 export function netoCanal(precio: number, canal: Canal) {
-  const comision = precio * canal.comisionPct;
-  const iibb = precio * canal.iibbPct;
-  return { comision, cargoFijo: canal.cargoFijo, iibb, neto: precio - comision - canal.cargoFijo - iibb };
+  const e = canal.extras;
+  const cargoFijo = e?.tramos.findLast(t => precio + 1e-9 >= t.desde)?.cargo ?? canal.cargoFijo;
+  const cargos = { comision: precio * canal.comisionPct, cargoFijo, iibb: precio * canal.iibbPct,
+    financiacion: precio * (e?.financiacionPct ?? 0), publicidad: precio * (e?.publicidadPct ?? 0),
+    envio: e?.envio ?? 0, otros: e?.otros ?? 0 };
+  return { ...cargos, neto: precio - Object.values(cargos).reduce((a,b) => a+b, 0) };
 }
 
-/** Precio en un canal para que te quede lo mismo que en venta directa, redondeado hacia arriba. */
+export function tasa(c: Canal) {
+  return Math.round((c.comisionPct + c.iibbPct + (c.extras?.financiacionPct ?? 0) + (c.extras?.publicidadPct ?? 0))*1e10)/1e10;
+}
+
+/** El neto no siempre crece con el precio. Probar el primer precio viable de cada tramo. */
+function pasosParaNeto(neto: number, c: Canal, paso: number) {
+  const divisor = 1 - tasa(c);
+  if (divisor <= 0 || paso <= 0) throw new Error("Las comisiones de " + c.nombre + " se llevan todo el precio.");
+  const tramos = [{desde:0,cargo:c.cargoFijo}, ...(c.extras?.tramos ?? [])];
+  for (const [i,t] of tramos.entries()) {
+    const base = (neto + t.cargo + (c.extras?.envio ?? 0) + (c.extras?.otros ?? 0)) / divisor;
+    const pasos = Math.ceil(Math.max(base,t.desde) / paso - 1e-9);
+    if (pasos * paso + 1e-9 < (tramos[i+1]?.desde ?? Infinity)) return pasos;
+  }
+  throw new Error("Revisá el importe del canal.");
+}
+
+export function precioParaNeto(neto: number, c: Canal, paso = 0.01) {
+  return aPesos(aCentavos(pasosParaNeto(neto,c,paso) * paso));
+}
+
+/** Cada centésima de descuento equivale a una diezmilésima del precio de lista. */
+export function descuentoParaNeto(neto: number, c: Canal, lista: number) {
+  const pasos = Math.max(1,pasosParaNeto(neto,c,lista/10000));
+  return pasos > 10000 ? null : (10000-pasos)/10000;
+}
+
 export function precioSugerido(costo: CostoUnidad, canal: Canal, multiplicador = MULTIPLICADOR_OBJETIVO, redondeo = 100): number {
-  const divisor = 1 - (canal.comisionPct + canal.iibbPct);
-  if (divisor <= 0) throw new Error(`Las comisiones de ${canal.nombre} se llevan todo el precio.`);
-  const exacto = (precioDirecto(costo, multiplicador) + canal.cargoFijo) / divisor;
-  return Math.ceil(exacto / redondeo - 1e-10) * redondeo;
+  return precioParaNeto(precioDirecto(costo, multiplicador), canal, redondeo);
 }
 
 export function esDirecto(c: Canal) {
-  return !c.comisionPct && !c.iibbPct && !c.cargoFijo;
+  return !tasa(c) && !c.cargoFijo && !c.extras?.envio && !c.extras?.otros && !c.extras?.tramos.length;
 }
 
 /** Venta directa al centavo. El redondeo comercial se aplica a canales con cargos. */

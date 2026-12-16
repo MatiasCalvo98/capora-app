@@ -4,14 +4,14 @@ import { aPesos } from "../numeros";
 import type { Pedido, Cobro } from "../pedidos";
 
 const CAMPOS = `id, numero, presupuesto_id, estado, consumo_at, entrega_fecha, created_at, finalizado_at, total_centavos, cobrado_centavos,
-  sena_centavos, descuento_pct, notas, canal_historico, clientes(id,nombre,contacto),
-  pedido_items(descripcion,cantidad,precio_unitario_centavos,orden)`;
+  sena_centavos, descuento_pct, notas, reserva_centavos, canal_historico, clientes(id,nombre,contacto),
+  pedido_items(descripcion,cantidad,precio_unitario_centavos,orden,producto_id,costo_unitario_centavos,costo_impresion_centavos,costo_insumos_centavos)`;
 
 type Fila = {
   id: string; numero: number; presupuesto_id: string | null; estado: Pedido["estado"]; entrega_fecha: string | null;
   consumo_at: string | null; created_at: string; finalizado_at: string | null; total_centavos: number; cobrado_centavos: number; sena_centavos: number; descuento_pct: number;
-  notas: string | null; canal_historico: { nombre: string } | null; clientes: Pedido["cliente"];
-  pedido_items: { descripcion: string; cantidad: number; precio_unitario_centavos: number; orden: number }[];
+  notas: string | null; reserva_centavos:number|null; canal_historico: Pedido['condiciones'] | null; clientes: Pedido["cliente"];
+  pedido_items: { descripcion: string; cantidad: number; precio_unitario_centavos: number; orden: number; producto_id:string|null; costo_unitario_centavos:number; costo_impresion_centavos:number; costo_insumos_centavos:number }[];
 };
 
 function mapear(f: Fila): Pedido {
@@ -19,8 +19,11 @@ function mapear(f: Fila): Pedido {
     id: f.id, numero: f.numero, presupuestoId: f.presupuesto_id, cliente: f.clientes, creado: f.created_at, finalizado: f.finalizado_at,
     estado: f.estado, consumido: !!f.consumo_at, entrega: f.entrega_fecha, total: aPesos(f.total_centavos), cobrado: aPesos(f.cobrado_centavos),
     sena: aPesos(f.sena_centavos), descuento: Number(f.descuento_pct), notas: f.notas,
+    condiciones: f.canal_historico ?? undefined, reserva:f.reserva_centavos == null ? null : aPesos(f.reserva_centavos),
     canal: f.canal_historico?.nombre ?? "Venta directa",
     items: f.pedido_items.sort((a,b) => a.orden - b.orden).map(i => ({
+      productoId:i.producto_id, costo:aPesos(i.costo_unitario_centavos),
+      impresion:aPesos(i.costo_impresion_centavos), insumos:aPesos(i.costo_insumos_centavos),
       descripcion: i.descripcion, cantidad: Number(i.cantidad), precio: aPesos(i.precio_unitario_centavos),
     })),
   };

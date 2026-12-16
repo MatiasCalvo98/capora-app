@@ -1,5 +1,21 @@
 # Capora · Prioridades de desarrollo
 
+## Sprint 4 · Rentabilidad y canales de venta
+
+Rama `codex/sprint-4-rentabilidad`. Implementación local para probar. La [migración](app/supabase/migrations/20261215220850_rentabilidad_canales.sql) y la publicación en producción siguen pendientes.
+
+1. Probar cálculos de cargos, descuentos, tramos, fechas, gastos, materiales y fallas.
+2. Conservar las condiciones del canal y la reserva al cotizar. Registrar tiempos, materiales y tarifas al confirmar los costos.
+3. Configurar financiación, publicidad, envío, otros cargos y tramos. Comparar canales en Calculadora y Catálogo a igual precio o a igual ganancia.
+4. Abrir un pedido y comparar lo previsto con el resultado. Corregir importes, guardar y volver a abrir.
+5. Registrar gastos puntuales o mensuales, terminar una serie y anular cargas erróneas.
+6. Filtrar Rentabilidad por fechas, distinguir entregas de cobros y revisar los casos de bajo margen o fallas sobre la reserva.
+7. Validar móvil y escritorio en ambos temas. Verificar la integración con Auth y PostgREST locales antes de publicar.
+
+### Caso de aceptación
+
+Los cuatro soportes de $4.600 con 10 % de descuento suman $16.560. Comisión del 15 %, IIBB del 3 % y cuatro cargos de $100 dejan $8.159,20 de ganancia prevista sobre un costo de $5.020. Confirmar $2.800 de materiales, 120 minutos de máquina a $400/h, 12 minutos manuales a $6.000/h, una falla de $1.840 y $1.000 de envío. Deben quedar $5.539,20 y un margen de 33,45 %. Al cobrar la mitad quedan $8.280 pendientes sin alterar la ganancia.
+
 ## Sprint 3 · Inventario y fallas
 
 Implementado en `codex/sprint-3-inventario`. El inventario se activa por insumo. La migración se aplicó en Supabase luego de comprobar el flujo con dos talleres independientes en un entorno local.

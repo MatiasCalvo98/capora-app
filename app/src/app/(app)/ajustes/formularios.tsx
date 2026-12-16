@@ -111,17 +111,16 @@ export function NuevaImpresora() {
 
 export function EditarImpresora({ impresora }: { impresora: Impresora }) {
   return (
-    <FormAccion
-      accion={editarImpresora.bind(null, impresora.id)}
-      variante="secondary"
-      pie={
+    <>
+      <FormAccion accion={editarImpresora.bind(null, impresora.id)} variante="secondary">
+        <CamposImpresora impresora={impresora} />
+      </FormAccion>
+      <div className="mt-2">
         <BotonAccion accion={quitarImpresora.bind(null, impresora.id)} confirmar={`¿Quitar ${impresora.nombre}? Los productos que la usan quedan sin impresora.`}>
           Quitar
         </BotonAccion>
-      }
-    >
-      <CamposImpresora impresora={impresora} />
-    </FormAccion>
+      </div>
+    </>
   );
 }
 
@@ -130,8 +129,20 @@ function CamposCanal({ canal }: { canal?: CanalVenta }) {
     <Campos>
       <Campo etiqueta="Nombre" name="nombre" defaultValue={canal?.nombre} placeholder="Mercado Libre · Premium" />
       <Campo etiqueta="Comisión" name="comision" numerico sufijo="%" defaultValue={pctParaCampo(canal?.comisionPct ?? null)} ayuda="Sobre el precio de venta." />
-      <Campo etiqueta="Cargo fijo por venta" name="cargo_fijo" numerico prefijo="$" defaultValue={numParaCampo(canal?.cargoFijo)} />
+      <Campo etiqueta="Cargo fijo por unidad" name="cargo_fijo" numerico prefijo="$" defaultValue={numParaCampo(canal?.cargoFijo)} />
       <Campo etiqueta="Ingresos Brutos" name="iibb" numerico sufijo="%" defaultValue={pctParaCampo(canal?.iibbPct ?? null)} ayuda="Retención o percepción." />
+      <Campo etiqueta="Financiación" name="financiacion" numerico sufijo="%" defaultValue={pctParaCampo(canal?.extras?.financiacionPct)} />
+      <Campo etiqueta="Publicidad" name="publicidad" numerico sufijo="%" defaultValue={pctParaCampo(canal?.extras?.publicidadPct)} />
+      <Campo etiqueta="Envío por unidad" name="envio" numerico prefijo="$" defaultValue={numParaCampo(canal?.extras?.envio)} ayuda="Solo lo que pagás vos." />
+      <Campo etiqueta="Otros por unidad" name="otros" numerico prefijo="$" defaultValue={numParaCampo(canal?.extras?.otros)} />
+      <details className="col-span-full">
+        <summary className="cursor-pointer text-sm font-semibold text-brand-text">Cargos por tramo de precio</summary>
+        <p className="my-3 text-xs text-ink-muted">Cada tramo reemplaza el cargo fijo desde ese precio unitario con descuento. Usá 0 si deja de cobrarse.</p>
+        {[0,1,2].map(i=><div key={i} className="mb-3 grid grid-cols-2 gap-3">
+          <Campo etiqueta={"Desde · tramo "+(i+1)} name={"desde"+i} numerico prefijo="$" defaultValue={numParaCampo(canal?.extras?.tramos[i]?.desde)} />
+          <Campo etiqueta="Cargo por unidad" name={"fijo"+i} numerico prefijo="$" defaultValue={numParaCampo(canal?.extras?.tramos[i]?.cargo)} />
+        </div>)}
+      </details>
     </Campos>
   );
 }
@@ -146,17 +157,16 @@ export function NuevoCanal() {
 
 export function EditarCanal({ canal }: { canal: CanalVenta }) {
   return (
-    <FormAccion
-      accion={editarCanal.bind(null, canal.id)}
-      variante="secondary"
-      pie={
+    <>
+      <FormAccion accion={editarCanal.bind(null, canal.id)} variante="secondary">
+        <CamposCanal canal={canal} />
+      </FormAccion>
+      <div className="mt-2">
         <BotonAccion accion={quitarCanal.bind(null, canal.id)} confirmar={`¿Quitar ${canal.nombre}?`}>
           Quitar
         </BotonAccion>
-      }
-    >
-      <CamposCanal canal={canal} />
-    </FormAccion>
+      </div>
+    </>
   );
 }
 

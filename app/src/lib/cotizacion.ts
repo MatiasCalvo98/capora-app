@@ -1,5 +1,5 @@
 import { armarReceta, analizarCanal } from "./calculo-producto";
-import { costoReceta, netoCanal, precioDirecto, precioVenta, type Canal } from "./costos";
+import { descuentoParaNeto, tasa, precioParaNeto, costoReceta, netoCanal, precioDirecto, precioVenta, type Canal } from "./costos";
 import type { CanalVenta, Insumo, Taller } from "./datos/tipos";
 import { VENTA_DIRECTA } from "./presupuesto";
 
@@ -16,7 +16,7 @@ export function cotizar(
   const costo = costoReceta(receta);
   const directo = precioVenta(costo.unidad, VENTA_DIRECTA, mult);
   const precios = canales.map((canal) => {
-    const precio = canal.comisionPct + canal.iibbPct >= 1 ? null : precioVenta(costo.unidad, canal, mult);
+    const precio = tasa(canal) >= 1 ? null : precioVenta(costo.unidad, canal, mult);
     return analizarCanal(canal, precio, costo.unidad, datos, taller);
   });
   return { receta, costo, sinPrecio, directo, precios };
@@ -29,13 +29,14 @@ export function simularVolumen(
 ) {
   if (!Number.isSafeInteger(cantidad) || cantidad < 1 || !Number.isSafeInteger(unidades) || unidades < 1 ||
     !(descuento >= 0 && descuento < 1) || !(extraPedido >= 0) || !(precioLista > 0) ||
-    canal.comisionPct + canal.iibbPct >= 1) return null;
+    tasa(canal) >= 1) return null;
   const placas = Math.ceil(cantidad / unidades);
   const unitario = { impresion: costo.impresion * placas / cantidad, insumos: (costo.insumos * placas + extraPedido) / cantidad };
-  const minimo = (precioDirecto(unitario, objetivo) + canal.cargoFijo) / (1 - (canal.comisionPct + canal.iibbPct));
-  const descuentoMaximo = Math.floor((1 - minimo / precioLista) * 10000 + 1e-8) / 10000;
+  const netoObjetivo = precioDirecto(unitario, objetivo);
+  const minimo = precioParaNeto(netoObjetivo, canal);
+  const descuentoMaximo = descuentoParaNeto(netoObjetivo, canal, precioLista);
   const precio = precioLista * (1 - descuento);
   const ganancia = netoCanal(precio, canal).neto - unitario.impresion - unitario.insumos;
   return { placas, precio, total: cantidad * precio, ganancia, gananciaTotal: cantidad * ganancia,
-    descuentoMaximo: descuentoMaximo < 0 ? null : descuentoMaximo, minimo: Math.ceil(minimo * 100 - 1e-8) / 100 };
+    descuentoMaximo, minimo, cumple: netoCanal(precio,canal).neto+1e-8 >= netoObjetivo };
 }

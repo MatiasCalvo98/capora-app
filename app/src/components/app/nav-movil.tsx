@@ -3,14 +3,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { UsersRound } from "lucide-react";
+import { ChartNoAxesCombined, UsersRound } from "lucide-react";
 import { motion } from "motion/react";
 import { Isotipo } from "./isotipo";
 import { SECCIONES, esRutaActiva } from "./secciones";
 import { cn } from "@/lib/utils";
 
 /** Cinco pestañas en el celular. Clientes se abre desde la cabecera. */
-const PESTANIAS = SECCIONES.filter(s => !["/ajustes", "/presupuestos", "/clientes"].includes(s.href));
+const PESTANIAS = SECCIONES.filter(s => !["/ajustes", "/presupuestos", "/clientes", "/rentabilidad"].includes(s.href));
 const AJUSTES = SECCIONES.find((s) => s.href === "/ajustes")!;
 
 /** Navegación de celular y tablet: barra superior con marca y acciones, y pestañas fijas abajo. */
@@ -23,6 +23,9 @@ export function NavMovil({ acciones }: { acciones?: React.ReactNode }) {
           capora
         </Link>
         <div className="flex items-center">
+          <Link href="/rentabilidad" aria-label="Rentabilidad" className="flex size-10 items-center justify-center text-ink-muted hover:text-ink">
+            <ChartNoAxesCombined className="size-5" aria-hidden />
+          </Link>
           <Link href="/clientes" aria-label="Clientes" className="flex size-10 items-center justify-center text-ink-muted hover:text-ink">
             <UsersRound className="size-5" aria-hidden />
           </Link>

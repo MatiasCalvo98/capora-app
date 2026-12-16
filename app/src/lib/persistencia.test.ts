@@ -456,3 +456,12 @@ it("impide duplicar, borrar o cargar gastos de un taller ajeno",async()=>{
   await expect(db.exec("update gastos_taller set hasta='2026-10-01'")).rejects.toThrow();
   await db.exec("update gastos_taller set hasta='2026-12-01'");
 });
+
+it("permite un gasto puntual sin fecha de fin y evita convertirlo en una serie", async () => {
+  await db.query(`insert into gastos_taller(id,taller_id,categoria,detalle,monto_centavos,fecha,mensual)
+    values($1,$2,'Herramientas','Calibre',10000,'2026-12-15',false)`,[id(76),id(1)]);
+  await expect(db.query("update gastos_taller set hasta='2026-12-16' where id=$1",[id(76)]))
+    .rejects.toMatchObject({code:"23514"});
+  const {rows}=await db.query("select monto_centavos::int,hasta,anulado from gastos_taller where id=$1",[id(76)]);
+  expect(rows).toEqual([{monto_centavos:10000,hasta:null,anulado:false}]);
+});

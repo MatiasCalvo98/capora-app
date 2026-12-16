@@ -2,7 +2,7 @@
 
 ## Sprint 4 · Rentabilidad y canales de venta
 
-Rama `codex/sprint-4-rentabilidad`. Implementación local para probar. La [migración](app/supabase/migrations/20261215220850_rentabilidad_canales.sql) y la publicación en producción siguen pendientes.
+Rama `codex/sprint-4-rentabilidad`. Implementación y verificaciones locales completas. La [migración](app/supabase/migrations/20261215220850_rentabilidad_canales.sql) y la publicación en producción siguen pendientes.
 
 1. Probar cálculos de cargos, descuentos, tramos, fechas, gastos, materiales y fallas.
 2. Conservar las condiciones del canal y la reserva al cotizar. Registrar tiempos, materiales y tarifas al confirmar los costos.
@@ -10,7 +10,7 @@ Rama `codex/sprint-4-rentabilidad`. Implementación local para probar. La [migra
 4. Abrir un pedido y comparar lo previsto con el resultado. Corregir importes, guardar y volver a abrir.
 5. Registrar gastos puntuales o mensuales, terminar una serie y anular cargas erróneas.
 6. Filtrar Rentabilidad por fechas, distinguir entregas de cobros y revisar los casos de bajo margen o fallas sobre la reserva.
-7. Validar móvil y escritorio en ambos temas. Verificar la integración con Auth y PostgREST locales antes de publicar.
+7. Se verificaron móvil y escritorio en ambos temas, la migración y su reversión con datos anteriores y el aislamiento entre dos talleres con Supabase Auth y PostgREST locales.
 
 ### Caso de aceptación
 

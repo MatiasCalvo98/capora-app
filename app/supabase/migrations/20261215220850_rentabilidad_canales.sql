@@ -161,7 +161,7 @@ create table public.gastos_taller (
   monto_centavos bigint not null check(monto_centavos between 1 and 1000000000000),
   fecha date not null check(fecha between '2000-01-01' and '2100-12-31'),
   mensual boolean not null,
-  hasta date check(mensual and hasta>=fecha and hasta<='2100-12-31'),
+  hasta date check(hasta is null or (mensual and hasta between fecha and '2100-12-31')),
   anulado boolean not null default false
 );
 create index gastos_taller_fecha on public.gastos_taller(taller_id,fecha);

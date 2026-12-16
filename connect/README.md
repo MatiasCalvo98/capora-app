@@ -9,7 +9,7 @@ impresiones con pedidos ni se modifican inventario, costos o estados del taller.
 1. Encendé ambas impresoras en la misma red privada IPv4 que la PC. Usá Node 22 o superior y Bambu Studio.
 2. Desde la carpeta `connect`, ejecutá `npm ci --ignore-scripts` para instalar dependencias y `npm start` para iniciar el monitor.
 3. Abrí [el panel local](http://127.0.0.1:3260). Si no llega un anuncio, escribí la IP que muestra la impresora. Comprobá la terminación de la serie.
-4. En la pantalla de cada máquina, buscá el código de acceso en la configuración de red. Ingresalo solo en la tarjeta correspondiente. No cambies al modo LAN Only ni actives el modo de desarrollador para esta prueba.
+4. En la pantalla de cada A1, abrí **Ajustes → Modo solo LAN** (suele estar en la página 3 de 4). Dejá el interruptor como está. Buscá **Código de acceso** (Access Code) e ingresá sus 8 caracteres en la tarjeta correspondiente. Según el firmware también puede aparecer en Red. [Referencia para la A1 mini](https://forum.bambulab.com/t/a1-mini-where-do-i-find-the-access-code/56991).
 5. Conservá la PC encendida. Para finalizar, elegí **Desconectar** en cada tarjeta y cerrá el proceso con Ctrl+C en la consola donde arrancaste el servicio. Cerrar la pestaña no detiene el conector.
 
 Para verificar solo detección y certificados usá `npm run buscar`. Para ejecutar las pruebas sin impresoras usá `npm test`.

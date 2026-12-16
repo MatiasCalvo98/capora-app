@@ -18,7 +18,13 @@ function tarjeta(nombre, modelo) {
   const input = q('input'), boton = q('form button'), form = q('form')
   input.id = 'campo-' + modelo
   q('label').htmlFor = input.id
+  q('.ayuda').id = 'ayuda-' + modelo
   let id, fase, ocupado = false, error = ''
+  input.oninput = () => {
+    input.setCustomValidity(fase === 'lista' && input.validity.patternMismatch
+      ? 'Buscá los 8 caracteres de Código de acceso en Ajustes → Modo solo LAN. La serie y la IP no sirven como código.'
+      : '')
+  }
   async function enviar(ruta, campos = {}) {
     if (ocupado) return
     ocupado = true
@@ -49,8 +55,13 @@ function tarjeta(nombre, modelo) {
       input.type = lista ? 'password' : 'text'
       input.placeholder = lista ? '8 caracteres' : 'Ej. 192.168.1.50'
       input.pattern = lista ? '[a-zA-Z0-9]{8}' : '[0-9.]{7,15}'
-      input.maxLength = lista ? 8 : 15
-      q('label').textContent = lista ? 'Código de acceso' : 'IP local de la impresora'
+      if (lista) input.removeAttribute('maxlength')
+      else input.maxLength = 15
+      input.setCustomValidity('')
+      q('.ayuda').hidden = !lista
+      if (lista) input.setAttribute('aria-describedby',q('.ayuda').id)
+      else input.removeAttribute('aria-describedby')
+      q('label').textContent = lista ? 'Código de acceso LAN' : 'IP local de la impresora'
       boton.textContent = lista ? 'Conectar' : 'Verificar'
     }
     q('.estado').textContent = d.estado || (lista ? 'Detectada' : fase === 'verificando' ? 'Verificando' : 'Buscando')

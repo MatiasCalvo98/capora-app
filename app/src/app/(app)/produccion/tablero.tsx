@@ -7,6 +7,7 @@ import {
   Archive,
   CalendarDays,
   CircleCheck,
+  Download,
   Clock3,
   Layers3,
   ListOrdered,
@@ -20,7 +21,16 @@ import { Panel, Vacio } from "@/components/ui/panel";
 import { Campo, Selector } from "@/components/ui/campo";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { formatDuracion, formatImporte, formatFecha } from "@/lib/format";
-import { activas, avance, destinos, estimarCosto, planificar, vigente, type Placa } from "@/lib/produccion";
+import {
+  activas,
+  avance,
+  destinos,
+  estimarCosto,
+  planificar,
+  vigente,
+  usoMaquina,
+  type Placa,
+} from "@/lib/produccion";
 import type { DatosProduccion } from "@/lib/datos/produccion";
 import { Operacion, Programar, Editar } from "./operaciones";
 
@@ -146,9 +156,11 @@ function Maquinas({ datos }: Props) {
                 {viva
                   ? e.estado === "Finalizada"
                     ? "Placa terminada · Revisá las piezas"
-                    : e.estado === "Disponible"
-                      ? "Lista para la próxima impresión"
-                      : "Sin impresión en curso"
+                    : e.estado === "Cancelada"
+                      ? "Impresión cancelada · Guardada en el historial"
+                      : e.estado === "Disponible"
+                        ? "Lista para la próxima impresión"
+                        : "Sin impresión en curso"
                   : e?.vinculado
                     ? "Esperando datos de Connect"
                     : "Vinculá esta máquina desde Connect."}
@@ -168,6 +180,12 @@ function Maquinas({ datos }: Props) {
   );
 }
 
+const cantidadPlacas = (n: number, estado: string) => n + " " + estado + (n === 1 ? "" : "s");
+function actividad(e: DatosProduccion["eventos"][number], placa?: Placa) {
+  if (placa?.estado === "Cancelada" && (e.estado === "Falló la impresión" || e.estado === "Interrumpida"))
+    return "Aviso inicial · corregido a cancelación";
+  return e.estado + (e.porcentaje != null && !e.estado.startsWith("Cancelada") ? " " + e.porcentaje + " %" : "");
+}
 function Historial({ datos, pedido }: Props & { pedido: string }) {
   const [destino, filtrar] = useState("todos");
   const [mes, elegir] = useState("");
@@ -175,14 +193,15 @@ function Historial({ datos, pedido }: Props & { pedido: string }) {
     (p) => (!pedido || p.pedido_id === pedido) && (!mes || dia(Date.parse(p.inicio)).startsWith(mes)),
   );
   const placas = lista.filter((p) => destino === "todos" || p.destino === destino);
+  const incluidas = placas.filter((p) => !p.excluida);
   const grupos = Object.entries(destinos)
-    .map(([k, v]) => ({ nombre: v, filas: lista.filter((p) => p.destino === k) }))
+    .map(([k, v]) => ({ nombre: v, filas: incluidas.filter((p) => p.destino === k) }))
     .filter((g) => g.filas.length);
   return (
     <>
       <Panel
         titulo="Uso del taller"
-        descripcion="Incluye impresiones independientes y fallas. Los costos estimados se mantienen separados de la ganancia comercial."
+        descripcion="Las cancelaciones y las interrupciones cuentan como tiempo de uso. La tasa de fallas solo considera placas finalizadas y fallidas."
         acciones={
           <input
             aria-label="Mes"
@@ -195,12 +214,9 @@ function Historial({ datos, pedido }: Props & { pedido: string }) {
       >
         <div className="mb-3 grid gap-3 sm:grid-cols-2">
           {datos.maquinas.map((m) => {
-            const trabajos = lista.filter((p) => p.impresora_id === m.id);
-            const fallas = trabajos.filter((p) => p.estado === "Falló la impresión").length;
-            const exitos = trabajos.filter((p) => p.estado === "Finalizada").length;
-            const segundos = trabajos.reduce((s, p) => s + p.segundos, 0);
-            const energia = trabajos.reduce((s, p) => s + (p.segundos * p.watts) / 3600000, 0);
-            const gramos = trabajos.reduce((s, p) => s + (p.gramos || 0), 0);
+            const { fallas, exitos, canceladas, interrumpidas, segundos, energia, gramos, tasa } = usoMaquina(
+              incluidas.filter((p) => p.impresora_id === m.id),
+            );
             return (
               <div key={m.id} className="rounded-2xl bg-surface-sunken p-4">
                 <div className={fila + " justify-between font-semibold"}>
@@ -208,7 +224,13 @@ function Historial({ datos, pedido }: Props & { pedido: string }) {
                   <span className="tabular text-brand-text">{tiempo(segundos)}</span>
                 </div>
                 <p className={nota + " mt-1"}>
-                  {exitos} finalizadas · {fallas} fallidas ·{" "}
+                  {cantidadPlacas(exitos, "finalizada")} · {cantidadPlacas(fallas, "fallida")} ·{" "}
+                  {cantidadPlacas(canceladas, "cancelada")}
+                  {interrumpidas > 0 && " · " + cantidadPlacas(interrumpidas, "interrumpida")}
+                </p>
+                <p className={nota}>
+                  {tasa !== null &&
+                    "Tasa de fallas " + tasa.toLocaleString("es-AR", { maximumFractionDigits: 1 }) + " % · "}
                   {energia.toLocaleString("es-AR", { maximumFractionDigits: 3 })} kWh est.
                 </p>
                 {gramos > 0 && <p className={nota}>{gramos.toLocaleString("es-AR")} g registrados</p>}
@@ -216,6 +238,9 @@ function Historial({ datos, pedido }: Props & { pedido: string }) {
             );
           })}
         </div>
+        {placas.length > incluidas.length && (
+          <p className={nota}>Fuera de las estadísticas · {placas.length - incluidas.length}</p>
+        )}
         {grupos.map((g) => (
           <div key={g.nombre} className={fila + " justify-between border-b border-line py-3 text-sm"}>
             <b>
@@ -278,6 +303,7 @@ function Ficha({ datos, p }: Props & { p: Placa }) {
         </div>
         <span className={error ? "text-sm text-justo-fg" : "text-sm text-brand-text"}>
           {p.estado} · {destinos[p.destino]}
+          {p.excluida && " · Fuera de estadísticas"}
         </span>
       </div>
       <div className={fila}>
@@ -303,7 +329,8 @@ function Ficha({ datos, p }: Props & { p: Placa }) {
         )}
         {historial.map((e) => (
           <p key={e.momento}>
-            {hora(Date.parse(e.momento))} · {e.estado} {e.porcentaje != null ? e.porcentaje + " %" : ""} {e.alerta}
+            {hora(Date.parse(e.momento))} · {actividad(e, p)}{" "}
+            {e.alerta && <span> · Reporte original de la máquina · {e.alerta}</span>}
           </p>
         ))}
         {p.motivo && <p>Motivo · {p.motivo}</p>}
@@ -337,7 +364,31 @@ function Ficha({ datos, p }: Props & { p: Placa }) {
             antes.
           </Operacion>
         )}
-        {fin && !p.confirmado && !p.motivo && (
+        {fin && !p.pedido_id && (
+          <Operacion
+            accion={p.excluida ? "incluir" : "excluir"}
+            campos={{ placa: p.id }}
+            texto={p.excluida ? "Volver a incluir" : "Excluir de estadísticas"}
+            boton={p.excluida ? "Incluir" : "Excluir"}
+          >
+            {p.excluida
+              ? "Esta impresión volverá a sumar en el uso del taller."
+              : "La placa seguirá en el historial, fuera de los totales de tiempo, costos y fallas. Podés volver a incluirla cuando quieras."}{" "}
+            El stock se conserva.
+          </Operacion>
+        )}
+        {fin && error && !p.motivo && (
+          <Operacion
+            accion="cancelada"
+            campos={{ placa: p.id }}
+            texto="Marcar como cancelada"
+            boton="Confirmar cancelación"
+          >
+            Usá esta opción si detuviste la placa a propósito. Se conservan el tiempo y los consumos. La impresión
+            queda fuera de la tasa de fallas.
+          </Operacion>
+        )}
+        {fin && !p.confirmado && !p.motivo && p.estado !== "Cancelada" && (
           <Operacion accion="falla" campos={{ placa: p.id }} texto="Registrar falla" boton="Confirmar falla">
             <Campo name="motivo" etiqueta="Motivo" maxLength={300} required />
             <p>
@@ -361,8 +412,33 @@ function Conexion({ datos }: Props) {
   return (
     <Panel
       titulo="Capora Connect"
-      descripcion="En la PC del taller abrí Connect, conectá cada Bambu por Wi-Fi y pegá el código temporal de su tarjeta. El código LAN queda en esa PC."
+      descripcion="Desde la PC del taller podés seguir tus impresoras incluso después de cerrar el navegador."
     >
+      <div className="mb-5 rounded-2xl bg-surface-sunken p-4 sm:p-5">
+        <div className={fila + " justify-between"}>
+          <div>
+            <h3 className="font-semibold">Connect para Windows</h3>
+            <p className={nota}>A1 mini y A1 · Requiere Bambu Studio</p>
+          </div>
+          {datos.descarga && (
+            <a className={buttonVariants({ size: "sm" })} href={datos.descarga} download>
+              <Download className="size-4" />
+              Descargar para Windows
+            </a>
+          )}
+        </div>
+        <ol className={"my-4 list-decimal space-y-2 pl-5 " + nota}>
+          <li>Instalá Connect en una PC encendida y conectada a la misma red que las impresoras.</li>
+          <li>
+            En el panel local, ingresá el código LAN de 8 caracteres que muestra cada impresora. Solo se usa en esa
+            PC.
+          </li>
+          <li>Elegí Vincular en Capora y pegá el código temporal en la tarjeta de esa máquina en Connect.</li>
+        </ol>
+        <a className={link} href="http://127.0.0.1:3260/" target="_blank" rel="noreferrer">
+          Abrir el panel en esta PC →
+        </a>
+      </div>
       {datos.maquinas.map((m) => {
         const vinculada = datos.equipos.find((e) => e.impresora_id === m.id)?.vinculado;
         return (
@@ -637,9 +713,7 @@ export function Tablero({ datos, pedido, vista }: Props & { pedido: string; vist
                   <Clock3 className="size-4 text-brand-text" />
                   <span className={nota}>{hora(Date.parse(e.momento))}</span>
                   <b>{placa && maquina(datos, placa.impresora_id)}</b>
-                  <span className="break-words">
-                    {e.estado} {e.porcentaje != null ? e.porcentaje + " %" : ""}
-                  </span>
+                  <span className="break-words">{actividad(e, placa)}</span>
                   {!!placa?.fin && (
                     <button className={link} onClick={() => cambiar("historial")}>
                       Ver historial →

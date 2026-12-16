@@ -29,6 +29,8 @@ create table public.impresiones (
   estimados int check(estimados between 1 and 525600),
   insumo_id uuid references public.insumos(id), gramos numeric(12,3) check(gramos>0),
   material bigint, confirmado boolean not null default false, motivo text check(length(motivo)<=300),
+  excluida boolean not null default false,
+  constraint exclusion_independiente check(not excluida or (pedido_id is null and fin is not null)),
   check((destino='pedido')=(pedido_id is not null))
 );
 create index impresiones_taller on public.impresiones(taller_id,inicio desc);
@@ -92,16 +94,21 @@ begin
  activo:=s in ('Preparando','Laminando','En pausa','Imprimiendo');
  seg:=coalesce((p_datos->>'segundos')::numeric,0);
  if fecha is null or fecha>now()+interval '2 minutes' or s is null
-    or (not activo and s not in ('Disponible','Finalizada','Falló la impresión','Interrumpida'))
+    or (not activo and s not in ('Disponible','Finalizada','Falló la impresión','Interrumpida','Cancelada'))
     or (activo and j is null) or (not activo and s='Disponible' and j is not null)
     then raise exception 'Lectura incorrecta'; end if;
  if fecha<=e.recibido then return true; end if;
+ -- Un monitor anterior puede seguir enviando FAILED sin código hasta la próxima placa.
+ if j is null and e.estado='Cancelada' and s='Falló la impresión' and
+    coalesce(aviso,'') in ('','La impresora informó una falla.') then
+   s:='Cancelada'; aviso:=null;
+ end if;
  if e.trabajo is distinct from j and e.trabajo is not null then
    update public.impresiones set estado='Interrumpida',fin=recibido
      where id=e.trabajo and taller_id=t and impresora_id=m and fin is null;
  end if;
  update public.equipos_connect set estado=s,trabajo=j,recibido=fecha,alerta=aviso,
-  porcentaje=(p_datos->>'porcentaje')::int,minutos=(p_datos->>'minutos')::int,
+  porcentaje=(p_datos->>'porcentaje')::int,minutos=case when activo then (p_datos->>'minutos')::int end,
   capa=(p_datos->>'capa')::int,capas=(p_datos->>'capas')::int
   where impresora_id=m returning * into e;
  if j is null then return true; end if;
@@ -112,7 +119,16 @@ begin
      select j,t,m,fecha,fecha,s,i.consumo_watts,a.precio_kwh_centavos,i.amortizacion_hora_centavos,
        case when e.minutos between 1 and 525600 then e.minutos end
      from public.impresoras i join public.talleres a on a.id=i.taller_id where i.id=m and i.taller_id=t;
- elsif datos_previos.fin is not null then raise exception 'Placa cerrada';
+ elsif datos_previos.fin is not null then
+   -- Un código tardío solo puede precisar el cierre. Conservar tiempos, material y vínculo.
+   if s='Cancelada' and datos_previos.estado='Falló la impresión' and datos_previos.motivo is null
+     and not exists(select from public.impresiones where impresora_id=m and inicio>datos_previos.inicio) then
+     update public.impresiones set estado=s,alerta=aviso,minutos=null where id=j;
+     insert into public.eventos_impresion(taller_id,impresion_id,momento,estado,porcentaje,alerta)
+       values(t,j,fecha,s,datos_previos.porcentaje,aviso);
+   elsif s<>'Cancelada' then raise exception 'Placa cerrada';
+   end if;
+   return true;
  end if;
  update public.impresiones set estado=s,recibido=fecha,fin=case when not activo then fecha end,
    porcentaje=e.porcentaje,minutos=e.minutos,capa=e.capa,capas=e.capas,alerta=aviso,segundos=seg
@@ -161,9 +177,30 @@ begin
    update public.impresiones set estado='Interrumpida',fin=recibido where taller_id=p_taller and impresora_id=m and fin is null;
    return 'ok';
  end if;
- if a in ('editar','consumo','falla','destino') then
+ if a in ('editar','consumo','falla','destino','excluir','incluir','cancelada') then
+   if a='cancelada' then
+     -- Mismo orden de bloqueo que telemetría.
+     perform 1 from public.equipos_connect where taller_id=p_taller and impresora_id=(
+       select impresora_id from public.impresiones where id=placa and taller_id=p_taller) for update;
+   end if;
    select * into actual from public.impresiones where id=placa and taller_id=p_taller for update;
    if not found then raise insufficient_privilege; end if;
+   if a in ('excluir','incluir') then
+     if actual.fin is null or actual.pedido_id is not null then raise exception 'Solo trabajos independientes cerrados'; end if;
+     update public.impresiones set excluida=(a='excluir') where id=placa;
+     return 'ok';
+   elsif a='cancelada' then
+     if actual.fin is null or actual.estado not in ('Falló la impresión','Interrumpida') or actual.motivo is not null
+       then raise exception 'No se puede corregir esta placa'; end if;
+     update public.impresiones set estado='Cancelada',minutos=null,alerta=null where id=placa;
+     update public.equipos_connect set estado='Cancelada',alerta=null,minutos=null
+       where impresora_id=actual.impresora_id and taller_id=p_taller and estado='Falló la impresión'
+       and coalesce(alerta,'') in ('','La impresora informó una falla.','La impresora informó una falla. · Error 0300400C')
+       and not exists(select from public.impresiones where impresora_id=actual.impresora_id and inicio>actual.inicio);
+     insert into public.eventos_impresion(taller_id,impresion_id,momento,estado,porcentaje)
+       values(p_taller,placa,clock_timestamp(),'Cancelada por el taller',actual.porcentaje);
+     return 'ok';
+   end if;
    if a='destino' and actual.confirmado and actual.pedido_id is null and destino_op<>'pedido' then
      update public.impresiones set destino=destino_op where id=placa;
      return 'ok';
@@ -178,7 +215,7 @@ begin
      update public.impresiones set confirmado=true where id=placa;
      return 'ok';
    elsif a='falla' then
-     if actual.fin is null or nullif(trim(p->>'motivo'),'') is null then raise exception 'Revisá el motivo'; end if;
+     if actual.fin is null or actual.estado='Cancelada' or actual.motivo is not null or nullif(trim(p->>'motivo'),'') is null then raise exception 'Revisá el motivo'; end if;
      if actual.pedido_id is not null then
        perform capora_privada.operar_inventario(p_taller,jsonb_build_object('accion','falla','clave',placa,'pedido',actual.pedido_id,
          'minutos',round(actual.segundos/60),'impresora',actual.impresora_id,'motivo',p->>'motivo','reimprimir',true,
@@ -202,6 +239,7 @@ begin
    if not found then raise insufficient_privilege; end if;
  end if;
  if a='editar' then
+   if actual.excluida and pedido is not null then raise exception 'Placa excluida' using errcode='P5001'; end if;
    if (ins is null)<>(g is null) then raise exception 'Completá el material'; end if;
    if ins is not null then
      select round(g*(select b.precio_presentacion_centavos from public.insumo_precios b where b.insumo_id=i.id order by b.vigente_desde desc limit 1)/i.presentacion)

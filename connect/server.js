@@ -5,10 +5,15 @@ import { certificados, escuchar, local, modelos, verificar } from './red.js'
 import { leer, motivo } from './lector.js'
 import { enlace, recordar } from './enlace.js'
 
-const host = '127.0.0.1:3260'
+const prueba = process.argv.includes('--prueba-local')
+const puerto = prueba ? 3266 : 3260
+const host = '127.0.0.1:' + puerto
 const origen = 'http://' + host
 const ca = certificados()
-const tarjetas = Object.keys(modelos).map(modelo => ({ modelo, nombre:modelos[modelo], enlace:enlace(modelo) }))
+const destino = new URL('./destino.txt',import.meta.url)
+let sitio
+try { sitio = readFileSync(destino,'utf8').trim() } catch(e) { if(e.code!=='ENOENT') throw e }
+const tarjetas = Object.keys(modelos).map(modelo => ({ modelo, nombre:modelos[modelo], enlace:enlace(modelo,{sitio}) }))
 const recursos = new Map([
   ['/', ['index.html','text/html']], ['/panel.js', ['panel.js','text/javascript']],
   ['/estilos.css', ['estilos.css','text/css']]
@@ -64,6 +69,7 @@ const server = createServer(async (req,res) => {
     }
     if (req.headers['x-capora'] !== 'local') return fin(403)
     if (req.method === 'GET' && req.url === '/estado') return fin(200,tarjetas.map(vista))
+    if (prueba) return fin(403)
     if (req.method !== 'POST' || req.headers.origin !== origen ||
         req.headers['content-type'] !== 'application/json') return fin(403)
     let raw = ''
@@ -101,7 +107,7 @@ const server = createServer(async (req,res) => {
   } catch { return fin(400) }
 })
 server.requestTimeout = 10000
-setInterval(()=>{
+if(!prueba)setInterval(()=>{
   for(const t of tarjetas){
     try {
       if(t.lector)t.enlace.actualizar(t.lector.vista(),t.equipo.serie)
@@ -109,8 +115,9 @@ setInterval(()=>{
     } catch { t.error='Revisá el espacio disponible para guardar lecturas.' }
   }
 },2000)
-server.listen(3260, '127.0.0.1', () => {
+server.listen(puerto, '127.0.0.1', () => {
   console.log('Capora Connect · ' + origen)
+  if (prueba) return
   const detener = escuchar(datos => {
     const t = tarjetas.find(i => i.modelo === datos.modelo)
     if (!t || t.buscando || t.lector || t.equipo || t.error) return

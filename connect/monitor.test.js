@@ -10,6 +10,25 @@ const combo = { modelo:'N2S', serie:'039000000000002', ip:'192.168.20.22' }
 const redes = [{address:'192.168.20.17', netmask:'255.255.255.0'}]
 const mensaje = campos => ({ print:{command:'push_status', ...campos} })
 
+test('A1 Combo: conserva la cancelación cuando el firmware borra el error y el porcentaje', () => {
+  let d = actualizar(null,mensaje({gcode_state:'RUNNING',mc_percent:2,mc_remaining_time:49}))
+  d = actualizar(d,mensaje({gcode_state:'FAILED',print_error:0x0300400c}))
+  assert.equal(resumen(d).estado,'Cancelada')
+  d = actualizar(d,mensaje({msg:0,gcode_state:'FAILED',print_error:0,mc_percent:0}))
+  assert.equal(resumen(d).estado,'Cancelada')
+  assert.equal(resumen(d).porcentaje,2)
+  assert.equal(resumen(d).minutos,null)
+  assert.equal(resumen(d).alerta,'')
+  d = actualizar(d,mensaje({gcode_state:'RUNNING'}))
+  assert.equal(resumen(actualizar(d,mensaje({gcode_state:'FAILED'}))).estado,'Falló la impresión')
+})
+
+test('los avisos HMS se conservan aunque la placa se cancele',()=>{
+  const d=actualizar(null,mensaje({gcode_state:'FAILED',print_error:50348044,hms:[{attr:1,code:2}]}))
+  assert.equal(resumen(d).estado,'Cancelada')
+  assert.match(resumen(d).alerta,/HMS/)
+})
+
 test('SSDP solo acepta A1 del segmento privado de la PC y usa la IP de origen', () => {
   for (const d of [mini,combo]) {
     const texto = 'NOTIFY * HTTP/1.1\r\nDevModel.bambu.com: ' + d.modelo + '\r\nUSN: ' + d.serie + '\r\nLocation: 10.1.1.1'

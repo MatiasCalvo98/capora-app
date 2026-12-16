@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { existsSync } from "node:fs";
 import { leerImpresoras, sesion } from "./leer";
 import { leerPedidos } from "./pedidos";
 import { leerInventario } from "./inventario";
@@ -39,7 +40,14 @@ export const produccion = cache(async () => {
   ]);
   if (eventos.error) throw eventos.error;
   const placas = [...impresiones].sort((a, b) => b.inicio.localeCompare(a.inicio));
+  const instalador = process.env.CAPORA_CONNECT_DESCARGA;
   return {
+    descarga:
+      instalador && /^https:\/\//i.test(instalador)
+        ? instalador
+        : process.env.NODE_ENV === "development" && existsSync("public/descargas/Capora-Connect.exe")
+          ? "/descargas/Capora-Connect.exe"
+          : null,
     maquinas,
     equipos,
     placas,

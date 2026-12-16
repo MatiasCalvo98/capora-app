@@ -24,6 +24,7 @@ export function Operacion({ accion, texto, titulo, campos, children, boton, prin
     [codigo, setCodigo] = useState(""),
     [pendiente, setPendiente] = useState(false);
   const [abierto, abrir] = useState(false);
+  const [avisoCopia, avisar] = useState("");
   async function guardar(form: FormData) {
     setPendiente(true);
     setError("");
@@ -46,6 +47,7 @@ export function Operacion({ accion, texto, titulo, campos, children, boton, prin
         onClick={() => {
           setError("");
           setCodigo("");
+          avisar("");
           abrir(true);
           ref.current?.showModal();
         }}
@@ -75,6 +77,23 @@ export function Operacion({ accion, texto, titulo, campos, children, boton, prin
               una sola vez.
             </p>
             <code className="block rounded-lg bg-surface-sunken p-3 break-all select-all">{codigo}</code>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(codigo);
+                  avisar("Código copiado");
+                } catch {
+                  avisar("Seleccioná el código para copiarlo manualmente.");
+                }
+              }}
+            >
+              Copiar código
+            </Button>
+            <p role="status" className="text-ink-muted">
+              {avisoCopia}
+            </p>
             <a
               href="http://127.0.0.1:3260/"
               target="_blank"

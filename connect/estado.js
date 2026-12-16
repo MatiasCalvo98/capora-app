@@ -28,6 +28,10 @@ export function actualizar(anterior, mensaje, ahora = Date.now()) {
     const codigo = hex(p.print_error)
     d.error = codigo === '00000000' ? null : codigo
   }
+  // La A1 puede limpiar print_error y volver a cero antes de la próxima lectura del panel.
+  d.cancelada = !nuevo && (d.estado === 'FAILED' || ['RUNNING','PAUSE','PREPARE'].includes(d.estado)) &&
+    (d.error === '0300400C' || !!anterior?.cancelada)
+  if (d.estado === 'FAILED' && !d.porcentaje && anterior?.porcentaje) d.porcentaje = anterior.porcentaje
   if (Array.isArray(p.hms)) d.avisos = p.hms.slice(0,10)
     .filter(h => hex(h?.attr) && hex(h?.code)).map(h => hex(h.attr) + '-' + hex(h.code))
   d.recibido = ahora
@@ -38,13 +42,14 @@ export function resumen(d, ahora = Date.now()) {
   if (!d || ahora - d.recibido > 45000) return {estado:'Sin datos recientes', activo:false, alerta:'Esperando una nueva lectura.'}
   const trabajo = ['RUNNING','PAUSE','PREPARE','FAILED','FINISH'].includes(d.estado)
   const avisos = []
-  if (d.estado === 'FAILED') avisos.push('La impresora informó una falla.')
+  const cancelada = d.estado === 'FAILED' && d.cancelada
+  if (d.estado === 'FAILED' && !cancelada) avisos.push('La impresora informó una falla.')
   if (d.estado === 'PAUSE') avisos.push('La impresión está pausada.')
   if (d.estado === 'OFFLINE') avisos.push('La máquina figura desconectada.')
-  if (d.error) avisos.push('Error ' + d.error)
+  if (d.error && d.error !== '0300400C') avisos.push('Error ' + d.error)
   if (d.avisos?.length) avisos.push('Avisos HMS · ' + d.avisos.join(', '))
-  return { estado: estados[d.estado] ?? 'Esperando estado', activo:d.estado === 'RUNNING',
+  return { estado: cancelada ? 'Cancelada' : estados[d.estado] ?? 'Esperando estado', activo:d.estado === 'RUNNING',
     alerta: avisos.join(' · '), recibido:d.recibido,
-    porcentaje:trabajo ? d.porcentaje : null, minutos:trabajo ? d.minutos : null,
+    porcentaje:trabajo ? d.porcentaje : null, minutos:trabajo && d.estado!=='FAILED' ? d.minutos : null,
     capa:trabajo ? d.capa : null, capas:trabajo ? d.capas : null }
 }

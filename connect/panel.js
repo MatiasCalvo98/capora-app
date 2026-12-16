@@ -84,7 +84,8 @@ function tarjeta(nombre, modelo) {
     q('.sincronizacion').textContent=d.enlace||'El estado y los tiempos se enviarán al taller que elijas.'
     q('.olvidar').hidden=!d.enlace
     q('.pareja').hidden=!!d.enlace
-    const libre = d.estado === 'Disponible'
+    const libre = d.estado === 'Disponible' || d.estado === 'Cancelada'
+    q('.reposo b').textContent=d.estado==='Cancelada'?'Impresión cancelada':'Conectada'
     const espera = d.activo && d.porcentaje == null
     q('.reposo').hidden = !libre
     q('.avance').hidden = libre || (!espera && d.porcentaje == null && d.minutos == null && !d.capas)

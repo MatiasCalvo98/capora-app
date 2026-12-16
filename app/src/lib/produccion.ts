@@ -35,6 +35,7 @@ export type Placa = Lectura & {
   gramos: number | null;
   insumo_id: string | null;
   confirmado: boolean;
+  excluida: boolean;
   estimados: number | null;
   motivo: string | null;
 };
@@ -52,6 +53,22 @@ export type Tanda = {
 };
 export const vigente = (fecha: string | null, ahora: number) => !!fecha && ahora - Date.parse(fecha) < 60000;
 export const activas = ["Preparando", "Imprimiendo", "En pausa", "Laminando"];
+export function usoMaquina(placas: Pick<Placa, "estado" | "excluida" | "segundos" | "watts" | "gramos">[]) {
+  const trabajos = placas.filter((p) => !p.excluida);
+  const contar = (estado: string) => trabajos.filter((p) => p.estado === estado).length;
+  const fallas = contar("Falló la impresión"),
+    exitos = contar("Finalizada");
+  return {
+    fallas,
+    exitos,
+    canceladas: contar("Cancelada"),
+    interrumpidas: contar("Interrumpida"),
+    tasa: fallas + exitos ? (fallas * 100) / (fallas + exitos) : null,
+    segundos: trabajos.reduce((n, p) => n + p.segundos, 0),
+    gramos: trabajos.reduce((n, p) => n + (p.gramos ?? 0), 0),
+    energia: trabajos.reduce((n, p) => n + (p.segundos * p.watts) / 3600000, 0),
+  };
+}
 export function avance(placas: Pick<Placa, "estado" | "unidades" | "porcentaje">[], cantidad: number) {
   let terminadas = 0,
     enCurso = 0,

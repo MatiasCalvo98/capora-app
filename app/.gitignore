@@ -19,6 +19,7 @@
 
 # production
 /build
+/public/descargas/Capora-Connect.exe
 
 # misc
 .DS_Store

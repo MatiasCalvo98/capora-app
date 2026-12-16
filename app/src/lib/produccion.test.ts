@@ -1,7 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { avance, planificar, estimarCosto, vigente, tandasPendientes } from "./produccion";
+import { avance, planificar, estimarCosto, vigente, tandasPendientes, usoMaquina } from "./produccion";
 
 describe("Producción", () => {
+  it("mantiene el uso de una cancelación y excluye pruebas descartadas, sin inflar la tasa de fallas", () => {
+    const p = {
+      estado: "Cancelada",
+      segundos: 120,
+      watts: 150,
+      gramos: 3,
+      excluida: false,
+      unidades: 2,
+      porcentaje: 2,
+    };
+    expect(usoMaquina([p])).toMatchObject({
+      canceladas: 1,
+      fallas: 0,
+      tasa: null,
+      segundos: 120,
+      gramos: 3,
+      energia: 0.005,
+    });
+    expect(
+      usoMaquina([
+        p,
+        { ...p, excluida: true },
+        { ...p, estado: "Falló la impresión" },
+        { ...p, estado: "Finalizada" },
+        { ...p, estado: "Interrumpida" },
+      ]),
+    ).toMatchObject({
+      exitos: 1,
+      fallas: 1,
+      canceladas: 1,
+      interrumpidas: 1,
+      tasa: 50,
+      segundos: 480,
+      gramos: 12,
+    });
+    expect(avance([p], 20)).toEqual({ terminadas: 0, enCurso: 0, porcentaje: 0, pendientes: 20 });
+  });
   it("conserva las tandas independientes y retira las de pedidos cerrados de toda la cola", () => {
     const cola = [null, "a", "b", "c", "d"].map((pedido_id) => ({ pedido_id }));
     const pedidos = [

@@ -24,6 +24,7 @@ const acciones = z.discriminatedUnion("accion", [
     estimados: z.union([z.literal(""), minutos]),
   }),
   z.object({ accion: z.literal("consumo"), placa: id }),
+  z.object({ accion: z.enum(["incluir", "excluir", "cancelada"]), placa: id }),
   z.object({ accion: z.literal("destino"), placa: id, destino: z.enum(Object.keys(destinos)) }),
   z.object({ accion: z.literal("falla"), placa: id, motivo: z.string().trim().min(1).max(300) }),
   z.object({ accion: z.literal("quitar"), tanda: id }),
@@ -64,6 +65,8 @@ export async function ejecutar(form: FormData) {
     return { error: "Podés programar hasta 200 tandas por vez." };
   const { supabase, tallerId } = await sesion();
   const { data, error } = await supabase.rpc("producir", { p_taller: tallerId, p });
+  if (error?.code === "P5001")
+    return { error: "Volvé a incluir esta placa en las estadísticas antes de vincularla." };
   if (error)
     return {
       error:

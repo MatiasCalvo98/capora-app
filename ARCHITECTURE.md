@@ -8,6 +8,7 @@ La raíz contiene diseño y documentación. El proyecto ejecutable vive en [app]
 2. [POST /api/connect](app/src/app/api/connect/route.ts) acepta un canje o hasta 30 muestras. La RPC `telemetria` valida la credencial de esa impresora, bloquea su fila y descarta muestras repetidas o anteriores. Los secretos se comparan por hash. El monitor carece de acceso de lectura al taller.
 3. La [migración de Producción](app/supabase/migrations/20261216220535_produccion_connect.sql) separa lecturas, placas, eventos y tandas. Las tablas públicas permiten lectura por pertenencia con RLS. Las escrituras de usuario pasan por `producir`. Solo el dueño puede emitir códigos o revocar accesos.
 4. [Producción](app/src/app/(app)/produccion/) lee los datos del taller y actualiza la vista cada diez segundos salvo durante una edición. Las [funciones puras](app/src/lib/produccion.ts) calculan avance, capacidad y costo. Pedidos comparte las lecturas de cada pedido con Rentabilidad.
+5. [El instalador](connect/windows/Instalador.cs) extrae el paquete y crea los accesos por usuario. [El monitor de bandeja](connect/windows/Monitor.cs) mantiene el proceso Node en segundo plano. La descarga se sirve desde la carpeta pública en desarrollo y desde `CAPORA_CONNECT_DESCARGA` en el entorno de distribución. El binario de prueba y los perfiles locales quedan fuera de Git.
 
 ## Seguir una cotización
 

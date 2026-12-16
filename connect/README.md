@@ -8,13 +8,13 @@ Producción durante el trabajo o al terminarlo.
 ## Uso en Windows
 
 1. Encendé las impresoras en la misma red privada IPv4 que la PC. Instalá Bambu Studio.
-2. Extraé el ZIP y ejecutá `Instalar.cmd`. Se instala para tu usuario y pregunta si querés abrirlo al iniciar Windows. Para desarrollo con Node 22 o superior, ejecutá `npm ci --ignore-scripts` y `npm start` en `connect`. Mantené una sola instancia.
+2. Desde **Producción → Connect**, descargá `Capora-Connect.exe` para Windows x64. Elegí **Probar sin instalar** para verificar que el monitor funciona en una carpeta temporal. Para usarlo, cerrá cualquier monitor anterior al terminar tus impresiones y elegí **Instalar y abrir**. Se instala para tu usuario y ofrece iniciar con Windows.
 3. Abrí [el panel local](http://127.0.0.1:3260). Si no llega un anuncio, escribí la IP que muestra la impresora. Comprobá la terminación de la serie.
 4. En la pantalla de cada A1, abrí **Ajustes → Modo solo LAN** (suele estar en la página 3 de 4). Dejá el interruptor como está. Buscá **Código de acceso** (Access Code) e ingresá sus 8 caracteres en la tarjeta correspondiente. Según el firmware también puede aparecer en Red. [Referencia para la A1 mini](https://forum.bambulab.com/t/a1-mini-where-do-i-find-the-access-code/56991).
 5. En **Producción → Connect**, el dueño del taller genera un código de un solo uso para la impresora que ya creó en Ajustes. Pegalo dentro de los 10 minutos en **Vincular con Capora** en la misma máquina del panel local. Repetí con cada impresora.
-6. Conservá la PC encendida. Cerrar la pestaña mantiene el monitor funcionando. Para detenerlo usá **Detener Capora Connect** en Inicio o Ctrl+C si lo ejecutaste por consola.
+6. Conservá la PC encendida. Cerrar la pestaña mantiene el monitor funcionando. Para volver al panel hacé doble clic en el ícono de la bandeja de Windows. Para detenerlo usá el menú del ícono y elegí **Salir de Connect**.
 
-El destino predeterminado de esta versión es `http://127.0.0.1:3275`. Para otro entorno configurá `CAPORA_URL` antes de iniciar el proceso. Usá HTTPS fuera de la PC. La aplicación destino necesita la migración de producción y la ruta `/api/connect`.
+La compilación de prueba usa `http://127.0.0.1:3275` y necesita la preview funcionando en esa PC. El instalador de prueba carece de firma de distribución. Mantené activas las protecciones de Windows. La aplicación destino necesita la migración de producción y la ruta `/api/connect`.
 
 ### Privacidad, desconexión y desinstalación
 
@@ -23,11 +23,17 @@ El destino predeterminado de esta versión es `http://127.0.0.1:3275`. Para otro
 - Para cambiar de taller, esperá a que se sincronicen las lecturas, revocá en Capora y elegí **Quitar vínculo local** en el monitor. Esta última acción descarta las lecturas sin enviar. Las impresiones ya sincronizadas siguen en el historial.
 - Para desinstalar, revocá los vínculos, detené el monitor y quitá sus accesos de Inicio y de `shell:startup` si activaste el arranque automático. Eliminá la carpeta `%LOCALAPPDATA%\Capora Connect` si también querés descartar todos sus datos locales.
 
-### Validación
+### Desarrollo y distribución
 
-Para verificar solo detección y certificados usá `npm run buscar`. Para ejecutar las pruebas sin impresoras usá `npm test`. Desde `connect`, `./windows/Empaquetar.ps1` arma el ZIP con Node y las dependencias de la caché local de npm. Extraelo y ejecutá `./Instalar.ps1 -SoloPrueba` para validar en una carpeta temporal sin crear accesos.
+Desde `connect` con Node 22 o superior, ejecutá `npm ci --ignore-scripts` y `npm start`. Podés elegir el origen con `CAPORA_URL` al iniciar desde consola. Para verificar detección y certificados usá `npm run buscar`. Para ejecutar las pruebas sin impresoras usá `npm test`.
+
+1. En Windows x64 con .NET Framework 4.8, usá `./windows/Empaquetar.ps1`. Usa el Node instalado, el icono de Capora y las dependencias de la caché de npm. Si falta LICENSE al lado de node.exe, guardá el archivo oficial de la versión exacta en `build/LICENSE-vX.Y.Z.txt`. El ejecutable local se copia a la carpeta de descargas de desarrollo, fuera de Git.
+2. El instalador recibe `--prueba` para automatizar la verificación. Crea el programa y los accesos en un perfil temporal, abre un servidor de prueba en 127.0.0.1:3266 sin descubrimiento ni sincronización, verifica ambas tarjetas y cierra el proceso. El resultado correcto es código de salida 0.
+3. Para distribuir, generá otra compilación con `-Sitio` seguido del origen HTTPS de la aplicación. El destino se graba en `connect/destino.txt`. Revisá la firma, verificá el archivo, publicalo con autorización y configurá la URL HTTPS del ejecutable en `CAPORA_CONNECT_DESCARGA`. La versión local de desarrollo queda separada.
 
 ## Funcionamiento y límites
+
+- La cancelación informada por la A1 con el [código 0300400C](https://forum.bambulab.com/t/poll-bambu-lab-please-provide-a-complete-list-of-error-codes/17232/7) se conserva aunque después se borre el código. Si el monitor solo vio la falla genérica, el taller puede corregirla desde Historial antes de registrar merma. Una interrupción sin código se muestra por separado.
 
 - Se escuchan anuncios SSDP locales en UDP 2021 y 1990. La conexión MQTT usa TLS en 8883, con la CA del archivo `resources/cert/printer.cer` de Bambu Studio en Program Files. Si está en otra ubicación, indicá su ruta mediante `CAPORA_CA`. Nunca se desactiva la verificación del certificado. Además se comprueban el modelo y la serie.
 - El panel se sirve en la interfaz de loopback. Está pensado para una PC de confianza y una sola persona. Otros procesos o usuarios de la misma PC podrían consultar el estado. No lo expongas a la red. No habilites logs de depuración de MQTT.

@@ -2,6 +2,8 @@
 
 ## Sprint 5C · Producción y Capora Connect (desarrollo)
 
+- Las cancelaciones de Bambu se distinguen de las fallas e interrupciones. El historial admite corrección manual, tasa de fallas y exclusión reversible de pruebas independientes.
+- Descarga desde Producción → Connect de un instalador para Windows x64 con prueba temporal, inicio opcional con la sesión y acceso en la bandeja del sistema.
 - Nuevo tablero con impresoras en vivo, avisos, planificación por tandas, calendario e historial. El inicio, los pedidos y Rentabilidad incorporan accesos o datos de producción.
 - Cada impresión puede seguir independiente, clasificarse o vincularse a un pedido. Se distinguen consumo confirmado, merma, tiempo observado y costos estimados.
 - Connect para Windows incorpora vinculación por máquina, credenciales protegidas, reintentos tras cortes y paquete local con arranque opcional.

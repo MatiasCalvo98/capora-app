@@ -45,7 +45,7 @@ export function enlace(
   } = {},
 ) {
   const url = new URL('/api/connect', sitio)
-  if (url.protocol !== 'https:' && url.hostname !== '127.0.0.1') throw Error('Se requiere HTTPS')
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === '127.0.0.1')) throw Error('Se requiere HTTPS')
   mkdirSync(directorio, { recursive: true })
   const archivo = join(directorio, modelo + '.json')
   let datos = { pendientes: [], prev: {} },

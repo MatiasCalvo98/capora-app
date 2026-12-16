@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es-AR" data-theme="noche">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Producción · Capora Connect</title>
+  <link rel="stylesheet" href="/estilos.css"><script type="module" src="/panel.js"></script>
+</head>
+<body>
+  <header>
+    <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+      <path d="M16.8 6h14.4M10.7 10.5h26.5M7.6 15h6M6 19.5h6M5.5 24h6M6 28.5h6M7.6 33h6M10.7 37.5h26.5"/>
+      <path stroke="var(--brand)" d="M16.8 42h14.4"/>
+    </svg>
+    <strong>capora</strong><span>Connect</span>
+    <button id="tema">Modo Día</button>
+  </header>
+  <main>
+    <div class="etiqueta">Taller · Red local</div>
+    <h1>Producción</h1>
+    <p id="total" role="status">Buscando tus impresoras…</p>
+    <p id="aviso" role="alert" hidden></p>
+    <section aria-label="Impresoras"></section>
+    <details>
+      <summary>¿Dónde encuentro el código de acceso?</summary>
+      <p>En la pantalla de cada Bambu, abrí Ajustes y buscá Red o Wi-Fi. Usá el código de acceso de 8 caracteres de esa máquina. Verificá los últimos 4 caracteres de la serie antes de conectarla.</p>
+      <p>Si no aparece, comprobá que la PC y la impresora compartan red y probá con la IP que muestra la pantalla. Dejá los modos de red como están.</p>
+    </details>
+    <footer>Solo lectura · Los códigos quedan en memoria en esta PC hasta que desconectes cada máquina o cierres el servidor. Cerrar la pestaña mantiene el monitoreo.</footer>
+  </main>
+  <template>
+    <article>
+      <div class="linea"><span class="etiqueta">Bambu Lab</span><span class="estado"></span></div>
+      <h2></h2><small></small>
+      <form autocomplete="off" hidden>
+        <label></label>
+        <div class="fila"><input required autocomplete="off" spellcheck="false"><button></button></div>
+      </form>
+      <div class="lectura" hidden>
+        <strong></strong>
+        <progress max="100" aria-label="Avance de la placa"></progress>
+        <div class="linea"><span class="tiempo"></span><span class="capa"></span></div>
+        <div class="linea"><small></small><button class="salir">Desconectar</button></div>
+      </div>
+      <p class="error" role="alert" hidden></p>
+    </article>
+  </template>
+</body>
+</html>

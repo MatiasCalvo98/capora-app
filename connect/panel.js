@@ -1,0 +1,94 @@
+const seccion = document.querySelector('section')
+const aviso = document.querySelector('#aviso')
+const total = document.querySelector('#total')
+const tema = document.querySelector('#tema')
+tema.onclick = () => {
+  const dia = document.documentElement.dataset.theme === 'noche'
+  document.documentElement.dataset.theme = dia ? 'dia' : 'noche'
+  tema.textContent = dia ? 'Modo Noche' : 'Modo Día'
+}
+const tarjetas = new Map()
+const headers = { 'X-Capora':'local', 'Content-Type':'application/json' }
+const hora = ms => new Date(ms).toLocaleTimeString('es-AR',{hour12:false})
+
+function tarjeta(nombre, modelo) {
+  const el = document.querySelector('template').content.firstElementChild.cloneNode(true)
+  const q = selector => el.querySelector(selector)
+  q('h2').textContent = nombre
+  const input = q('input'), boton = q('form button'), form = q('form')
+  input.id = 'campo-' + modelo
+  q('label').htmlFor = input.id
+  let id, fase, ocupado = false, error = ''
+  async function enviar(ruta, campos = {}) {
+    if (ocupado) return
+    ocupado = true
+    boton.disabled = true
+    input.value = ''
+    error = ''
+    try {
+      const r = await fetch(ruta,{method:'POST',headers,body:JSON.stringify({modelo,id,...campos})})
+      if (!r.ok) error = r.status === 409 ? 'La conexión cambió. Volvé a intentar.' : 'Revisá los datos ingresados y la red.'
+    } catch { error = 'No se pudo contactar a Capora Connect.' }
+    finally { ocupado = false; boton.disabled = false }
+    refrescar()
+  }
+  form.onsubmit = e => {
+    e.preventDefault()
+    if (fase === 'lista') enviar('/conectar', {codigo:input.value.trim()})
+    if (fase === 'buscando') enviar('/verificar', {ip:input.value.trim()})
+  }
+  q('.salir').onclick = () => enviar('/desconectar')
+  seccion.append(el)
+  return d => {
+    const lista = d.fase === 'lista'
+    if (fase !== d.fase || id !== d.id) {
+      input.value = ''
+      fase = d.fase
+      id = d.id
+      form.hidden = !lista && fase !== 'buscando'
+      input.type = lista ? 'password' : 'text'
+      input.placeholder = lista ? '8 caracteres' : 'Ej. 192.168.1.50'
+      input.pattern = lista ? '[a-zA-Z0-9]{8}' : '[0-9.]{7,15}'
+      input.maxLength = lista ? 8 : 15
+      q('label').textContent = lista ? 'Código de acceso' : 'IP local de la impresora'
+      boton.textContent = lista ? 'Conectar' : 'Verificar'
+    }
+    q('.estado').textContent = d.estado || (lista ? 'Detectada' : fase === 'verificando' ? 'Verificando' : 'Buscando')
+    q('small').textContent = d.serie ? 'Serie ····' + d.serie + ' · Certificado verificado' : 'Esperando señal de la red local'
+    q('.lectura').hidden = fase !== 'monitor'
+    q('.lectura strong').textContent = d.porcentaje == null ? '—' : d.porcentaje + ' %'
+    q('progress').value = d.porcentaje ?? 0
+    q('.tiempo').textContent = d.minutos == null ? 'Sin estimación' :
+      'Restan ' + (d.minutos >= 60 ? Math.floor(d.minutos/60) + ' h ' : '') + d.minutos%60 + ' min'
+    q('.capa').textContent = d.capa != null && d.capas ? 'Capa ' + d.capa + ' de ' + d.capas : ''
+    q('.lectura small').textContent = d.recibido ? 'Lectura · ' + hora(d.recibido) : 'Sin lectura reciente'
+    const texto = error || d.alerta || ''
+    if (q('.error').textContent !== texto) q('.error').textContent = texto
+    q('.error').hidden = !texto
+  }
+}
+let leyendo = false
+async function refrescar() {
+  if (leyendo) return
+  leyendo = true
+  try {
+    const r = await fetch('/estado',{headers,signal:AbortSignal.timeout(4000)})
+    const datos = await r.json()
+    if (!r.ok) throw new Error()
+    aviso.hidden = true
+    seccion.hidden = false
+    total.textContent = datos.filter(d=>d.serie).length + ' de 2 detectadas · ' +
+      datos.filter(d=>d.activo).length + ' imprimiendo'
+    for (const d of datos) {
+      if (!tarjetas.has(d.modelo)) tarjetas.set(d.modelo,tarjeta(d.nombre,d.modelo))
+      tarjetas.get(d.modelo)(d)
+    }
+  } catch {
+    aviso.hidden = false
+    seccion.hidden = true
+    aviso.textContent = 'No hay conexión con el servidor local. Reintentando…'
+    total.textContent = 'Sin información actualizada'
+  } finally { leyendo = false }
+}
+refrescar()
+setInterval(refrescar,2000)

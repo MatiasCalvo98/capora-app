@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es-AR" data-theme="noche">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Producción · Capora Connect</title>
+  <link rel="stylesheet" href="/estilos.css"><script type="module" src="/panel.js"></script>
+</head>
+<body>
+  <header>
+    <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+      <path d="M16.8 6h14.4M10.7 10.5h26.5M7.6 15h6M6 19.5h6M5.5 24h6M6 28.5h6M7.6 33h6M10.7 37.5h26.5"/>
+      <path stroke="var(--brand)" d="M16.8 42h14.4"/>
+    </svg>
+    <strong>capora</strong><span>Connect</span>
+    <button id="tema">Modo Día</button>
+  </header>
+  <main>
+    <div class="etiqueta">Taller · Red local</div>
+    <h1>Producción</h1>
+    <p id="total" role="status">Buscando tus impresoras…</p>
+    <p id="aviso" role="alert" hidden></p>
+    <section aria-label="Impresoras"></section>
+    <details>
+      <summary>¿Dónde encuentro el código de acceso?</summary>
+      <p>En la pantalla de la A1 mini o la A1 Combo, abrí <b>Ajustes</b> y avanzá hasta <b>Modo solo LAN</b> (LAN Only Mode). Suele estar en la página 3 de 4. Según la versión, también puede aparecer en Red.</p>
+      <p>Entrá sin cambiar el interruptor. Buscá <b>Código de acceso</b> (Access Code). Cada impresora tiene el suyo. Respetá las mayúsculas y minúsculas. La serie sirve para identificar la tarjeta y la IP para localizar la máquina.</p>
+    </details>
+    <footer>Solo lectura · Windows protege los códigos guardados para tu usuario. Desconectar cierra la sesión actual. Para borrar el acceso de esta PC, elegí Olvidar código LAN.</footer>
+  </main>
+  <template>
+    <article>
+      <div class="linea"><span class="etiqueta">Bambu Lab</span><span class="estado"></span></div>
+      <h2></h2><small></small>
+      <div class="sin-senal" hidden>
+        <div class="reposo"><div><b>Esperando señal</b><p></p></div></div>
+        <details><summary>Ingresar IP manualmente</summary></details>
+      </div>
+      <form autocomplete="off" hidden>
+        <label></label>
+        <div class="fila"><input required autocomplete="off" spellcheck="false"><button></button></div>
+        <p class="ayuda" hidden>En la impresora, abrí <b>Ajustes → Modo solo LAN</b> y leé el código de acceso sin activar el modo.</p>
+        <label class="guardar" hidden><input type="checkbox"> Recordar en esta PC con Windows</label>
+      </form>
+      <div class="lectura" hidden>
+        <div class="reposo" hidden>
+          <svg width="36" height="36" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 27V6a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v21M2 28h28M4 10h8m8 0h8M9 24h14"/>
+            <path d="M12 8h8v6h-8zM14 14l2 3 2-3"/>
+          </svg>
+          <div><b>Conectada</b><p>Sin impresión en curso</p></div>
+        </div>
+        <div class="avance" hidden>
+          <p class="espera" hidden>Esperando el primer porcentaje</p>
+          <strong></strong>
+          <progress max="100" aria-label="Avance de la placa"></progress>
+          <div class="linea"><span class="tiempo"></span><span class="capa"></span></div>
+        </div>
+        <div class="linea"><small></small><button class="salir">Desconectar</button></div>
+        <div class="preferencia linea" hidden>
+          <span role="status"></span><button class="recordar" type="button"></button>
+        </div>
+        <details>
+          <summary>Vincular con Capora</summary>
+          <p class="sincronizacion"></p>
+          <form class="pareja" autocomplete="off">
+            <label>Código temporal de Producción → Connect
+              <input type="password" required pattern="[a-f0-9]{32}" placeholder="Pegá el código de Capora" autocomplete="off">
+            </label>
+            <button>Vincular</button>
+          </form>
+          <button class="olvidar" hidden>Quitar vínculo local</button>
+        </details>
+      </div>
+      <p class="error" role="alert" hidden></p>
+    </article>
+  </template>
+</body>
+</html>

@@ -1,5 +1,20 @@
 # Capora · Historial
 
+## Sprint 5C · Producción y Capora Connect
+
+- El instalador de Windows para el sitio HTTPS se incluye en Capora y se descarga desde Producción → Connect. El botón informa que el archivo todavía no está firmado. Se pospone Microsoft Store.
+- Paquete MSIX x64 de prueba con inicio opcional administrado por Windows, protección DPAPI nativa e importación voluntaria de accesos LAN. Pendiente de validación instalado y certificación de la Store.
+- Se separaron los instaladores local, candidato HTTPS y firmado. El empaquetado permite firmar monitor e instalador con sello de tiempo y deja un archivo SHA-256. La firma pública aún está pendiente.
+- Si una impresora está apagada al iniciar Windows, Connect muestra que espera señal y conserva el acceso guardado. Solo avisa de un cambio de impresora si verifica otra serie.
+- Los avisos de las impresoras se explican en español en Connect, Producción, el historial y las notificaciones. Los reportes repetidos de una misma causa se agrupan.
+- Connect confirma el guardado cifrado del código LAN por impresora. Se puede recordar u olvidar con la impresión en curso. Desconectar conserva el acceso guardado.
+- Las cancelaciones de Bambu se distinguen de las fallas e interrupciones. El historial admite corrección manual, tasa de fallas y exclusión reversible de pruebas independientes.
+- Descarga desde Producción → Connect de un instalador para Windows x64 con prueba temporal, inicio opcional con la sesión y acceso en la bandeja del sistema.
+- Nuevo tablero con impresoras en vivo, avisos, planificación por tandas, calendario e historial. El inicio, los pedidos y Rentabilidad incorporan accesos o datos de producción.
+- Cada impresión puede seguir independiente, clasificarse o vincularse a un pedido. Se distinguen consumo confirmado, merma, tiempo observado y costos estimados.
+- Connect para Windows incorpora vinculación por máquina, credenciales protegidas, reintentos tras cortes y paquete local con arranque opcional.
+- Migración `20261217130109_produccion_connect.sql` aplicada en Supabase. Se verificaron los permisos remotos y se probó el aislamiento con dos talleres locales.
+
 ## Sprint 5A · Primera cotización y alta del taller
 
 - La portada pública muestra una venta de impresión 3D. Se pueden combinar una comisión, una rebaja y una reimpresión para ver la ganancia y el precio necesario para recuperarla.

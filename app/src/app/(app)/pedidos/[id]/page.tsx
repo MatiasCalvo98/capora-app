@@ -1,3 +1,4 @@
+import { ProduccionPedido } from "../../produccion/resumen";
 import { RentabilidadPedido } from "../rentabilidad";
 import { leerInventario } from "@/lib/datos/inventario";
 import { MaterialesPedido } from "../materiales";
@@ -57,6 +58,7 @@ async function Detalle({ params }: Pick<PageProps<"/pedidos/[id]">,"params">) {
           <div className="mt-3 flex justify-between gap-3 font-semibold"><span>Total</span><span className="tabular">{formatImporte(p.total)}</span></div>
           {p.notas && <p className="mt-4 text-sm break-words whitespace-pre-wrap text-ink-muted">{p.notas}</p>}
         </Panel>
+        <ProduccionPedido p={p}/>
         <MaterialesPedido p={p} inv={inv} />
         <RentabilidadPedido p={p} />
         {enCurso && <Panel titulo="Producción" descripcion="El estado del trabajo se actualiza por separado de los cobros.">

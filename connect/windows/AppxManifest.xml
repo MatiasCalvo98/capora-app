@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap desktop rescap">
+  <Identity Name="Capora.Connect.Prueba" Publisher="CN=Capora Prueba" Version="1.0.0.0" ProcessorArchitecture="x64"/>
+  <Properties>
+    <DisplayName>Capora Connect</DisplayName>
+    <PublisherDisplayName>Capora Prueba</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/>
+  </Dependencies>
+  <Resources><Resource Language="es-AR"/></Resources>
+  <Applications>
+    <Application Id="CaporaConnect" Executable="CaporaConnect.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Capora Connect" Description="Seguí tus impresoras 3D desde Capora"
+          BackgroundColor="#121019" Square44x44Logo="Assets\Icono.png" Square150x150Logo="Assets\Mosaico.png"/>
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="CaporaInicio.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="CaporaAlIniciar" Enabled="false" DisplayName="Capora Connect"/>
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities><rescap:Capability Name="runFullTrust"/></Capabilities>
+</Package>

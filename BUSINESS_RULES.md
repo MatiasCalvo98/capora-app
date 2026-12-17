@@ -2,6 +2,16 @@
 
 Referencias actuales en [costos](app/src/lib/costos.ts), [análisis del producto](app/src/lib/calculo-producto.ts), [presupuestos](app/src/lib/presupuesto.ts) y [números](app/src/lib/numeros.ts).
 
+## Producción y trabajos independientes
+
+- La tasa de fallas es la cantidad de placas fallidas dividida por la suma de finalizadas y fallidas. Si no hay resultados evaluables, no se muestra una tasa. Una placa cancelada o interrumpida conserva tiempo y material, sin sumar unidades terminadas ni fallas.
+- El código de cancelación de Bambu cierra la placa incluso si el firmware luego borra el código. Si llega tarde, conserva el instante de cierre. El taller puede marcar como cancelada una falla o interrupción sin merma registrada. Esa corrección queda en la actividad y no actúa sobre la impresora.
+- Se puede excluir de las estadísticas una placa independiente cerrada y volver a incluirla. Queda en el historial con sus costos originales. No se revierten consumos. Para vincularla a un pedido primero hay que volver a incluirla.
+- Cada inicio observado crea una placa sin clasificar. La cola sugiere la próxima tanda de esa máquina. Solo una elección explícita asocia la placa a una tanda o un pedido. Vincular un pedido por imprimir lo pasa a imprimiendo. Desvincular requiere revisar su estado manualmente. El fin de una placa no cierra ni entrega el pedido.
+- El avance estimado suma unidades terminadas y unidades en curso ponderadas por porcentaje de placa, dividido por las unidades pedidas, con tope de 100 %. Se excluyen fallas e interrupciones. Las tandas de pedidos cerrados se excluyen de la agenda. El calendario supone operación continua por máquina y marca tiempos inciertos ante una pausa o pérdida de señal.
+- La duración observada suma intervalos de hasta 60 segundos desde la primera lectura, con las pausas descontadas. Si el monitoreo empezó tarde, el valor es parcial. Energía y desgaste se estiman con las tarifas al inicio. El filamento requiere insumo y gramos ingresados. Los totales de uso no generan ingresos ni gastos comerciales automáticos.
+- Una placa independiente terminada permite confirmar el consumo una sola vez. Después solo se puede corregir el destino independiente. Para una venta hay que vincular antes de confirmar. El pedido conserva su propio circuito de consumo. Sus fallas se registran como merma manteniendo la reserva para reimprimir.
+
 ## De placa a unidad
 
 Trabajar en pesos en el motor. Convertir a centavos al escribir campos monetarios en centavos. Las cantidades de receta corresponden a toda la placa. Expresar tiempos de máquina y trabajo en minutos por separado.

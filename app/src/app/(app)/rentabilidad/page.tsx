@@ -26,7 +26,7 @@ const periodos={hoy:"Hoy",semana:"Últimos 7 días",mes:"Este mes",anterior:"Mes
 export default function Page({searchParams}:Props){
   return <>
     <Encabezado titulo="Rentabilidad" bajada="Cuánto vendiste, cuánto cobraste y qué te quedó en el taller."
-      acciones={<a href="#gastos" className={buttonVariants({size:"sm"})}>Gastos del taller</a>}/>
+      acciones={<><Link href="/produccion?vista=historial" className={buttonVariants({size:"sm"})}>Uso de máquinas</Link><a href="#gastos" className={buttonVariants({size:"sm"})}>Gastos del taller</a></>}/>
     <Suspense fallback={<CargandoPantalla/>}><Contenido searchParams={searchParams}/></Suspense>
   </>;
 }

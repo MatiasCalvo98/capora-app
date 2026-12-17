@@ -1,3 +1,4 @@
+import { ResumenProduccion } from "./produccion/resumen";
 import { Retomar } from "./retomar";
 import { informe } from "@/lib/datos/rentabilidad";
 import { ResumenInventario } from "./insumos/resumen";
@@ -85,6 +86,7 @@ async function Contenido() {
         <Encabezado titulo={saludo(ahora)} bajada={bajada} />
         <Retomar nuevo/>
         {resumen}
+        <ResumenProduccion/>
         <ResumenInventario pedidos={todos} />
         <Panel titulo="Empecemos" descripcion="Cinco pasos y Capora te muestra cuánto te deja cada pieza.">
           <ol className="m-0 list-none p-0">
@@ -138,6 +140,7 @@ async function Contenido() {
 
       <Retomar/>
       {resumen}
+      <ResumenProduccion/>
       <ResumenInventario pedidos={todos} />
       {suba ? (
         <Aviso

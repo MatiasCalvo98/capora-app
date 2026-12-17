@@ -3,14 +3,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartNoAxesCombined, UsersRound } from "lucide-react";
+import { ChartNoAxesCombined, CircleDot, UsersRound } from "lucide-react";
 import { motion } from "motion/react";
 import { Isotipo } from "./isotipo";
 import { SECCIONES, esRutaActiva } from "./secciones";
 import { cn } from "@/lib/utils";
 
 /** Cinco pestañas en el celular. Clientes se abre desde la cabecera. */
-const PESTANIAS = SECCIONES.filter(s => !["/ajustes", "/presupuestos", "/clientes", "/rentabilidad"].includes(s.href));
+const PESTANIAS = SECCIONES.filter(s => !["/ajustes", "/presupuestos", "/clientes", "/rentabilidad", "/insumos"].includes(s.href));
 const AJUSTES = SECCIONES.find((s) => s.href === "/ajustes")!;
 
 /** Navegación de celular y tablet: barra superior con marca y acciones, y pestañas fijas abajo. */
@@ -18,12 +18,13 @@ export function NavMovil({ acciones }: { acciones?: React.ReactNode }) {
   return (
     <>
       <header className="glass sticky top-3 z-20 flex items-center justify-between rounded-full py-1 pr-1.5 pl-4 lg:hidden">
-        <Link href="/" className="flex items-center gap-2 text-lg font-semibold tracking-[-0.04em]">
+        <Link href="/" aria-label="Capora" className="flex items-center gap-2 text-lg font-semibold tracking-[-0.04em]">
           <Isotipo size={22} />
-          capora
+          <span className="hidden min-[380px]:inline">capora</span>
         </Link>
         <div className="flex items-center">
-          <Link href="/rentabilidad" aria-label="Rentabilidad" className="flex size-10 items-center justify-center text-ink-muted hover:text-ink">
+          <Link href="/insumos" aria-label="Insumos" className="flex size-8 items-center justify-center text-ink-muted hover:text-ink"><CircleDot className="size-5"/></Link>
+          <Link href="/rentabilidad" aria-label="Rentabilidad" className="flex size-9 items-center justify-center text-ink-muted hover:text-ink">
             <ChartNoAxesCombined className="size-5" aria-hidden />
           </Link>
           <Link href="/clientes" aria-label="Clientes" className="flex size-10 items-center justify-center text-ink-muted hover:text-ink">
@@ -79,7 +80,7 @@ function Pestanias({ ruta }: { ruta: string | null }) {
                 />
               ) : null}
               <Icono className={cn("relative size-5", activa && "text-brand-text")} strokeWidth={1.75} aria-hidden="true" />
-              <span className="relative max-w-full truncate">{label}</span>
+              <span className="relative max-w-full truncate">{href==="/produccion"?"Taller":label}</span>
             </Link>
           );
         })}

@@ -1,4 +1,4 @@
-import { ChartNoAxesCombined, Calculator, CircleDot, FileText, House, LayoutGrid, Package, Settings, UsersRound } from "lucide-react";
+import { ChartNoAxesCombined, Calculator, CircleDot, FileText, House, LayoutGrid, Package, Printer, Settings, UsersRound } from "lucide-react";
 
 export const SECCIONES = [
   { href: "/", label: "Inicio", Icono: House },
@@ -6,6 +6,7 @@ export const SECCIONES = [
   { href: "/catalogo", label: "Catálogo", Icono: LayoutGrid },
   { href: "/presupuestos", label: "Presupuestos", Icono: FileText },
   { href: "/pedidos", label: "Pedidos", Icono: Package },
+  { href: "/produccion", label: "Producción", Icono: Printer },
   { href: "/clientes", label: "Clientes", Icono: UsersRound },
   { href: "/insumos", label: "Insumos", Icono: CircleDot },
   { href: "/rentabilidad", label: "Rentabilidad", Icono: ChartNoAxesCombined },

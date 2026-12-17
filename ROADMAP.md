@@ -1,5 +1,17 @@
 # Capora · Prioridades de desarrollo
 
+## Sprint 5C · Producción y Capora Connect
+
+Implementado y probado en desarrollo en `codex/sprint-5-suscripciones`. La [migración](app/supabase/migrations/20261217130109_produccion_connect.sql) se aplicó en Supabase y se verificaron los permisos por taller. El Sprint 5B sigue separado.
+
+1. Conectar una A1 mini y una A1 con [Connect para Windows](connect/README.md). Validar certificado, asociación por código temporal, recuperación de lecturas y revocación.
+2. Seguir una placa sin pedido desde el laminador. Verificar pausa, reanudación, fin y clasificación posterior. Revisar la actividad y los avisos con el tablero abierto.
+3. Programar tandas, cambiar prioridad y máquina, contrastar entrega y disponibilidad en Calendario. Asociar la placa al pedido y comprobar su avance por unidades.
+4. Confirmar por separado los consumos independientes y la merma. Verificar el historial por destino y los costos observados. Probar los dos temas en celular y escritorio.
+5. Verificado en desarrollo el cierre por cancelación, la exclusión reversible, la descarga del ejecutable y el inicio del monitor desde un perfil de prueba. La [regresión SQL](app/supabase/tests/cancelaciones.sql) se ejecuta dentro de una transacción que se revierte.
+6. Se verificaron el inicio automático de Windows, la reconexión de ambas máquinas y el candidato HTTPS en un perfil temporal. El cambio de entorno conserva los códigos LAN y requiere renovar cada vínculo con el taller.
+7. Se eligió [descarga directa del EXE](connect/windows/DISTRIBUCION.md) desde Producción → Connect. Por ahora el instalador se entrega sin firma digital y la app lo informa. [Microsoft Store](connect/windows/MICROSOFT_STORE.md) queda para más adelante. Después del despliegue, validar la descarga y el flujo en el taller real.
+
 ## Sprint 5 · Adquisición y suscripciones
 
 Rama `codex/sprint-5-suscripciones`. La etapa 5A pasó las pruebas locales con Supabase Auth, PostgreSQL y PostgREST. No requiere migraciones.

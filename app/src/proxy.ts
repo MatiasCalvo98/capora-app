@@ -28,7 +28,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const conSesion = Boolean(data?.claims?.sub);
   const ruta = request.nextUrl.pathname;
-  const esPublica = PUBLICAS.some((p) => ruta === p || ruta.startsWith(`${p}/`));
+  const esPublica = ruta === "/api/connect" || PUBLICAS.some((p) => ruta === p || ruta.startsWith(`${p}/`));
 
   const redirigir = (destino: string) => {
     const url = request.nextUrl.clone();

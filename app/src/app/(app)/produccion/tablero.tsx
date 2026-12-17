@@ -443,8 +443,8 @@ function Conexion({ datos }: Props) {
       <div className="mb-5 rounded-2xl bg-surface-sunken p-4 sm:p-5">
         <div className={fila + " justify-between"}>
           <div>
-            <h3 className="font-semibold">Connect para Windows</h3>
-            <p className={nota}>A1 mini y A1 · Requiere Bambu Studio</p>
+            <h3 className="font-semibold">Connect para Windows x64</h3>
+            <p className={nota}>A1 mini y A1 (incluida la Combo) · Requiere Bambu Studio</p>
           </div>
           {datos.descarga && (
             <a className={buttonVariants({ size: "sm" })} href={datos.descarga} download>
@@ -453,8 +453,16 @@ function Conexion({ datos }: Props) {
             </a>
           )}
         </div>
+        {datos.descarga?.startsWith("/descargas/") && (
+          <p className={"mt-3 " + nota}>
+            El instalador todavía no tiene firma digital. Windows puede mostrar un aviso de editor desconocido.
+          </p>
+        )}
         <ol className={"my-4 list-decimal space-y-2 pl-5 " + nota}>
-          <li>Instalá Connect en una PC encendida y conectada a la misma red que las impresoras.</li>
+          <li>
+            Abrí el archivo en la PC del taller y elegí «Probar sin instalar» o «Instalar y abrir». Mantené la PC
+            encendida en la misma red que las impresoras.
+          </li>
           <li>
             En el panel local, ingresá el código LAN de 8 caracteres que muestra cada impresora. Solo se usa en esa
             PC.

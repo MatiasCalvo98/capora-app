@@ -45,9 +45,11 @@ export const produccion = cache(async () => {
     descarga:
       instalador && /^https:\/\//i.test(instalador)
         ? instalador
-        : process.env.NODE_ENV === "development" && existsSync("public/descargas/Capora-Connect.exe")
-          ? "/descargas/Capora-Connect.exe"
-          : null,
+        : process.env.NODE_ENV === "production"
+          ? "/descargas/windows/Capora-Connect.exe"
+          : existsSync("public/descargas/Capora-Connect.exe")
+            ? "/descargas/Capora-Connect.exe"
+            : null,
     maquinas,
     equipos,
     placas,

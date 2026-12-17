@@ -2,6 +2,7 @@ param(
   [string]$Sitio='http://127.0.0.1:3275',
   [ValidatePattern('^[a-fA-F0-9]{40}$')][string]$Huella,
   [switch]$Msix,
+  [switch]$DescargaDirecta,
   [string]$Identidad,
   [string]$Editor,
   [string]$NombreEditor,
@@ -15,6 +16,9 @@ if (!$uri.IsAbsoluteUri -or $uri.UserInfo -or $uri.PathAndQuery -ne '/' -or $uri
 if ((node -p "process.arch") -ne 'x64') { throw 'Se requiere Node x64.' }
 $local = $uri.Scheme -eq 'http'
 $firmar = $PSBoundParameters.ContainsKey('Huella')
+if ($DescargaDirecta -and ($Msix -or $Sitio -cne 'https://capora-app.vercel.app')) {
+  throw 'La descarga directa requiere el EXE con el destino HTTPS de Capora.'
+}
 if ($Msix) {
   if ($firmar -or $local -or $uri.IsLoopback) { throw 'Para la tienda usa -Sitio HTTPS sin -Huella.' }
   if ($VersionTienda.Major -lt 1 -or $VersionTienda.Revision -ne 0 -or
@@ -122,5 +126,12 @@ $publica=Join-Path $raiz '..\app\public\descargas'
 if($local){
   New-Item -ItemType Directory -Force -Path $publica | Out-Null
   Copy-Item -LiteralPath $final -Destination $publica -Force
+} elseif ($DescargaDirecta) {
+  $windows = Join-Path $publica 'windows'
+  New-Item -ItemType Directory -Force -Path $windows | Out-Null
+  Copy-Item -LiteralPath $final,"$final.sha256" -Destination $windows -Force
+  if ((Get-FileHash -LiteralPath "$windows\Capora-Connect.exe").Hash -ne $hash.Hash) {
+    throw 'La copia para descargar no coincide con el EXE probado.'
+  }
 }
 $hash

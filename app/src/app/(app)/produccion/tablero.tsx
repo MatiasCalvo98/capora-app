@@ -453,9 +453,11 @@ function Conexion({ datos }: Props) {
             </a>
           )}
         </div>
-        {datos.descarga?.startsWith("/descargas/") && (
+        {datos.descarga && (
           <p className={"mt-3 " + nota}>
-            El instalador todavía no tiene firma digital. Windows puede mostrar un aviso de editor desconocido.
+            <span className="font-medium">Versión en desarrollo.</span>{" "}
+            {datos.descarga.startsWith("/descargas/") &&
+              "El instalador todavía no tiene firma digital. Windows puede mostrar un aviso de editor desconocido."}
           </p>
         )}
         <ol className={"my-4 list-decimal space-y-2 pl-5 " + nota}>

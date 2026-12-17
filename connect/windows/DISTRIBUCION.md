@@ -37,6 +37,6 @@ El script firma primero el monitor y después el instalador que lo contiene. Usa
 
 - Incluí el ejecutable y su `.sha256` de `app/public/descargas/windows` en el mismo commit. El instalador de desarrollo queda fuera de Git. Dejá `CAPORA_CONNECT_DESCARGA` sin configurar para usar el archivo incluido. La variable HTTPS permite sustituirlo si se cambia de alojamiento.
 - Comprobá el SHA-256 descargado desde el navegador contra el original de la compilación. El hash sirve para detectar diferencias entre las copias. No acredita la identidad del editor.
-- Revisá el aislamiento entre talleres y aplicá la migración `20261216220535_produccion_connect.sql` antes de desplegar la app. Verificá la respuesta del sitio y la descarga desde Producción → Connect.
+- Revisá el aislamiento entre talleres y aplicá la migración `20261217130109_produccion_connect.sql` antes de desplegar la app. Verificá la respuesta del sitio y la descarga desde Producción → Connect.
 - Para actualizar la PC de prueba, esperá a que termine la impresión y se sincronicen las lecturas pendientes. Salí del monitor desde la bandeja y actualizá con el mismo usuario de Windows. Los códigos LAN se conservan. Generá un vínculo nuevo por máquina en el taller real. Las lecturas pendientes de la preview se descartan al guardar el vínculo nuevo.
 - Verificá ambas máquinas, una impresión independiente y una asociada a un pedido. Si falla la distribución, recuperá el ejecutable y la suma de la última versión verificada.

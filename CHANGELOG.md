@@ -1,6 +1,6 @@
 # Capora · Historial
 
-## Sprint 5C · Producción y Capora Connect (desarrollo)
+## Sprint 5C · Producción y Capora Connect
 
 - El instalador de Windows para el sitio HTTPS se incluye en Capora y se descarga desde Producción → Connect. El botón informa que el archivo todavía no está firmado. Se pospone Microsoft Store.
 - Paquete MSIX x64 de prueba con inicio opcional administrado por Windows, protección DPAPI nativa e importación voluntaria de accesos LAN. Pendiente de validación instalado y certificación de la Store.
@@ -13,7 +13,7 @@
 - Nuevo tablero con impresoras en vivo, avisos, planificación por tandas, calendario e historial. El inicio, los pedidos y Rentabilidad incorporan accesos o datos de producción.
 - Cada impresión puede seguir independiente, clasificarse o vincularse a un pedido. Se distinguen consumo confirmado, merma, tiempo observado y costos estimados.
 - Connect para Windows incorpora vinculación por máquina, credenciales protegidas, reintentos tras cortes y paquete local con arranque opcional.
-- Requiere la migración `20261216220535_produccion_connect.sql` antes de publicar. Validada en PostgreSQL local con dos talleres de prueba.
+- Migración `20261217130109_produccion_connect.sql` aplicada en Supabase. Se verificaron los permisos remotos y se probó el aislamiento con dos talleres locales.
 
 ## Sprint 5A · Primera cotización y alta del taller
 

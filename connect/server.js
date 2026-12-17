@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { certificados, escuchar, local, modelos, verificar } from './red.js'
 import { leer, motivo } from './lector.js'
-import { enlace, recordar } from './enlace.js'
+import { enlace, hayAccesoGuardado, recordar } from './enlace.js'
 
 const prueba = process.argv.includes('--prueba-local')
 const puerto = prueba ? 3266 : 3260
@@ -49,6 +49,7 @@ function vista(t) {
   }
   return { modelo:t.modelo, nombre:t.nombre, id:t.id,
     enlace:t.enlace.estado(t.equipo?.serie),
+    accesoPendiente:!t.equipo && hayAccesoGuardado(t.modelo),
     serie:t.equipo?.serie.slice(-4), alerta:t.error,
     fase:t.buscando ? 'verificando' : t.equipo ? 'lista' : 'buscando', ...actual }
 }

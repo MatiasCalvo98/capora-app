@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { acumular } from './registro.js'
@@ -19,6 +19,14 @@ function proteger(valor, abrir = false) {
   })
   if (r.status !== 0 || !r.stdout.trim()) throw Error('No se pudo usar la protección local de Windows')
   return Buffer.from(r.stdout.trim(), 'base64')
+}
+
+// Antes de verificar la serie solo mostramos si existe una preferencia local.
+export function hayAccesoGuardado(modelo) {
+  try {
+    const file = join(process.env.LOCALAPPDATA, 'Capora Connect', modelo + '.lan')
+    return statSync(file, {throwIfNoEntry:false})?.size > 0
+  } catch { return false }
 }
 
 export function recordar(modelo, serie, codigo) {
@@ -151,11 +159,10 @@ export function enlace(
     },
     sincronizar,
     estado(serie) {
-      return !token
-        ? ''
-        : serie !== datos.serie
-          ? 'Cambió la impresora. Revisá el vínculo.'
-          : aviso || 'Vinculada con Capora'
+      if (!token) return ''
+      if (!serie) return 'Vínculo guardado · Esperando señal'
+      if (serie !== datos.serie) return 'Cambió la impresora. Revisá el vínculo.'
+      return aviso || 'Vinculada con Capora'
     },
     quitar() {
       if (ocupado) return false

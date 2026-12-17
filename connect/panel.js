@@ -26,6 +26,7 @@ function tarjeta(nombre, modelo) {
   const q = selector => el.querySelector(selector)
   q('h2').textContent = nombre
   const input = q('input'), boton = q('form button'), form = q('form')
+  const sinSenal = q('.sin-senal'), manual = q('.sin-senal details')
   const guardar = q('.guardar input'), recordar = q('.recordar')
   input.id = 'campo-' + modelo
   q('label').htmlFor = input.id
@@ -75,6 +76,15 @@ function tarjeta(nombre, modelo) {
   seccion.append(el)
   return d => {
     const lista = d.fase === 'lista'
+    const conocida = d.fase === 'buscando' && !!(d.accesoPendiente || d.enlace)
+    if (conocida && sinSenal.hidden) {
+      manual.open = false
+      manual.append(form)
+      sinSenal.hidden = false
+    } else if (!conocida && !sinSenal.hidden) {
+      sinSenal.after(form)
+      sinSenal.hidden = true
+    }
     if (fase !== d.fase || id !== d.id) {
       input.value = ''
       fase = d.fase
@@ -96,6 +106,12 @@ function tarjeta(nombre, modelo) {
     q('.estado').textContent = d.estado || (lista ? 'Detectada' : fase === 'verificando' ? 'Verificando' : 'Buscando')
     q('.estado').classList.toggle('en-linea',enLinea(d))
     q('small').textContent = d.serie ? 'Serie ····' + d.serie + ' · Certificado verificado' : 'Esperando señal de la red local'
+    if (conocida) {
+      q('small').textContent = d.accesoPendiente ? estadosAcceso.guardado : 'Vínculo con Capora guardado'
+      q('.sin-senal p').textContent = d.accesoPendiente
+        ? 'Cuando la enciendas en la misma red, Connect va a reconectarla automáticamente.'
+        : 'Encendela en la misma red. Si guardaste el código LAN, se reconecta sola.'
+    }
     q('.lectura').hidden = fase !== 'monitor'
     const acceso = d.acceso
     const guardado = acceso==='guardado' || acceso==='error-olvidar'
@@ -112,9 +128,9 @@ function tarjeta(nombre, modelo) {
     q('.olvidar').hidden=!d.enlace
     q('.pareja').hidden=!!d.enlace
     const libre = d.estado === 'Disponible' || d.estado === 'Cancelada'
-    q('.reposo b').textContent=d.estado==='Cancelada'?'Impresión cancelada':'Conectada'
+    q('.lectura .reposo b').textContent=d.estado==='Cancelada'?'Impresión cancelada':'Conectada'
     const espera = d.activo && d.porcentaje == null
-    q('.reposo').hidden = !libre
+    q('.lectura .reposo').hidden = !libre
     q('.avance').hidden = libre || (!espera && d.porcentaje == null && d.minutos == null && !d.capas)
     q('.espera').hidden = !espera
     q('.avance strong').textContent = d.porcentaje == null ? '' : d.porcentaje + ' %'

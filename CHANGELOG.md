@@ -2,6 +2,7 @@
 
 ## Sprint 5C · Producción y Capora Connect (desarrollo)
 
+- Si una impresora está apagada al iniciar Windows, Connect muestra que espera señal y conserva el acceso guardado. Solo avisa de un cambio de impresora si verifica otra serie.
 - Los avisos de las impresoras se explican en español en Connect, Producción, el historial y las notificaciones. Los reportes repetidos de una misma causa se agrupan.
 - Connect confirma el guardado cifrado del código LAN por impresora. Se puede recordar u olvidar con la impresión en curso. Desconectar conserva el acceso guardado.
 - Las cancelaciones de Bambu se distinguen de las fallas e interrupciones. El historial admite corrección manual, tasa de fallas y exclusión reversible de pruebas independientes.

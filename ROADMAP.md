@@ -9,7 +9,8 @@ Implementado y probado en desarrollo en `codex/sprint-5-suscripciones`. La publi
 3. Programar tandas, cambiar prioridad y máquina, contrastar entrega y disponibilidad en Calendario. Asociar la placa al pedido y comprobar su avance por unidades.
 4. Confirmar por separado los consumos independientes y la merma. Verificar el historial por destino y los costos observados. Probar los dos temas en celular y escritorio.
 5. Verificado en desarrollo el cierre por cancelación, la exclusión reversible, la descarga del ejecutable y el inicio del monitor desde un perfil de prueba. La [regresión SQL](app/supabase/tests/cancelaciones.sql) se ejecuta dentro de una transacción que se revierte.
-6. Para distribuir, validar inicio de sesión y bandeja en una instalación persistente de Windows. Compilar con el origen HTTPS definitivo, firmar y publicar el ejecutable, configurar su descarga y revisar los permisos del entorno remoto. Aplicar la migración antes de desplegar la app con autorización.
+6. Se verificaron el inicio automático de Windows, la reconexión de ambas máquinas y el candidato HTTPS en un perfil temporal. El cambio de entorno conserva los códigos LAN y requiere renovar cada vínculo con el taller.
+7. Para distribuir, completar la [firma y validación de Windows](connect/windows/DISTRIBUCION.md), publicar el ejecutable y configurar su descarga. Con autorización, revisar los permisos remotos, aplicar la migración antes del despliegue y validar el flujo en el taller real.
 
 ## Sprint 5 · Adquisición y suscripciones
 

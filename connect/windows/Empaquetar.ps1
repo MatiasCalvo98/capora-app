@@ -1,10 +1,37 @@
-param([string]$Sitio='http://127.0.0.1:3275')
+param(
+  [string]$Sitio='http://127.0.0.1:3275',
+  [ValidatePattern('^[a-fA-F0-9]{40}$')][string]$Huella
+)
 # Arma una distribución por usuario sin credenciales ni certificados privados.
 $ErrorActionPreference = 'Stop'
 $uri = [Uri]$Sitio
 if (!$uri.IsAbsoluteUri -or $uri.UserInfo -or $uri.PathAndQuery -ne '/' -or $uri.Fragment -or
     ($uri.Scheme -ne 'https' -and $Sitio -ne 'http://127.0.0.1:3275')) {throw 'Se requiere un origen HTTPS o la preview local.'}
 if ((node -p "process.arch") -ne 'x64') { throw 'Se requiere Node x64.' }
+$local = $uri.Scheme -eq 'http'
+$firmar = $PSBoundParameters.ContainsKey('Huella')
+if ($firmar) {
+  if ($local -or $uri.IsLoopback) { throw 'La firma requiere un origen HTTPS de distribucion.' }
+  $cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Where-Object {
+    $_.Thumbprint -eq $Huella -and $_.HasPrivateKey -and $_.NotBefore -le (Get-Date) -and $_.NotAfter -gt (Get-Date)
+  }
+  if (!$cert) { throw 'No se encontro un certificado vigente de firma de codigo para esa huella.' }
+  $sdk = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+  $tool = Get-ChildItem "$sdk\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+  if (!$tool) { throw 'Falta SignTool del Windows SDK.' }
+}
+
+function Firmar-EjecutableCapora([string]$Archivo) {
+  # /sha1 selecciona el certificado por huella. Ambos resumenes usan SHA-256.
+  & $tool.FullName sign /s My /sha1 $Huella /fd SHA256 /tr http://time.certum.pl /td SHA256 /d 'Capora Connect' $Archivo
+  if ($LASTEXITCODE -ne 0) { throw 'Fallo la firma o el sello de tiempo.' }
+  & $tool.FullName verify /pa /all /tw $Archivo
+  if ($LASTEXITCODE -ne 0) { throw 'SignTool no pudo validar la firma.' }
+  $firma = Get-AuthenticodeSignature -LiteralPath $Archivo
+  if ($firma.Status -ne 'Valid' -or !$firma.TimeStamperCertificate -or $firma.SignerCertificate.Thumbprint -ne $Huella) {
+    throw 'Firma, identidad o sello de tiempo incorrectos.'
+  }
+}
 $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 Add-Type -AssemblyName System.Drawing
@@ -24,6 +51,9 @@ try {
 } finally { Pop-Location }
 $node = (Get-Command node.exe).Source
 Copy-Item -LiteralPath $node -Destination "$paquete\connect"
+if (!$local -and (Get-AuthenticodeSignature -LiteralPath "$paquete\connect\node.exe").Status -ne 'Valid') {
+  throw 'La firma del runtime de Node no es valida.'
+}
 $ver = node -p "process.version"
 $licencia = Join-Path (Split-Path $node) 'LICENSE'
 if(!(Test-Path $licencia)){ $licencia = Join-Path $salida "LICENSE-$ver.txt" }
@@ -50,14 +80,26 @@ finally { $stream.Dispose(); $g.Dispose(); $bmp.Dispose() }
 $opciones=@('/nologo','/target:winexe','/codepage:65001','/platform:x64','/optimize+',"/win32icon:$ico")
 & $compiler @opciones "/out:$paquete\CaporaConnect.exe" "$PSScriptRoot\Monitor.cs"
 if($LASTEXITCODE){throw 'No se pudo compilar el monitor.'}
+if ($firmar) { Firmar-EjecutableCapora "$paquete\CaporaConnect.exe" }
 $zip="$paquete.zip"
 [IO.Compression.ZipFile]::CreateFromDirectory($paquete,$zip)
-$exe=Join-Path $salida 'Capora-Connect.exe'
+$exe="$paquete.exe"
 & $compiler @opciones "/out:$exe" "/resource:$zip,programa.zip" '/r:System.IO.Compression.dll' '/r:System.IO.Compression.FileSystem.dll' '/main:Instalador' "$PSScriptRoot\Monitor.cs" "$PSScriptRoot\Instalador.cs"
 if($LASTEXITCODE){throw 'No se pudo compilar el instalador.'}
-$publica=Join-Path $raiz '..\app\public\descargas'
-if($uri.Scheme -eq 'http'){
-  New-Item -ItemType Directory -Force -Path $publica | Out-Null
-  Copy-Item -LiteralPath $exe -Destination $publica -Force
+if ($firmar) { Firmar-EjecutableCapora $exe }
+$canal = if ($local) { $salida } elseif ($firmar) { Join-Path $salida 'firmado' } else { Join-Path $salida 'candidato' }
+if (!$local) {
+  $test = Start-Process -FilePath $exe -ArgumentList '--prueba' -WindowStyle Hidden -Wait -PassThru
+  if ($test.ExitCode -ne 0) { throw 'Fallo la prueba aislada del instalador.' }
+  New-Item -ItemType Directory -Force -Path $canal | Out-Null
 }
-Get-FileHash $exe -Algorithm SHA256
+$final = Join-Path $canal 'Capora-Connect.exe'
+Move-Item -LiteralPath $exe -Destination $final -Force
+$hash = Get-FileHash -LiteralPath $final -Algorithm SHA256
+Set-Content -LiteralPath "$final.sha256" -Value "$($hash.Hash)  Capora-Connect.exe" -Encoding ascii
+$publica=Join-Path $raiz '..\app\public\descargas'
+if($local){
+  New-Item -ItemType Directory -Force -Path $publica | Out-Null
+  Copy-Item -LiteralPath $final -Destination $publica -Force
+}
+$hash

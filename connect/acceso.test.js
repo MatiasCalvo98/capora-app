@@ -23,21 +23,62 @@ test('al reabrir sin señal se conserva el vínculo hasta conocer la serie', {
   assert.match(reabierto.estado('030000000000002'), /Cambió la impresora/)
 })
 
-test('Windows guarda las dos series por separado, verifica DPAPI y conserva el acceso ante errores', {
-  skip: process.platform !== 'win32'
-}, async (t) => {
+function perfilTemporal(t) {
   const perfil = mkdtempSync(join(tmpdir(), 'capora-acceso-'))
   const dir = join(perfil, 'Capora Connect')
   const anterior = process.env.LOCALAPPDATA
   process.env.LOCALAPPDATA = perfil
   t.after(() => {
-    process.env.LOCALAPPDATA = anterior
+    if (anterior === undefined) delete process.env.LOCALAPPDATA
+    else process.env.LOCALAPPDATA = anterior
     if (existsSync(dir)) {
       for (const f of readdirSync(dir)) unlinkSync(join(dir,f))
       rmdirSync(dir)
     }
     rmdirSync(perfil)
   })
+  return {perfil,dir}
+}
+
+test('el cambio de preview a HTTPS conserva los accesos LAN y exige un vínculo nuevo sin enviar lecturas de prueba', {
+  skip: process.platform !== 'win32'
+}, async (t) => {
+  perfilTemporal(t)
+  const serie = '030000000000001'
+  const combo = '039000000000002'
+  recordar('N1',serie,'mini1234')
+  recordar('N2S',combo,'combo123')
+  const enviados = []
+  const abrir = sitio => enlace('N1',{sitio, enviar:async (url,req) => {
+    enviados.push({origen:url.origin,...JSON.parse(req.body)})
+    return {status:204}
+  }})
+  const local = abrir('http://127.0.0.1:3275')
+  assert.ok(await local.vincular('a'.repeat(32),serie))
+  local.actualizar({estado:'Imprimiendo',recibido:1000,porcentaje:30},serie)
+  const sitio = 'https://capora.example'
+  const nuevo = abrir(sitio)
+  assert.equal(nuevo.estado(serie),'')
+  await nuevo.sincronizar()
+  assert.equal(enviados.length,1)
+  assert.ok(await nuevo.vincular('b'.repeat(32),serie))
+  assert.notEqual(enviados[0].clave,enviados[1].clave)
+  assert.equal(enviados[1].origen,sitio)
+  assert.deepEqual(enviados[1].lote,[])
+  const reinicio = abrir(sitio)
+  assert.equal(reinicio.estado(serie),'Vinculada con Capora')
+  reinicio.actualizar({estado:'Disponible',recibido:2000},serie)
+  await reinicio.sincronizar()
+  assert.equal(enviados.length,3)
+  assert.deepEqual(enviados[2].lote.map(d=>d.estado),['Disponible'])
+  assert.equal(recordar('N1',serie),'mini1234')
+  assert.equal(recordar('N2S',combo),'combo123')
+})
+
+test('Windows guarda las dos series por separado, verifica DPAPI y conserva el acceso ante errores', {
+  skip: process.platform !== 'win32'
+}, async (t) => {
+  const {perfil,dir} = perfilTemporal(t)
   const mem = join(dir,'N2S.lan')
   recordar('N1','030000000000001','mini1234')
   writeFileSync(mem,'')

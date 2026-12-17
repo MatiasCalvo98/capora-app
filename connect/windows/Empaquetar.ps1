@@ -1,6 +1,11 @@
 param(
   [string]$Sitio='http://127.0.0.1:3275',
-  [ValidatePattern('^[a-fA-F0-9]{40}$')][string]$Huella
+  [ValidatePattern('^[a-fA-F0-9]{40}$')][string]$Huella,
+  [switch]$Msix,
+  [string]$Identidad,
+  [string]$Editor,
+  [string]$NombreEditor,
+  [version]$VersionTienda='1.0.0.0'
 )
 # Arma una distribución por usuario sin credenciales ni certificados privados.
 $ErrorActionPreference = 'Stop'
@@ -10,6 +15,18 @@ if (!$uri.IsAbsoluteUri -or $uri.UserInfo -or $uri.PathAndQuery -ne '/' -or $uri
 if ((node -p "process.arch") -ne 'x64') { throw 'Se requiere Node x64.' }
 $local = $uri.Scheme -eq 'http'
 $firmar = $PSBoundParameters.ContainsKey('Huella')
+if ($Msix) {
+  if ($firmar -or $local -or $uri.IsLoopback) { throw 'Para la tienda usa -Sitio HTTPS sin -Huella.' }
+  if ($VersionTienda.Major -lt 1 -or $VersionTienda.Revision -ne 0 -or
+      [Math]::Max($VersionTienda.Major,[Math]::Max($VersionTienda.Minor,$VersionTienda.Build)) -gt 65535) {
+    throw 'La version MSIX debe tener cuatro componentes y comenzar en 1 o mas y terminar en 0.'
+  }
+  if ($Identidad -or $Editor -or $NombreEditor) {
+    if ($Identidad -notmatch '^[a-zA-Z0-9.-]{3,50}$' -or $Editor -notmatch '^CN=.+' -or [string]::IsNullOrWhiteSpace($NombreEditor)) {
+      throw 'Copia los tres valores de identidad de Partner Center.'
+    }
+  }
+} elseif ($Identidad -or $Editor -or $NombreEditor) { throw 'La identidad de tienda requiere -Msix.' }
 if ($firmar) {
   if ($local -or $uri.IsLoopback) { throw 'La firma requiere un origen HTTPS de distribucion.' }
   $cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Where-Object {
@@ -78,6 +95,10 @@ $stream=[IO.File]::Create($ico)
 try { [Drawing.Icon]::FromHandle($bmp.GetHicon()).Save($stream) }
 finally { $stream.Dispose(); $g.Dispose(); $bmp.Dispose() }
 $opciones=@('/nologo','/target:winexe','/codepage:65001','/platform:x64','/optimize+',"/win32icon:$ico")
+if ($Msix) {
+  & "$PSScriptRoot\Tienda.ps1" -Carpeta $paquete -Compilador $compiler -Opciones $opciones -Version $VersionTienda -Identidad $Identidad -Editor $Editor -NombreEditor $NombreEditor -Origen $uri.GetLeftPart([UriPartial]::Authority)
+  return
+}
 & $compiler @opciones "/out:$paquete\CaporaConnect.exe" "$PSScriptRoot\Monitor.cs"
 if($LASTEXITCODE){throw 'No se pudo compilar el monitor.'}
 if ($firmar) { Firmar-EjecutableCapora "$paquete\CaporaConnect.exe" }

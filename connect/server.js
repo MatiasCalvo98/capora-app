@@ -55,6 +55,7 @@ function vista(t) {
 }
 
 const server = createServer(async (req,res) => {
+  if (process.env.CAPORA_TIENDA === '1') res.setHeader('X-Capora-Canal','Store')
   res.setHeader('Cache-Control','no-store')
   res.setHeader('X-Content-Type-Options','nosniff')
   res.setHeader('Cross-Origin-Resource-Policy','same-origin')

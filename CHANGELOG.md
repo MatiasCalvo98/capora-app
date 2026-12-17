@@ -2,6 +2,7 @@
 
 ## Sprint 5C · Producción y Capora Connect (desarrollo)
 
+- Paquete MSIX x64 de prueba con inicio opcional administrado por Windows, protección DPAPI nativa e importación voluntaria de accesos LAN. Pendiente de validación instalado y certificación de la Store.
 - Se separaron los instaladores local, candidato HTTPS y firmado. El empaquetado permite firmar monitor e instalador con sello de tiempo y deja un archivo SHA-256. La firma pública aún está pendiente.
 - Si una impresora está apagada al iniciar Windows, Connect muestra que espera señal y conserva el acceso guardado. Solo avisa de un cambio de impresora si verifica otra serie.
 - Los avisos de las impresoras se explican en español en Connect, Producción, el historial y las notificaciones. Los reportes repetidos de una misma causa se agrupan.

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { acumular } from './registro.js'
 
@@ -11,7 +12,10 @@ function proteger(valor, abrir = false) {
     'Add-Type -AssemblyName System.Security; $a=[Convert]::FromBase64String([Console]::In.ReadToEnd()); [Convert]::ToBase64String([Security.Cryptography.ProtectedData]::' +
     modo +
     "($a,$null,'CurrentUser'))"
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+  const tienda = process.env.CAPORA_TIENDA === '1'
+  const ejecutable = tienda ? fileURLToPath(new URL('./CaporaProteccion.exe',import.meta.url)) : 'powershell.exe'
+  const argumentos = tienda ? [modo] : ['-NoProfile', '-NonInteractive', '-Command', script]
+  const r = spawnSync(ejecutable, argumentos, {
     windowsHide: true,
     input: Buffer.from(valor).toString('base64'),
     encoding: 'utf8',

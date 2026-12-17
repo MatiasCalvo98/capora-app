@@ -1,5 +1,7 @@
 # Capora Connect para Windows x64
 
+La vía elegida para la publicación es [Microsoft Store mediante MSIX](MICROSOFT_STORE.md). Las instrucciones de firma comercial de esta página corresponden a la alternativa de descarga directa del EXE.
+
 Ejecutá los comandos desde la raíz del repositorio. Requisitos de compilación en [Connect](../README.md). La instalación de prueba necesita Bambu Studio y el puerto local 3266 libre. El monitor que usa el taller puede seguir en el 3260.
 
 ## Preparar una versión

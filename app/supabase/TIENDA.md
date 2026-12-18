@@ -1,6 +1,6 @@
 # Tienda · Sprint 6A
 
-Aplicar en desarrollo después de `20261217211500_suscripciones.sql`. La migración `20261218010000_tienda.sql` no publica productos existentes ni habilita por defecto ningún taller. El esquema `vidriera` queda fuera de los esquemas expuestos por PostgREST. Usar las cuatro funciones de `public` que delegan con permisos acotados. La app no requiere clave de servicio para la tienda.
+Aplicar después de `20261218023051_suscripciones.sql`. La migración `20261218024220_tienda.sql` no publica productos existentes ni habilita por defecto ningún taller. El esquema `vidriera` queda fuera de los esquemas expuestos por PostgREST. Usar las cuatro funciones de `public` que delegan con permisos acotados. La app no requiere clave de servicio para la tienda.
 
 ## Operación
 

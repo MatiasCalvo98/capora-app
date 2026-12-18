@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ActividadTaller } from "./actividad-taller";
 import { Capas } from "@/components/app/capas";
 import { CerrarSesion } from "@/components/app/cerrar-sesion";
 import { NavLateral } from "@/components/app/nav-lateral";
@@ -11,6 +12,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="relative min-h-dvh overflow-x-clip p-3 pb-28 sm:p-5 sm:pb-28 lg:pb-5">
       <Capas />
+      {supabaseConfigurado && <Suspense fallback={null}><ActividadTaller /></Suspense>}
       <div className="relative mx-auto flex max-w-[1400px] items-start gap-5">
         <NavLateral
           taller={

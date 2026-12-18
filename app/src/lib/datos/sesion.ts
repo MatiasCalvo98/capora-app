@@ -18,6 +18,10 @@ export const sesion = cache(async () => {
     .limit(1)
     .maybeSingle();
   if (error) throw error;
-  if (!miembro) throw new Error("Tu usuario no tiene un taller asociado.");
+  if (!miembro) {
+    const estado = await supabase.rpc("estado_admin");
+    if (estado.data === "suspendida") redirect("/suspendida");
+    throw new Error("Tu usuario no tiene un taller asociado.");
+  }
   return { supabase, usuario: data.user, tallerId: miembro.taller_id as string };
 });

@@ -3,7 +3,8 @@
 import { Comparador } from "@/components/app/comparador";
 import { agrupar } from "@/lib/inventario";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { medir } from "@/app/(publico)/metricas";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Resultado } from "@/lib/acciones";
@@ -125,6 +126,10 @@ export function Calculadora({ taller, impresoras, insumos, canales, inicial }: P
   const seleccionado = r?.precios.find((p) => p.canal.id === canalId);
   const precio = canalId ? seleccionado?.precio : r?.directo;
   const puedeGuardar = r && r.directo > 0 && impresora && filas.every((f) => f.insumoId !== "manual");
+  const calculada = Boolean(r && r.directo > 0);
+  useEffect(() => {
+    if (calculada) medir("calculadora");
+  }, [calculada]);
   const router = useRouter();
   const [resultado, guardar, guardando] = useActionState(async (_: Resultado, form: FormData) => {
     const respuesta = await guardarComoProducto({

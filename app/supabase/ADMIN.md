@@ -2,7 +2,7 @@
 
 ## Alta y baja de operadores
 
-Aplicar [la migración](migrations/20261218130000_administracion.sql) después de tienda en una base aislada. No crea operadores. Mantener `operacion` fuera de los esquemas expuestos en la API. Habilitar TOTP en Auth. La aplicación usa la sesión del usuario y la clave publicable.
+Aplicar [la migración](migrations/20261218132436_administracion.sql) después de tienda en una base aislada. No crea operadores. Mantener `operacion` fuera de los esquemas expuestos en la API. Habilitar TOTP en Auth. La aplicación usa la sesión del usuario y la clave publicable.
 
 1. Verificar con el responsable el UUID de su cuenta confirmada. La propiedad del taller, el plan y los metadatos de usuario no otorgan permisos.
 2. Con acceso SQL de mantenimiento, ejecutar únicamente la operación necesaria, reemplazando el marcador por el UUID que se acaba de verificar.

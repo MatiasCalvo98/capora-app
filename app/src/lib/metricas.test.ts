@@ -8,7 +8,7 @@ test("la medición valida origen, sesión y categorías y descarta datos privado
   const sesion=crypto.randomUUID();
   const enviar=(tipo:string,extra:Record<string,string>={})=>POST(new Request("https://example.test/descubri/metricas",{
     method:"POST",headers:{"x-capora-evento":tipo,"sec-fetch-site":"same-origin","x-capora-sesion":sesion,
-    "x-capora-origen":"meta","x-capora-campana":"ejemplo@correo.test","x-capora-medio":"1144444444",...extra},
+    "x-capora-origen":"meta","x-capora-campana":"ejemplo@correo.test","x-capora-medio":"1144444444","x-capora-anuncio":"pieza_a",...extra},
     body:"datos descartados",
   }));
   expect((await enviar("visita",{"sec-fetch-site":"cross-site"})).status).toBe(400);
@@ -19,7 +19,7 @@ test("la medición valida origen, sesión y categorías y descarta datos privado
   expect(rpc).not.toHaveBeenCalled();
   for(const tipo of ["visita","cotizacion","continuar","actividad","calculadora"]){
     expect((await enviar(tipo)).status).toBe(204);
-    expect(rpc).toHaveBeenLastCalledWith("medir_capora",{d:{tipo,sesion,origen:"meta",medio:null,campana:null}});
+    expect(rpc).toHaveBeenLastCalledWith("medir_capora",{d:{tipo,sesion,origen:"meta",medio:null,campana:null,anuncio:"pieza_a"}});
   }
   rpc.mockRejectedValueOnce(new Error("Sin conexión"));
   expect((await enviar("actividad")).status).toBe(204);

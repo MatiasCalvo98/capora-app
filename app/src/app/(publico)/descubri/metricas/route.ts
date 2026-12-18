@@ -38,6 +38,7 @@ export async function POST(request: Request) {
       await db.rpc("medir_capora",{d:{tipo,sesion:sesion.data,
         origen:etiqueta.parse(h.get("x-capora-origen")),medio:etiqueta.parse(h.get("x-capora-medio")),
         campana:etiqueta.parse(h.get("x-capora-campana")),
+        anuncio:etiqueta.parse(h.get("x-capora-anuncio")),
       }});
     }catch{
       // No registrar cabeceras, rutas ni datos de la cotización en logs de error.

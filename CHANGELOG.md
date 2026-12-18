@@ -1,5 +1,11 @@
 # Capora · Historial
 
+## Sprint 7B · Crecimiento en Capora Admin
+
+- Embudos de pieza, tienda y Connect. Activación semanal, tiempos al primer resultado y retención a 1, 7 y 30 días.
+- Segmentos y oportunidades con acceso a las fichas del taller.
+- Enlaces con etiquetas UTM, comparación de anuncios e inversión en pesos con historial de correcciones.
+
 ## Sprint 7A y medición del 7B · Capora Admin
 
 - Capora Admin con verificación en dos pasos, resumen por período, directorios, fichas vinculadas, suscripciones e historial de operaciones.

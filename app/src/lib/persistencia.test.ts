@@ -40,7 +40,7 @@ beforeAll(async () => {
     create role anon;
     alter default privileges in schema public grant execute on functions to anon, authenticated;
     create schema auth;
-    create table auth.users (id uuid primary key,email text,created_at timestamptz default now(),last_sign_in_at timestamptz,raw_user_meta_data jsonb);
+    create table auth.users (id uuid primary key,email text,created_at timestamptz default now(),last_sign_in_at timestamptz,raw_user_meta_data jsonb,email_confirmed_at timestamptz default now());
     create table auth.sessions(id uuid primary key,user_id uuid,aal text);
     create function auth.uid() returns uuid language sql stable as $$
       select case when current_setting('capora.actor',true)='visitante' then null
@@ -852,5 +852,43 @@ it("consolida sólo lo vencido sin identificadores y permite repetir la limpieza
     expect((await db.query("select tipo,total::int from operacion.historico")).rows).toEqual([{tipo:"visita",total:2}]);
     expect((await db.query("select sesion from operacion.eventos where sesion in ($1,$2,$3)",[id(881),id(882),id(883)])).rows).toEqual([{sesion:id(883)}]);
     expect((await db.query("select * from operacion.atribucion")).rows).toHaveLength(0);
+  }finally{await db.exec("rollback");}
+});
+
+it("7B vincula una visita con alta confirmada, respeta el orden y protege la inversión",async()=>{
+  const rpc=async(d:object)=>(await db.query<{r:import("./crecimiento").Medicion}>("select public.crecimiento_admin($1) r",[d])).rows[0].r;
+  await expect(rpc({dias:7})).rejects.toThrow();
+  await expect(db.query("select * from operacion.inversiones")).rejects.toThrow();
+  await db.exec("begin; reset role");
+  try{
+    await db.exec(`
+      insert into auth.sessions values ('${id(74)}','${id(99)}','aal2') on conflict do nothing;
+      insert into operacion.administradores(usuario) values ('${id(99)}');
+      insert into auth.users(id) values ('${id(908)}');
+      insert into operacion.eventos(sesion,fecha,tipo,origen,anuncio) values
+       ('${id(910)}',now()-interval '10 minutes','visita','test','pieza_a'),
+       ('${id(910)}',now()-interval '5 minutes','cotizacion','test','pieza_a');
+      insert into operacion.atribucion(usuario,sesion) values ('${id(908)}','${id(910)}');
+      insert into operacion.eventos(usuario,taller,tipo,fecha)
+       select user_id,taller_id,'presupuesto',now() from taller_miembros where user_id='${id(908)}';
+      insert into operacion.eventos(usuario,taller,tipo,fecha)
+       select user_id,taller_id,'producto',now()+interval '1 minute' from taller_miembros where user_id='${id(908)}';
+      set local capora.aal='aal2'; set role authenticated`);
+    const d=await rpc({dias:30});
+    expect(d.campanas.find(c=>c.origen==="test")).toMatchObject({anuncio:"pieza_a",visitas:1,registrados:1,productos:1,presupuestos:0,activados:1});
+    expect(d.minutosPublicos).toBe(5);
+    await db.exec(`reset role; insert into operacion.eventos(usuario,taller,tipo,fecha,dia)
+      select user_id,taller_id,'presupuesto',now()+interval '1 day',operacion.hoy()+1 from taller_miembros where user_id='${id(908)}';
+      set role authenticated`);
+    expect((await rpc({dias:30})).campanas.find(c=>c.origen==="test")?.presupuestos).toBe(1);
+    const gasto={accion:"inversion",dia:d.hoy,origen:"test",medio:"social",campana:"beta",anuncio:"pieza_a",pesos:12000,solicitud:id(911)};
+    await rpc(gasto);await rpc(gasto);
+    expect((await rpc({dias:30})).gastos).toHaveLength(1);
+    await rpc({...gasto,pesos:9000,solicitud:id(912)});
+    expect((await rpc({dias:7})).gastos).toMatchObject([{pesos:9000}]);
+    await db.exec("savepoint invalido");
+    await expect(rpc({...gasto,anuncio:"dato@privado",solicitud:id(913)})).rejects.toThrow();
+    await db.exec("rollback to invalido;set local capora.aal='aal1'");
+    await expect(rpc(gasto)).rejects.toThrow();
   }finally{await db.exec("rollback");}
 });

@@ -30,7 +30,7 @@ export type Detalle = {
   renovaciones:{estado:string;fecha:string}[];
 };
 export type Lista = {total:number; filas:(Usuario|Taller|Registro)[]};
-export type Seccion = "resumen"|"usuarios"|"talleres"|"suscripciones"|"actividad"|"auditoria";
+export type Seccion = "resumen"|"usuarios"|"talleres"|"suscripciones"|"actividad"|"auditoria"|"crecimiento";
 export const acciones = {
   cortesia:"Regalar Pro", retirar:"Retirar cortesía", extender:"Extender prueba",
   suspender:"Suspender acceso", reactivar:"Reactivar acceso",

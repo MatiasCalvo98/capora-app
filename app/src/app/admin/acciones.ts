@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { crearClienteServidor } from "@/lib/supabase/server";
+import type { Medicion, Gasto } from "@/lib/crecimiento";
 import { acciones, type Accion, type Lista, type Resumen, type Detalle } from "./datos";
 
 const periodo=z.union([z.literal(7),z.literal(30),z.literal(90)]);
@@ -16,6 +17,24 @@ async function consultar<T>(d:object):Promise<T|null>{
 
 export async function resumen(dias:number){
   return consultar<Resumen>({dias:periodo.parse(dias)});
+}
+
+export async function crecimiento(dias:number):Promise<Medicion|null>{
+  const db=await crearClienteServidor();
+  const {data,error}=await db.rpc("crecimiento_admin",{d:{dias:periodo.parse(dias)}});
+  return error?null:data;
+}
+
+const etiqueta=z.string().trim().toLowerCase().regex(/^[a-z0-9_-]{1,48}$/).refine(v=>!/[0-9]{8}/.test(v));
+export async function invertir(gasto:Gasto,solicitud:string){
+  const valido=z.strictObject({
+    origen:etiqueta,medio:etiqueta,campana:etiqueta,anuncio:etiqueta,
+    dia:z.iso.date(),pesos:z.int().min(0).max(1000000000),solicitud:z.uuid(),
+  }).safeParse({...gasto,solicitud});
+  if(!valido.success)return false;
+  const db=await crearClienteServidor();
+  const {data,error}=await db.rpc("crecimiento_admin",{d:{...valido.data,accion:"inversion"}});
+  return !error&&data===true;
 }
 export async function listar(vista:string,pagina:number,buscar:string,filtro:string,dias:number){
   return consultar<Lista>(z.object({

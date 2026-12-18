@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Activity, ArrowUpRight, Building2, CreditCard, LayoutGrid, RefreshCw, ScrollText, Users } from "lucide-react";
+import { Activity, ArrowUpRight, Building2, CreditCard, LayoutGrid, RefreshCw, ScrollText, Users, TrendingUp } from "lucide-react";
+import { Crecimiento } from "./crecimiento";
 import { resumen } from "./acciones";
 import { fecha, type Resumen, type Seccion } from "./datos";
 import { Actividad, Inicio, Suscripciones } from "./indicadores";
@@ -10,6 +11,7 @@ import { Directorio } from "./directorio";
 const secciones=[
   ["resumen","Resumen",LayoutGrid],["usuarios","Usuarios",Users],["talleres","Talleres",Building2],
   ["suscripciones","Suscripciones",CreditCard],["actividad","Actividad",Activity],["auditoria","Auditoría",ScrollText],
+  ["crecimiento","Crecimiento",TrendingUp],
 ] as const;
 
 export function Panel({inicial,preview}:{inicial:Resumen;preview:boolean}){
@@ -40,14 +42,15 @@ export function Panel({inicial,preview}:{inicial:Resumen;preview:boolean}){
         <button disabled={pendiente} aria-label="Actualizar datos" title={fecha(datos.fecha,true)} className="px-3" onClick={()=>cargar(dias)}><RefreshCw size={16} className={pendiente?"animate-spin":""}/></button>
       </div>
     </div>
-    <nav aria-label="Administración" className="glass-strong grid min-w-0 grid-cols-3 gap-1 rounded-2xl p-1.5 md:flex md:w-fit md:rounded-full">
+    <nav aria-label="Administración" className="glass-strong grid min-w-0 grid-cols-3 gap-1 rounded-2xl p-1.5 lg:flex lg:w-fit lg:rounded-full">
       {secciones.map(([k,label,Icono])=><button key={k} aria-pressed={k===seccion} onClick={()=>abrir(k)}
-        className="flex items-center justify-center gap-2 rounded-xl px-1 py-2.5 text-xs font-medium text-ink-muted transition-colors hover:text-ink aria-pressed:bg-rinde-bg aria-pressed:text-brand-text md:rounded-full md:px-3 md:text-[13px] lg:px-5">
+        className="flex items-center justify-center gap-2 rounded-xl px-1 py-2.5 text-xs font-medium text-ink-muted transition-colors last:col-span-3 last:text-brand-text hover:text-ink aria-pressed:bg-rinde-bg aria-pressed:text-brand-text md:rounded-full md:px-3 md:text-[13px] xl:px-5">
         <Icono size={16} className="hidden sm:block"/>{label}
       </button>)}
     </nav>
     {error&&<p role="alert">No pudimos actualizar los datos. Revisá tu conexión y volvé a ingresar.</p>}
-    {seccion==="resumen"?<Inicio datos={datos} abrir={abrir}/>:seccion==="actividad"?<Actividad datos={datos}/>:
+    {seccion==="crecimiento"?<Crecimiento dias={dias} version={datos.fecha} preview={preview} alCambiar={()=>cargar(dias)}/>:
+      seccion==="resumen"?<Inicio datos={datos} abrir={abrir}/>:seccion==="actividad"?<Actividad datos={datos}/>:
       seccion==="suscripciones"?<Suscripciones datos={datos} abrir={abrir}/>:
       <Directorio key={seccion+filtro} version={datos.fecha} vista={seccion} inicial={filtro} dias={dias} alCambiar={()=>cargar(dias)}/>}
     <footer className="flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted">

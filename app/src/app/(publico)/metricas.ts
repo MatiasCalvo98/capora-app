@@ -30,6 +30,7 @@ export function medir(evento:Evento){
       headers["X-Capora-Origen"]=etiqueta(params.get("utm_source"));
       headers["X-Capora-Medio"]=etiqueta(params.get("utm_medium"));
       headers["X-Capora-Campana"]=etiqueta(params.get("utm_campaign"));
+      headers["X-Capora-Anuncio"]=etiqueta(params.get("utm_content"));
     }
     void fetch("/descubri/metricas",{
       method:"POST",headers,credentials:visitante?"omit":"same-origin",referrerPolicy:"no-referrer",keepalive:true,

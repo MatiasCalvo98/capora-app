@@ -2,7 +2,7 @@
 
 ## Sprint 7B · Crecimiento
 
-En revisión local. [Capora Admin](app/supabase/ADMIN.md#crecimiento--sprint-7b) incorpora conversión por recorrido, retención por semana de alta, segmentos de talleres, inversión y variantes de anuncios, y oportunidades comerciales. Antes del pase, verificar la nueva migración con una cuenta común y una administradora, el segundo factor y la captura de una visita etiquetada. La inversión se carga a mano y las alertas se consultan en el panel.
+[Capora Admin](app/supabase/ADMIN.md#crecimiento--sprint-7b) incorpora conversión por recorrido, retención por semana de alta, segmentos de talleres, inversión y variantes de anuncios, y oportunidades comerciales. La inversión se carga a mano y las alertas se consultan en el panel. La medición por anuncio comienza con el 7B. Para revisar la retención a 30 días, elegir la vista de 90 días y esperar a que los primeros talleres completen el período.
 
 ## Sprint 7A · Capora Admin y medición del 7B
 

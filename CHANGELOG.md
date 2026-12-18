@@ -1,6 +1,6 @@
 # Capora · Historial
 
-## Sprint 7B · Crecimiento en revisión local
+## Sprint 7B · Crecimiento en Capora Admin
 
 - Embudos de pieza, tienda y Connect. Activación semanal, tiempos al primer resultado y retención a 1, 7 y 30 días.
 - Segmentos y oportunidades con acceso a las fichas del taller.

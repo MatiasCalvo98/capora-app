@@ -6,6 +6,7 @@ export const fallo = (mensaje: string): Resultado => ({ ok: false, mensaje, vez:
 
 /** Traduce errores de Supabase a algo entendible. */
 export function falloBase(error: { message?: string; code?: string } | null): Resultado {
+  if (error?.code === "P5100") return fallo(error.message ?? "Revisá los límites en Mi plan.");
   if (error?.code === "P3001") return fallo("Revisá los materiales, las cantidades y el motivo.");
   if (error?.code === "P3002") return fallo("No alcanza el stock físico. Revisá las cantidades o cargá la reposición.");
   if (error?.code === "P3003") return fallo("Confirmá el consumo de cada insumo reservado. Si no lo usaste, indicá 0.");

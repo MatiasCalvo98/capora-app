@@ -1,5 +1,6 @@
 "use client";
 
+import { registrarImportacion } from "../plan/acciones";
 import { useRef, useState } from "react";
 import { FileUp, TriangleAlert } from "lucide-react";
 import { abrir3mf, Error3mf, datosDePlacas, sumarPlacas, type PlacaProyecto, type Proyecto3mf } from "@/lib/tresmf";
@@ -15,7 +16,7 @@ export type DatosImportados = ReturnType<typeof datosDePlacas> & {
 const gramos = (g: number) => `${g.toLocaleString("es-AR", { maximumFractionDigits: 3 })} g`;
 
 /** Al cambiar de placa dentro del mismo archivo se pueden conservar las bobinas elegidas. */
-export function Importar3mf({ onImportar }: { onImportar: (d: DatosImportados, mismoArchivo: boolean) => void }) {
+export function Importar3mf({ onImportar, taller = false }: { taller?: boolean; onImportar: (d: DatosImportados, mismoArchivo: boolean) => void }) {
   const entrada = useRef<HTMLInputElement>(null);
   const [proyecto, setProyecto] = useState<Proyecto3mf | null>(null);
   const [seleccion, setSeleccion] = useState<number[]>([]);
@@ -40,6 +41,10 @@ export function Importar3mf({ onImportar }: { onImportar: (d: DatosImportados, m
     setCargando(true);
     try {
       const p = await abrir3mf(archivo);
+      if (taller && p.laminado && p.placas.length > 0) {
+        const mensaje=await registrarImportacion(crypto.randomUUID());
+        if(mensaje){setError(mensaje);return;}
+      }
       setProyecto(p);
       aplicar(p, p.placas.map((x) => x.indice));
     } catch (e) {

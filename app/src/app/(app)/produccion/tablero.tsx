@@ -484,7 +484,7 @@ function Conexion({ datos }: Props) {
               <p className={nota}>{vinculada ? "Vinculada" : "Pendiente de vinculación"}</p>
             </div>
             <div className={fila}>
-              <Operacion
+              {!vinculada&&!datos.puedeVincular?<Link href="/plan" className={link}>Sumar otra conexión con Pro →</Link>:<Operacion
                 campos={{ maquina: m.id }}
                 accion="codigo"
                 texto="Vincular"
@@ -494,7 +494,7 @@ function Conexion({ datos }: Props) {
                 {vinculada
                   ? "Al usar el nuevo código se reemplazará la conexión anterior."
                   : "Usá este código solo en tu propia PC."}
-              </Operacion>
+              </Operacion>}
               {vinculada && (
                 <Operacion campos={{ maquina: m.id }} accion="revocar" texto="Revocar" boton="Revocar acceso">
                   Se interrumpirá el seguimiento de esta máquina. Se conserva el historial y la impresora sigue
@@ -770,7 +770,7 @@ export function Tablero({ datos, pedido, vista }: Props & { pedido: string; vist
         </>
       )}
       {(tab === "cola" || tab === "calendario") && (
-        <EnCola datos={datos} calendario={tab === "calendario"} pedido={pedido} />
+        tab==="calendario"&&!datos.pro ? <Panel titulo="Calendario de producción" descripcion="Con Pro podés organizar tandas por máquina y anticipar fechas de entrega. Tu cola actual sigue disponible."><Link className={link} href="/plan">Ver Mi plan →</Link></Panel> : <EnCola datos={datos} calendario={tab === "calendario"} pedido={pedido} />
       )}
       {tab === "historial" && <Historial datos={datos} pedido={pedido} />}
       {tab === "connect" && <Conexion datos={datos} />}

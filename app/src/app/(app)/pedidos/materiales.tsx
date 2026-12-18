@@ -5,6 +5,7 @@ import { Panel } from "@/components/ui/panel";
 import { Campo, Campos, Selector } from "@/components/ui/campo";
 import { FormAccion } from "@/components/ui/form-accion";
 import { historiaPedido, leerInventario, type Inventario, type SaldoStock } from "@/lib/datos/inventario";
+import { leerPlan } from "@/lib/datos/suscripcion";
 import { leerImpresoras } from "@/lib/datos/leer";
 import { formatImporte, formatDuracion } from "@/lib/format";
 import { agrupar, cantidadTexto, type MaterialStock } from "@/lib/inventario";
@@ -28,7 +29,7 @@ export async function Disponibilidad({lineas}:{lineas:MaterialStock[]}) {
   if(!inv.materiales.length) return null;
   if(!lista.length) return <Panel titulo="Sin materiales asociados"
     descripcion="Este presupuesto no genera reservas. Podés registrar el consumo manualmente desde el pedido." />;
-  return <Panel titulo="Materiales para este presupuesto" descripcion="Se reservan cuando confirmás el pedido. Podés aceptarlo aunque falte material.">
+  return <Panel titulo="Materiales para este presupuesto" descripcion={(await leerPlan()).pro?"Se reservan cuando confirmás el pedido. Podés aceptarlo aunque falte material.":"En Maker podés registrar el consumo manualmente al terminar."}>
     {lista.map(m=>{
       const s=inv.stock.get(m.insumo);
       if(!s) return <Link className="block py-2 text-sm text-ink-muted" key={m.insumo} href={`/insumos/${m.insumo}`}>

@@ -39,6 +39,10 @@ export function Indicador({ paso }: { paso: number }) {
     <div aria-hidden>{[0,1,2,3].map(i => <Bobina key={i}/>)}</div>
     <span>80% reservado</span>
   </div>;
+  if (paso === 3) return <div className={a.cobro}>
+    <span>Placa 13</span><span>65% impresa</span>
+    <div><i style={{width:"65%"}}/></div>
+  </div>;
   return <div className={a.beneficio}>
     <div aria-hidden>{Array.from({ length: 30 }, (_, i) => <i key={i} style={{ animationDelay: i * 18 + "ms" }}/>)}</div>
     <span>{formatPct(112000 / 225000)} de margen</span>

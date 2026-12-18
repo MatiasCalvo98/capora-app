@@ -5,7 +5,7 @@ import { useInView } from "motion/react";
 import { Indicador, Margen } from "./indicadores";
 import a from "./movimiento.module.css";
 import Link from "next/link";
-import { ArrowRight, Pause, Play, Boxes, Calculator, ChartNoAxesCombined, ClipboardList, FileText, PackageCheck, Percent, RotateCcw, Store } from "lucide-react";
+import { ArrowRight, Pause, Play, Printer, Boxes, Calculator, ChartNoAxesCombined, ClipboardList, FileText, PackageCheck, Percent, RotateCcw, Store } from "lucide-react";
 import { formatARS, formatImporte } from "@/lib/format";
 import { PrecioVenta, usePrecio, useReducirMovimiento } from "./portada";
 import { simularVenta, venta as inicial } from "@/lib/primera-cotizacion";
@@ -32,7 +32,7 @@ export function Ejemplo() {
     <div>
       <p className={s.etiqueta}><Calculator size={17}/> Probá con el florero</p>
       <h2>“¿Me hacés precio?”</h2>
-      <p>Antes de decir que sí, fijate cuánto te queda. Combiná estas situaciones y mirá cómo cambia tu ganancia.</p>
+      <p>Le bajás un 10% para cerrar la venta. La tienda te cobra comisión. Y a tres horas de terminar, falla la placa. Activá cada imprevisto y mirá cuánto te queda.</p>
       <PrecioVenta/>
       <div className={s.interruptores}>{situaciones.map(({ icono: Icono, titulo, detalle }, i) =>
         <button key={titulo} aria-pressed={activo[i]} onClick={() => cambiar(activo.map((v, j) => i === j ? !v : v))}>
@@ -67,16 +67,19 @@ export function Ejemplo() {
 }
 
 const pasos = [
-  { icono: FileText, nombre: "Presupuestos", pregunta: "¿Cuánto le paso por 20?",
-    texto: "Simulá cantidades y descuentos según las placas que necesitás. Mandá un PDF con el precio y la seña, sin mostrar tus costos.",
+  { icono: FileText, nombre: "Presupuestos", pregunta: "“Si te pido 20, ¿me mejorás el precio?”",
+    texto: "Hacé la cuenta antes de responder por WhatsApp. Capora calcula cuántas placas necesitás y cuánto te deja el descuento. Enviá el precio y la seña en PDF.",
     dato: "Total del presupuesto", monto: "$225.000", filas: [["20 floreros × $12.500", "$250.000"], ["Descuento del 10%", "−$25.000"], ["Seña solicitada · 30%", "$67.500"]] },
-  { icono: ClipboardList, nombre: "Pedidos", pregunta: "¿Me pagó la seña o me dijo que la iba a pagar?",
+  { icono: ClipboardList, nombre: "Pedidos", pregunta: "¿Me pagó la seña o me mandó un “ya te transfiero”?",
     texto: "Convertí el presupuesto en pedido. Registrá cada cobro y consultá qué te falta entregar y cuánto te deben, sin revolver chats.",
     dato: "Saldo por cobrar", monto: "$157.500", filas: [["Pedido de 20 floreros", "En producción"], ["Total acordado", "$225.000"], ["Seña recibida", "$67.500"]] },
-  { icono: Boxes, nombre: "Inventario", pregunta: "¿Me alcanza el lila para el viernes?",
-    texto: "Cuando aceptás el pedido, Capora reserva el material. Ves cuánto queda libre para la próxima venta y qué necesitás reponer.",
+  { icono: Boxes, nombre: "Inventario", pregunta: "¿Me alcanza el lila o ya lo prometí en otro pedido?",
+    texto: "Cuando aceptás el pedido, Pro reserva el material. Ves cuánto queda libre para la próxima venta y qué necesitás reponer.",
     dato: "PLA lila disponible", monto: "800 g", filas: [["En el estante", "4.000 g"], ["Reservado · 20 floreros", "3.200 g"], ["Consumo por florero", "160 g"]] },
-  { icono: ChartNoAxesCombined, nombre: "Rentabilidad", pregunta: "¿Me conviene volver a hacer este pedido?",
+  { icono: Printer, nombre: "Connect", pregunta: "¿La máquina sigue imprimiendo o se frenó hace una hora?",
+    texto: "Mirá el avance y los avisos de tu A1 mini o A1 desde Capora. Podés vincular la impresión al pedido después. Connect funciona con una PC Windows en el taller.",
+    dato: "Avance de la placa actual", monto: "65%", filas: [["Bambu Lab A1", "Imprimiendo"], ["Floreros terminados", "12 de 20"], ["Tiempo restante de placa", "1 h 24 min"]] },
+  { icono: ChartNoAxesCombined, nombre: "Rentabilidad", pregunta: "Vendí los 20. ¿Me conviene repetirlo al mismo precio?",
     texto: "Compará lo que esperabas ganar con el resultado al entregar. Incluí las fallas y los cargos reales para elegir qué imprimir la próxima vez.",
     dato: "Ganancia del pedido", monto: "$112.000", filas: [["Venta directa", "$225.000"], ["Producción y embalaje", "−$108.800"], ["Una reimpresión", "−$4.200"]] },
 ];
@@ -95,7 +98,7 @@ export function Recorrido() {
   };
   return <section className={s.recorrido} id="taller">
     <p className={s.etiqueta}><PackageCheck size={18}/> Un pedido de 20 floreros</p>
-    <h2>Del primer mensaje al último cobro.</h2>
+    <h2>El cliente ya dijo que sí. ¿Llegás al viernes?</h2>
     <div className={a.controles}>
       <div className={s.pasos}>{pasos.map(({ icono: Icono, nombre }, i) =>
         <button key={nombre} aria-pressed={indice === i} onClick={() => seleccionar(i)}>

@@ -22,6 +22,7 @@ export default function Publico({ children }: { children: React.ReactNode }) {
         <Marca/>
         <nav aria-label="Conocé Capora">
           <a href={base + "#ejemplo"}>Cómo funciona</a>
+          <Link href="/cotizar#meta">Objetivo mensual</Link>
           <a href={base + "#taller"}>Funciones</a>
           <a href={base + "#planes"}>Planes</a>
           <a href={base + "#preguntas"}>Preguntas</a>

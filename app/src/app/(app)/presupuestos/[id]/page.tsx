@@ -120,6 +120,7 @@ async function Contenido({
           <summary className="cursor-pointer font-semibold text-brand-text">{p.estado === "aceptado" ? "Crear pedido" : "Lo aceptó"} · {formatImporte(r.total)}</summary>
           {r.total <= 0 ? <p className="mt-3 text-sm">Agregá un ítem con precio antes de crear el pedido.</p> :
             <FormAccion className="mt-4" accion={aceptar.bind(null, p.id, aCentavos(r.total))} textoBoton="Confirmar y crear pedido">
+            {taller.plan!=="pro"&&<p className="mt-3 text-sm text-ink-muted">En Maker el pedido se crea sin reservar materiales. <Link href="/plan" className="font-semibold text-brand-text">Ver reservas con Pro →</Link></p>}
               <p className="text-sm">{p.cliente?.nombre ?? "Sin cliente"} · {formatImporte(r.total)} en {r.lineas.length} {r.lineas.length === 1 ? "ítem" : "ítems"}.
                 El acuerdo se guardará sin cambios. Registrá la seña en el pedido cuando la recibas.</p>
               {vencido && <p className="text-sm text-justo-fg">La fecha de validez ya pasó. Revisá los importes antes de aceptar.</p>}

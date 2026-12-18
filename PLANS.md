@@ -1,8 +1,39 @@
 # Capora · Planes de suscripción
 
-## Estado actual
+Para preparar la oferta del Sprint 5B, consultar el [análisis de competidores, ejemplos y búsquedas pendientes en Meta](COMPETENCIA.md).
 
-El tipo [Plan](app/src/lib/datos/tipos.ts) admite `gratis` y `pro`. El plan del taller interviene en la personalización del logo del presupuesto. La siguiente tabla es una hipótesis de producto. Los límites todavía requieren validación e implementación.
+## Sprint 5B · Oferta en la rama de desarrollo
+
+Los importes son una propuesta en pesos argentinos. La preview permite simular el recorrido sin tarjeta. El cobro real requiere una configuración separada y pruebas del proveedor.
+
+| Función | Maker · $0 | Pro · $15.900 al mes |
+| --- | --- | --- |
+| Calculadora y comparación pública | Sin límite | Sin límite |
+| Archivos 3MF en la calculadora del taller | 10 por mes | Sin límite |
+| Presupuestos y pedidos nuevos | 10 de cada uno por mes | Sin límite |
+| Productos activos y clientes | 15 y 20 | Sin límite |
+| Tienda y fotos | 5 publicaciones, 2 fotos por pieza | Publicaciones ilimitadas, 8 fotos por pieza |
+| Difusión | Enlace y QR de tienda y producto, WhatsApp, identidad básica | También portada, color propio y opción de ocultar la marca de Capora |
+| Ventas desde la tienda | Consultas individuales y encargos a medida, visitas y clics | También carrito, promociones, pedidos desde la bandeja y ranking por pieza |
+| Impresoras activas y vínculos de Connect | 2 y 1 | Sin tope comercial, sujeto a compatibilidad |
+| PDF | Con marca Capora | Logo propio opcional |
+| Stock y planificación | Registro manual, consulta de cola | Reservas automáticas, tandas nuevas y calendario |
+| Rentabilidad | Resumen, cobros y detalle por pedido | También rankings, análisis de fallas y alertas de margen |
+| Historial y exportación | Sí | Sí |
+
+Durante la beta todos los talleres tienen Pro gratis, sin tarjeta, sin vencimiento y sin cobros. El inicio de prueba queda pendiente. Para el lanzamiento comercial, iniciar los 14 días completos de los talleres en beta y activar el período para las altas nuevas. Conservar las cortesías permanentes. Los precios y beneficios comerciales de este documento no están activos durante la beta.
+
+La oferta inicial reserva hasta 100 lugares a $11.900 por mes durante seis cuotas. El precio del contrato se comprueba en el servidor. Tras la sexta cuota, la integración pide la baja de la renovación. Continuar a $15.900 exige una nueva autorización. Sin pago, al vencer el acceso el taller vuelve a Maker. Para el caso de 25 pedidos y $1.500 adicionales por pedido, la mejora hipotética es $25.600 el primer mes y $283.200 en doce meses con renovación.
+
+El mes de uso cambia el día 1 en Argentina. Solo cuentan los 3MF laminados que se abren correctamente en la calculadora del taller. Cambiar de placa no vuelve a contar el archivo. La lectura es local. Se envía un identificador de operación. Se puede seguir cotizando a mano o usar la calculadora pública. Eliminar un presupuesto no reinicia su cupo.
+
+Los registros históricos, las reservas vigentes y las conexiones existentes se conservan al bajar de plan. Se controlan nuevas altas y reactivaciones. El titular puede exportar el contenido del taller en JSON. Connect admite una A1 mini y una A1 o A1 Combo por PC Windows. La prueba local de suscripciones está separada del monitor instalado.
+
+El código de referido se ingresa antes del primer pago. Si transcurren 30 días sin pedido de devolución, se acredita un mes a ambos talleres. El beneficio se canjea en Maker, sin renovación pendiente. La garantía registra solicitudes dentro de los primeros 30 días y requiere revisión humana. Ver [operación y pruebas de suscripciones](app/supabase/SUSCRIPCIONES.md).
+
+## Hipótesis anterior y opciones futuras
+
+La siguiente comparación queda como antecedente. Studio, el plan anual y el catálogo público se evalúan más adelante.
 
 | Función | Maker | Pro | Studio |
 | --- | --- | --- | --- |
@@ -20,8 +51,6 @@ El tipo [Plan](app/src/lib/datos/tipos.ts) admite `gratis` y `pro`. El plan del 
 | Reportes | Básicos | Rentabilidad y alertas | Equipo, integraciones y automatizaciones |
 | Exportar datos propios | Sí | Sí | Sí |
 
-## Decisiones por validar
+## Antes de publicar
 
-- Evaluar un nivel gratuito, dos pagos, prueba de Pro por 14 días sin tarjeta y opción anual. Validar precios con talleres antes de publicarlos.
-- Definir cómo se cuentan las importaciones fallidas, las acciones repetidas y el reinicio mensual por taller. Al bajar de plan, preservar el historial y permitir exportarlo.
-- Definir la equivalencia de Maker con `gratis` y la incorporación de Studio. Centralizar capacidades, aplicar límites en el servidor y probar permisos por taller antes de habilitar cobros.
+Validar la disposición a pagar con talleres, el precio de renovación, las condiciones de la garantía, la propuesta anual y la incorporación futura de Studio. Confirmar la operación de Mercado Pago en un entorno de prueba independiente.

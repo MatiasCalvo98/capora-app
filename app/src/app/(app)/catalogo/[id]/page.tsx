@@ -34,6 +34,7 @@ async function Contenido({ params }: { params: PageProps<"/catalogo/[id]">["para
       <Link href="/catalogo" className="px-1 text-[13px] font-semibold text-ink-muted hover:text-ink">← Catálogo</Link>
       <Encabezado
         titulo={producto.nombre}
+        acciones={<Link className="rounded-full bg-surface-sunken px-4 py-2 text-sm font-semibold" href={"/tienda?producto="+producto.id}>Ficha de tienda →</Link>}
         bajada={[
           producto.unidadesPorPlaca > 1 ? `Placa de ${producto.unidadesPorPlaca}` : "1 por placa",
           producto.minutosImpresion > 0 ? formatDuracion(producto.minutosImpresion) : null,

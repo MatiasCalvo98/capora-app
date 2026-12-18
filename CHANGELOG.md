@@ -1,5 +1,23 @@
 # Capora · Historial
 
+## Sprints 5B y 6A · Beta gratuita
+
+Todos los talleres acceden a Pro sin iniciar el plazo de prueba. No se habilitan cobros. La página de planes y el simulador de margen reflejan el acceso gratuito.
+
+### Sprint 6A · Tienda
+
+- Panel de Tienda con fichas vinculadas al Catálogo, fotos optimizadas, avisos de costos y controles Maker y Pro.
+- Enlace público por taller y por pieza, QR, búsqueda, variantes, promociones, carrito y mensajes de WhatsApp.
+- Consultas con imagen privada y conversión a pedido con confirmación del taller. El pedido usa el precio acordado, la receta vigente y las reservas de inventario de Capora. Sin cobros automáticos.
+- [Operación y pruebas de la tienda](app/supabase/TIENDA.md).
+
+### Sprint 5B · Suscripciones
+
+- Maker y prueba de Pro de 14 días preparados para la etapa comercial, uso por taller, beneficios de invitación y exportación del historial.
+- Mi plan, solicitud de devolución, baja de renovación y simulador limitado al entorno de prueba. Adaptador de Mercado Pago desactivado por defecto.
+- La portada simula el margen recuperado sin descontar cuotas durante la beta. El ejemplo de venta incluye Connect. La calculadora permite proyectar piezas y horas para alcanzar el objetivo mensual.
+- En las altas sucesivas se reinician juntos los campos controlados, incluido el modelo de impresora con su consumo.
+
 ## Sprint 5C · Producción y Capora Connect
 
 - El instalador de Windows para el sitio HTTPS se incluye en Capora y se descarga desde Producción → Connect. El botón informa que el archivo todavía no está firmado. Se pospone Microsoft Store.

@@ -41,7 +41,10 @@ beforeAll(async () => {
     alter default privileges in schema public grant execute on functions to anon, authenticated;
     create schema auth;
     create table auth.users (id uuid primary key);
-    create function auth.uid() returns uuid language sql stable as $$ select '${id(99)}'::uuid $$;
+    create function auth.uid() returns uuid language sql stable as $$
+      select case when current_setting('capora.actor',true)='visitante' then null
+        else coalesce(nullif(current_setting('capora.actor',true),''),'${id(99)}')::uuid end
+    $$;
     create function auth.jwt() returns jsonb language sql stable as $$ select '{"role":"authenticated"}'::jsonb $$;
     create schema storage;
     create table storage.buckets (id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
@@ -80,6 +83,8 @@ beforeAll(async () => {
       ('${id(7)}','${id(2)}','Otra','filamento','g',1000);
     insert into insumo_precios(insumo_id,precio_presentacion_centavos) values
       ('${id(5)}',1800000), ('${id(6)}',3000000), ('${id(7)}',2000000);
+    -- Sólo el primer taller ensaya la etapa comercial con su prueba ya iniciada.
+    update capora_privada.suscripciones set prueba=now() where taller_id='${id(1)}';
     grant usage on schema public,auth to authenticated;
     set role authenticated;
   `);
@@ -464,4 +469,288 @@ it("permite un gasto puntual sin fecha de fin y evita convertirlo en una serie",
     .rejects.toMatchObject({code:"23514"});
   const {rows}=await db.query("select monto_centavos::int,hasta,anulado from gastos_taller where id=$1",[id(76)]);
   expect(rows).toEqual([{monto_centavos:10000,hasta:null,anulado:false}]);
+});
+
+const plan = async(n=1) => (await db.query<{f:Record<string,unknown>}>("select public.mi_plan($1) f",[id(n)])).rows[0].f;
+it("la beta cubre talleres existentes y nuevos sin consumir prueba ni habilitar cobros",async()=>{
+  await db.exec("begin");
+  try{
+    expect(await plan(2)).toMatchObject({estado:"beta",pro:true,dias:0,hasta:null,renovacion:null});
+    await db.exec("reset role");
+    expect((await db.query("select capora_privada.pro($1) pro,prueba from capora_privada.suscripciones where taller_id=$1",[id(90)])).rows).toEqual([{pro:true,prueba:null}]);
+    await db.exec("savepoint pago");
+    await expect(db.query("select public.facturacion($1,$2)",[id(2),{accion:"reservar",referencia:id(55),precio:11900}])).rejects.toThrow();
+    await db.exec("rollback to pago;set role authenticated");
+    for(let i=0;i<12;i++)await db.query("select public.registrar_3mf($1,$2)",[id(2),id(700+i)]);
+    expect(await plan(2)).toMatchObject({pro:true,estado:"beta",uso:{archivos:12}});
+    await db.exec("reset role;update capora_privada.suscripciones set prueba=now() where prueba is null;set role authenticated");
+    expect(await plan(2)).toMatchObject({estado:"prueba",pro:true,dias:14});
+  }finally{await db.exec("rollback")}
+});
+
+it("aísla el plan, protege el pago y comparte una sola prueba entre miembros",async()=>{
+  expect(await plan()).toMatchObject({estado:"prueba",pro:true,duenio:true});
+  await expect(plan(9)).rejects.toThrow();
+  await expect(db.query("select public.facturacion($1,$2)",[id(1),{}])).rejects.toThrow(/permission denied/);
+  await expect(db.query("update capora_privada.suscripciones set hasta=now()")).rejects.toThrow();
+});
+
+it("al vencer vuelve a Maker, conserva historial y limita las altas y reintentos del mes",async()=>{
+  await db.exec("begin; reset role; update capora_privada.suscripciones set prueba=now()-interval '15 days'; set role authenticated;");
+  try {
+    expect(await plan(2)).toMatchObject({estado:"maker",pro:false});
+    for(let i=0;i<10;i++) await db.query("select public.registrar_3mf($1,$2)",[id(2),id(i)]);
+    await db.query("select public.registrar_3mf($1,$2)",[id(2),id(1)]);
+    expect(await plan(2)).toMatchObject({uso:{archivos:10}});
+    await db.exec("savepoint limite");
+    await expect(db.query("select public.registrar_3mf($1,$2)",[id(2),id(55)])).rejects.toThrow(/Maker/);
+    await db.exec("rollback to limite");
+    await db.query("insert into productos(taller_id,nombre) select $1,'Producto '||i from generate_series(1,15) i",[id(2)]);
+    await db.exec("savepoint producto");
+    await expect(db.query("insert into productos(taller_id,nombre) values($1,'Producto 16')",[id(2)])).rejects.toThrow(/Maker/);
+    await db.exec("rollback to producto");
+    expect(await plan(2)).toMatchObject({uso:{productos:15}});
+    await db.query("insert into productos(taller_id,nombre) values($1,'Otro taller')",[id(1)]);
+  } finally {await db.exec("rollback");}
+});
+
+it("un pago repetido se acredita una vez y cancelar preserva el período abonado",async()=>{
+  await db.exec("begin;reset role");
+  try {
+    const fact = (p:object)=>db.query("select public.facturacion($1,$2)",[id(1),p]);
+    await fact({accion:"reservar",referencia:id(55),precio:11900});
+    await fact({accion:"asociar",referencia:id(55),contrato:"mp1"});
+    const pago={accion:"pago",contrato:"mp1",pago:"p1",precio:11900};
+    await fact(pago);
+    const original=await plan();
+    await fact(pago);
+    await fact({accion:"cancelar",contrato:"mp1"});
+    expect(await plan()).toMatchObject({pro:true,estado:"cancelado",hasta:original.hasta,cuotas:1});
+  } finally {await db.exec("rollback");}
+});
+
+it("Maker acepta presupuestos sin reservas automáticas y respeta el mes y las altas múltiples",async()=>{
+  await db.exec("begin");
+  try {
+    await db.exec("reset role;update capora_privada.suscripciones set prueba=now()-interval '16 days';");
+    await db.query("delete from capora_privada.uso_plan where taller_id=$1",[id(1)]);
+    await db.query("insert into capora_privada.uso_plan values($1,capora_privada.mes_ar()-interval '1 month','archivos',gen_random_uuid())",[id(1)]);
+    await db.exec("set role authenticated");
+    expect(await plan()).toMatchObject({uso:{archivos:0}});
+    await alta();
+    await pedidoConMaterial(300);
+    expect(await balance()).toEqual([{fisico:1000,reservado:0}]);
+    expect(await plan()).toMatchObject({uso:{presupuestos:1,pedidos:1}});
+    await db.query("insert into presupuestos(taller_id) select $1 from generate_series(1,9)",[id(1)]);
+    await expect(db.query("insert into presupuestos(taller_id,created_at) values ($1,'2000-01-01')",[id(1)])).rejects.toThrow(/Maker/);
+  }finally{await db.exec("rollback");}
+});
+
+it("no permite invitarse a uno mismo ni emitir cortesías desde un taller",async()=>{
+  const propio=await plan();
+  await expect(db.query("select public.beneficio($1,'invitar',$2)",[id(2),propio.invitacion])).rejects.toThrow();
+  await expect(db.query("select public.beneficio($1,'cortesia',null)",[id(1)])).rejects.toThrow();
+  await expect(db.query("select public.registrar_3mf($1,$2)",[id(9),id(1)])).rejects.toThrow();
+});
+
+it("espera los 30 días y da solo un mes a cada taller aunque se procese dos veces",async()=>{
+  await db.exec("begin");
+  try{
+    await db.exec("reset role");
+    await db.query("update capora_privada.suscripciones set referido=$1 where taller_id=$2",[id(9),id(1)]);
+    const f=(p:object)=>db.query("select public.facturacion($1,$2)",[id(1),p]);
+    await f({accion:"reservar",referencia:id(55),precio:11900});
+    await f({accion:"asociar",referencia:id(55),contrato:"mp2"});
+    await f({accion:"pago",contrato:"mp2",pago:"p2",precio:11900});
+    await f({accion:"premiar"});
+    expect((await plan()).credito).toBe(0);
+    await db.exec("update capora_privada.cuotas set fecha=now()-interval '31 days'");
+    await f({accion:"premiar"});
+    await f({accion:"premiar"});
+    expect((await db.query("select count(*)::int n from capora_privada.suscripciones where credito=1")).rows).toEqual([{n:2}]);
+    await f({accion:"cancelar",contrato:"mp2"});
+    await db.exec("update capora_privada.suscripciones set hasta=now(),prueba=now()-interval '40 days';set role authenticated");
+    await db.query("select public.beneficio($1,'canjear',null)",[id(1)]);
+    expect(await plan()).toMatchObject({estado:"cortesia",credito:0,pro:true});
+  }finally{await db.exec("rollback");}
+});
+
+it("impide duplicar contratos, cobrar otro importe o premiar una devolución",async()=>{
+  await db.exec("begin;reset role");
+  try{
+    const f=(p:object)=>db.query("select public.facturacion($1,$2)",[id(1),p]);
+    await f({accion:"reservar",referencia:id(55),precio:11900});
+    await db.exec("savepoint alta");
+    await expect(f({accion:"reservar",referencia:id(56),precio:11900})).rejects.toThrow();
+    await db.exec("rollback to alta");
+    await f({accion:"asociar",referencia:id(55),contrato:"mp3"});
+    await db.exec("savepoint importe");
+    await expect(f({accion:"pago",contrato:"mp3",pago:"p3",precio:1})).rejects.toThrow();
+    await db.exec("rollback to importe");
+    await f({accion:"pago",contrato:"mp3",pago:"p3",precio:11900});
+    await db.query("select public.beneficio($1,'garantia',null)",[id(1)]);
+    expect(await plan()).toMatchObject({solicitud:true,cuotas:1});
+    await f({accion:"reintegrar",contrato:"mp3",pago:"p3"});
+    await f({accion:"reintegrar",contrato:"mp3",pago:"p3"});
+    expect(await plan()).toMatchObject({estado:"prueba",garantia:false});
+  }finally{await db.exec("rollback");}
+});
+
+it("vencer Pro conserva la reserva del pedido abierto y la libera al cancelar",async()=>{
+  await db.exec("begin");
+  try{
+    await alta();
+    const pedido=await pedidoConMaterial();
+    await db.exec("reset role;update capora_privada.suscripciones set prueba=now()-interval '16 days';set role authenticated");
+    expect(await balance()).toEqual([{fisico:1000,reservado:300}]);
+    await operar({accion:"estado",pedido,estado:"cancelado",confirmar:true});
+    expect(await balance()).toEqual([{fisico:1000,reservado:0}]);
+  }finally{await db.exec("rollback");}
+});
+
+it("un miembro consulta el uso pero no puede gestionar una invitación ni obtener el código del dueño",async()=>{
+  await db.exec("begin");
+  try{
+    await db.exec("reset role;update taller_miembros set rol='miembro';set role authenticated");
+    expect(await plan()).toMatchObject({duenio:false,invitacion:null});
+    await expect(db.query("select public.beneficio($1,'garantia',null)",[id(1)])).rejects.toThrow();
+  }finally{await db.exec("rollback");}
+});
+
+it("aplica el límite fundador también con reservas pendientes y libera intentos fallidos",async()=>{
+  await db.exec("begin;reset role");
+  try{
+    await db.exec("insert into talleres(nombre) select 'Fundador '||i from generate_series(1,99) i;update capora_privada.suscripciones set fundador=true where taller_id in(select id from talleres where nombre like 'Fundador %')");
+    const f=(p:object)=>db.query("select public.facturacion($1,$2)",[id(1),p]);
+    expect(await plan()).toMatchObject({precio:11900});
+    await f({accion:"reservar",referencia:id(45),precio:11900});
+    expect(await plan(2)).toMatchObject({precio:15900});
+    await f({accion:"abandonar",referencia:id(45)});
+    expect(await plan(2)).toMatchObject({precio:11900});
+  }finally{await db.exec("rollback");}
+});
+
+// La tienda opera con los mismos roles que PostgREST.
+async function gestion(d:object,t=1){
+ return (await db.query<{r:unknown}>("select public.tienda_gestion($1,$2) r",[id(t),d])).rows[0].r;
+}
+const ver=async()=> (await db.query<{r:{productos:object[]}}>("select public.tienda_ver('forma') r")).rows[0].r;
+const recibir=async(d:object)=>(await db.query<{r:boolean}>("select public.tienda_recibir('forma',$1) r",[d])).rows[0].r;
+const perfil={accion:"perfil",slug:"forma",activa:true,datos:{nombre:"Forma",telefono:"1100000000"}};
+const ficha={accion:"ficha",id:id(55),costo:1200,publicada:true,datos:{nombre:"Florero",estado:"pedido",fotos:[],
+  colores:["Coral"],tamanos:[],precio:15000,promo:12000,desde:2,descuento:10}};
+const solicitud={accion:"consulta",telefono:"1144444444",nombre:"Maia",mensaje:"",items:[{id:id(55),cantidad:2,colores:"Coral",precio:10800}]};
+async function iniciarTienda(){
+ await db.exec("begin;reset role; grant usage on schema public to anon; set role authenticated");
+ await gestion(perfil);
+ await db.query("insert into productos(taller_id,id,nombre) values($1,$2,'Receta interna')",[id(1),id(55)]);
+ await gestion(ficha);
+}
+
+it("muestra sólo lo publicado, controla variantes, congela la promoción y convierte una sola vez",async()=>{
+ try{
+  await iniciarTienda();
+  await db.exec("set role anon");
+  const tienda=await ver();
+  expect(tienda.productos).toHaveLength(1);
+  expect(JSON.stringify(tienda)).not.toMatch(/costo|interna|taller/);
+  for(const cambios of [{precio:1},{colores:"Azul"},{cantidad:0}])
+    expect(await recibir({...solicitud,items:[{...solicitud.items[0],...cambios}]})).toBe(false);
+  expect(await recibir(solicitud)).toBe(true);
+  await db.exec("set role authenticated");
+  await gestion({...ficha,publicada:false});
+  expect((await ver()).productos).toHaveLength(0);
+  const {consultas}=await gestion({accion:"leer"}) as {consultas:{id:string}[]};
+  const convertir={accion:"convertir",id:consultas[0].id,costos:{[id(55)]:{impresion:1200,insumos:0,reserva:0}}};
+  expect(await gestion(convertir)).toEqual(await gestion(convertir));
+  expect((await db.query("select total_centavos::int as total from pedidos")).rows).toEqual([{total:21600}]);
+  await gestion({...perfil,activa:false});
+  expect(await ver()).toBeNull();
+ }finally{await db.exec("rollback")}
+});
+it("Maker conserva sus publicaciones pero sólo muestra cinco, sin promos ni carrito",async()=>{
+ try{
+  await iniciarTienda();
+  for(let i=56;i<=60;i++){
+   await db.query("insert into productos(taller_id,id,nombre) values($1,$2,$3)",[id(1),id(i),"P"+i]);
+   await gestion({...ficha,id:id(i)});
+  }
+  await db.exec("reset role;update capora_privada.suscripciones set prueba=now()-interval '20 days';set role authenticated");
+  const tienda=await ver();
+  expect(tienda.productos).toHaveLength(5);
+  expect(tienda.productos[0]).toMatchObject({promo:null,desde:null});
+  expect(await recibir({...solicitud,items:[...solicitud.items,...solicitud.items]})).toBe(false);
+  await expect(gestion({...ficha,id:id(60)})).rejects.toThrow();
+ }finally{await db.exec("rollback")}
+});
+it("el visitante no lee la bandeja y otro taller no puede editar la ficha",async()=>{
+ try{
+  await iniciarTienda();
+  await db.exec("savepoint prueba;set role anon");
+  await expect(gestion({accion:"leer"})).rejects.toThrow();
+  await db.exec("rollback to prueba");
+  await expect(gestion(ficha,2)).rejects.toThrow();
+ }finally{await db.exec("rollback")}
+});
+
+it("mantiene el stock al consultar y reserva al confirmar, con reversión ante un error",async()=>{
+ try{
+  await iniciarTienda();
+  await alta();
+  await db.query("insert into receta_lineas(producto_id,insumo_id,cantidad) values ($1,$2,30)",[id(55),id(5)]);
+  expect(await recibir(solicitud)).toBe(true);
+  expect(await balance()).toEqual([{fisico:1000,reservado:0}]);
+  const {consultas}=await gestion({accion:"leer"}) as {consultas:{id:string}[]};
+  const datos={accion:"convertir",id:consultas[0].id};
+  await db.exec("savepoint incompleto");
+  await expect(gestion(datos)).rejects.toThrow();
+  await db.exec("rollback to incompleto");
+  expect((await db.query("select id from clientes")).rows).toHaveLength(0);
+  const pedido=await gestion({...datos,costos:{[id(55)]:{impresion:1200,insumos:0,reserva:0}}});
+  expect(await balance()).toEqual([{fisico:1000,reservado:60}]);
+  await operar({accion:"estado",pedido,estado:"cancelado",confirmar:true});
+  expect(await balance()).toEqual([{fisico:1000,reservado:0}]);
+ }finally{await db.exec("rollback")}
+});
+it("no acepta promociones vencidas, productos archivados ni reenvíos masivos",async()=>{
+ try{
+  await iniciarTienda();
+  await gestion({...ficha,datos:{...ficha.datos,vence:"2020-01-01"}});
+  expect((await ver()).productos[0]).toMatchObject({promo:null});
+  expect(await recibir(solicitud)).toBe(false);
+  await db.query("update productos set activo=false where id=$1",[id(55)]);
+  expect((await ver()).productos).toEqual([]);
+  const medida={...solicitud,mensaje:"Pieza de muestra",cantidad:2,items:[]};
+  for(let i=0;i<4;i++)expect(await recibir(medida)).toBe(true);
+  const {consultas}=await gestion({accion:"leer"}) as {consultas:{id:string}[]};
+  await gestion({accion:"convertir",id:consultas[0].id,costo:25000,precios:[97000]});
+  expect((await db.query("select total_centavos::int total from pedidos")).rows).toEqual([{total:194000}]);
+  await expect(recibir(medida)).rejects.toThrow();
+ }finally{await db.exec("rollback")}
+});
+
+it("protege encargos y adjuntos entre dos titulares distintos y un visitante",async()=>{
+ try{
+  await iniciarTienda();
+  await db.exec("reset role");
+  await db.query("insert into auth.users values($1)",[id(98)]);
+  await db.query("insert into taller_miembros(taller_id,user_id) values($1,$2)",[id(9),id(98)]);
+  await db.exec("set role anon;set local capora.actor='visitante'");
+  const imagen=Buffer.from("RIFF0000WEBP00000000").toString("base64");
+  const datos={...solicitud,items:[],cantidad:1,mensaje:"Mi encargo privado",imagen};
+  expect(await recibir({...datos,sitio:"spam"})).toBe(false);
+  expect(await recibir(datos)).toBe(true);
+  await db.exec(`set role authenticated;set local capora.actor='${id(99)}'`);
+  const bandeja=await gestion({accion:"leer"}) as {consultas:{referencia:string}[]};
+  const foto=async()=>(await db.query<{f:string}>("select public.tienda_foto($1) f",[bandeja.consultas[0].referencia])).rows[0].f;
+  expect(await foto()).toBe(imagen);
+  await db.exec(`set local capora.actor='${id(98)}'`);
+  expect(await foto()).toBeNull();
+  expect(await gestion({accion:"leer"},9)).toMatchObject({consultas:[]});
+  expect(JSON.stringify(await ver())).not.toContain("Mi encargo privado");
+  await db.exec("savepoint ajeno");
+  await expect(gestion({accion:"leer"})).rejects.toThrow();
+  await db.exec("rollback to ajeno;set role anon;set local capora.actor='visitante'");
+  expect(await foto()).toBeNull();
+ }finally{await db.exec("rollback")}
 });

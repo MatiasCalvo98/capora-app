@@ -1,3 +1,4 @@
+import { leerPlan } from "@/lib/datos/suscripcion";
 import { ResumenProduccion } from "./produccion/resumen";
 import { Retomar } from "./retomar";
 import { informe } from "@/lib/datos/rentabilidad";
@@ -39,7 +40,16 @@ function saludo(ahora: Date) {
 }
 
 async function Contenido() {
-  const [catalogo, todos] = await Promise.all([leerCatalogo(), leerPedidos()]);
+  const [catalogo, todos, plan] = await Promise.all([leerCatalogo(), leerPedidos(), leerPlan()]);
+  const siguiente = !plan.uso.productos ? ["Cotizá tu primera pieza", "/calculadora"] :
+    !plan.uso.presupuestos ? ["Prepará tu primer presupuesto", "/presupuestos/nuevo"] :
+    !plan.uso.pedidos ? ["Convertí un presupuesto en pedido", "/presupuestos"] :
+    !plan.uso.conexiones ? ["Descubrí Connect", "/produccion?vista=connect"] : ["Revisá tu margen", "/rentabilidad"];
+  const avisoPlan = <aside className="glass flex flex-wrap items-center justify-between gap-3 rounded-xl px-5 py-3 text-sm">
+    <Link className="font-semibold text-brand-text" href="/plan">{plan.estado==="beta"?"Capora Pro · Beta gratuita":plan.estado==="prueba"?"Prueba Pro · "+plan.dias+(plan.dias===1?" día restante":" días restantes"):plan.pro?"Capora Pro":"Maker · Ver mis límites"} →</Link>
+    {plan.estado==="beta"&&<Link className="font-medium" href="/tienda">Abrir mi tienda →</Link>}
+    {plan.estado==="prueba"&&<Link className="font-medium" href={plan.dias<3?"/plan":siguiente[1]}>{plan.dias<3?"Ver lo que hiciste este mes":siguiente[0]} →</Link>}
+  </aside>;
   const hoy = hoyAR();
   const mes=await informe({desde:hoy.slice(0,7)+"-01",hasta:hoy},false);
   const r = indicadores(todos, hoy);
@@ -85,6 +95,7 @@ async function Contenido() {
       <>
         <Encabezado titulo={saludo(ahora)} bajada={bajada} />
         <Retomar nuevo/>
+        {avisoPlan}
         {resumen}
         <ResumenProduccion/>
         <ResumenInventario pedidos={todos} />
@@ -139,6 +150,7 @@ async function Contenido() {
       <Encabezado titulo={saludo(ahora)} bajada={bajada} acciones={acciones} />
 
       <Retomar/>
+      {avisoPlan}
       {resumen}
       <ResumenProduccion/>
       <ResumenInventario pedidos={todos} />

@@ -1,7 +1,7 @@
+import { leerPlan } from "./suscripcion";
 import { cache } from "react";
-import { io } from "next/cache";
-import { redirect } from "next/navigation";
-import { crearClienteServidor } from "@/lib/supabase/server";
+import { sesion } from "./sesion";
+export { sesion };
 import { aPesos } from "@/lib/numeros";
 import { analizarProducto } from "@/lib/calculo-producto";
 import { multiplicadorDeMargen } from "@/lib/costos";
@@ -9,24 +9,7 @@ import type { CanalVenta, Impresora, Insumo, LineaProducto, PrecioProducto, Prod
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- filas crudas de Supabase, se convierten acá */
 
-/** Cliente de Supabase, usuario y taller del pedido actual. Sin sesión, manda a /ingresar. */
-export const sesion = cache(async () => {
-  // Todo lo que sigue es por pedido (sesión, hora actual dentro de Supabase): no va en el HTML estático.
-  await io();
-  const supabase = await crearClienteServidor();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) redirect("/ingresar");
-  const { data: miembro, error } = await supabase
-    .from("taller_miembros")
-    .select("taller_id")
-    .eq("user_id", data.user.id)
-    .order("created_at")
-    .limit(1)
-    .maybeSingle();
-  if (error) throw error;
-  if (!miembro) throw new Error("Tu usuario no tiene un taller asociado.");
-  return { supabase, usuario: data.user, tallerId: miembro.taller_id as string };
-});
+
 
 export const leerTaller = cache(async (): Promise<Taller> => {
   const { supabase, tallerId } = await sesion();
@@ -40,8 +23,7 @@ export const leerTaller = cache(async (): Promise<Taller> => {
     precioKwh: aPesos(data.precio_kwh_centavos),
     horaTrabajo: aPesos(data.hora_trabajo_centavos),
     reservaFallas: Number(data.reserva_fallas),
-    // Antes de correr la migración de planes estas columnas no existen.
-    plan: data.plan === "pro" ? "pro" : "gratis",
+    plan: (await leerPlan()).pro ? "pro" : "gratis",
     contacto: data.contacto ?? null,
     logoPath: data.logo_path ?? null,
   };

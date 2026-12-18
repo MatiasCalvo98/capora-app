@@ -1,5 +1,13 @@
 # Capora · Historial
 
+## Sprint 7A y medición del 7B · Capora Admin
+
+- Capora Admin con verificación en dos pasos, resumen por período, directorios, fichas vinculadas, suscripciones e historial de operaciones.
+- Acceso suspendido o reactivado por usuario y cortesías o extensiones por taller. Cada operación exige motivo y registra al responsable.
+- Medición de campañas, uso de la calculadora y operaciones confirmadas. La proyección de la beta queda separada de los cobros.
+- Límites de tráfico de métricas y consolidación diaria del detalle de más de 12 meses.
+- [Migración, permisos y criterios de medición](app/supabase/ADMIN.md).
+
 ## Sprints 5B y 6A · Beta gratuita
 
 Todos los talleres acceden a Pro sin iniciar el plazo de prueba. No se habilitan cobros. La página de planes y el simulador de margen reflejan el acceso gratuito.

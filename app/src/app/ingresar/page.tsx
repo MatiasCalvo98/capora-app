@@ -19,6 +19,7 @@ async function Formulario({ searchParams }: { searchParams: PageProps<"/ingresar
     </div>
     {esPreview() ? <form action={probarTaller} className="grid gap-3">
       <Button variant="primary">Entrar al taller de prueba →</Button>
+      <Button name="destino" value="admin">Entrar a Capora Admin →</Button>
       <p className="text-center text-xs text-ink-muted">Preview local · Sin correos ni pagos reales</p>
     </form> : <FormularioIngreso errorEnlace={error === "enlace"} registro={alta} />}
     {!alta && <Link href="/ingresar?registro=1" className="text-sm font-medium text-brand-text">Crear una cuenta gratis →</Link>}

@@ -35,9 +35,9 @@ Medir el tiempo hasta la primera cotización, la proporción que guarda y reutil
 
 Las hipótesis comerciales se documentan en [Planes](PLANS.md). Las prioridades de implementación están en [Roadmap](ROADMAP.md).
 
-## Medición del Sprint 5A
+## Medición de adquisición y actividad
 
-En los registros de ejecución de Vercel, filtrar por producción y por `capora.adquisicion`. Contar cada evento en el mismo intervalo. El navegador envía cada categoría una vez por sesión de pestaña si admite almacenamiento y no está activo Do Not Track. La medición es aproximada, sin identificadores de personas, archivos ni importes.
+Desde la migración del Sprint 7A, consultar Actividad en [Capora Admin](app/supabase/ADMIN.md). Se reemplaza la medición por logs del Sprint 5A. La medición del navegador es aproximada, respeta Do Not Track y Global Privacy Control y usa una sesión aleatoria de 24 horas. Si se crea una cuenta, la primera visita puede asociarse al alta para medir campañas. No se envían archivos ni valores de las recetas.
 
 - `visita` indica que se abrió la portada o la calculadora pública.
 - `cotizacion` indica un cálculo válido al personalizar la cantidad, material, duración o precio. Ver el ejemplo precargado no cuenta.

@@ -1,5 +1,11 @@
 # Capora · Prioridades de desarrollo
 
+## Sprint 7A · Capora Admin y medición del 7B
+
+El [panel privado](app/supabase/ADMIN.md) permite consultar usuarios, talleres, suscripciones, actividad y auditoría. Los permisos de plataforma se conceden por separado de los del taller. El acceso Pro de la beta sigue vigente.
+
+En cada despliegue verificar el acceso del operador con su autenticador, la denegación con una cuenta normal y la tarea de consolidación. El análisis de cohortes y retención del 7B queda para cuando haya actividad suficiente.
+
 ## Sprint 6A · Tienda del taller
 
 Lanzamiento conjunto con 5B. Aplicar primero la migración de suscripciones y luego la de tienda. Durante la beta todos los talleres tienen Pro gratuito sin consumir la prueba de 14 días.

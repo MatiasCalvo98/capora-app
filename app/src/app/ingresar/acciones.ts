@@ -35,14 +35,14 @@ export async function enviarEnlace(_previo: EstadoIngreso, datos: FormData): Pro
   return { estado: "enviado", email };
 }
 
-export async function probarTaller(){
+export async function probarTaller(form:FormData){
   if(!esPreview()) redirect("/ingresar");
   const supabase=await crearClienteServidor();
   const {error}=await supabase.auth.signInWithPassword({
     email:"preview-sprint5b@capora.example",password:process.env.CAPORA_CLAVE_PREVIEW!,
   });
   if(error) redirect("/ingresar?error=enlace");
-  redirect("/plan");
+  redirect(form.get("destino")==="admin"?"/admin":"/plan");
 }
 
 export async function cerrarSesion() {

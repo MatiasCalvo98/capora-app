@@ -40,12 +40,13 @@ beforeAll(async () => {
     create role anon;
     alter default privileges in schema public grant execute on functions to anon, authenticated;
     create schema auth;
-    create table auth.users (id uuid primary key);
+    create table auth.users (id uuid primary key,email text,created_at timestamptz default now(),last_sign_in_at timestamptz,raw_user_meta_data jsonb);
+    create table auth.sessions(id uuid primary key,user_id uuid,aal text);
     create function auth.uid() returns uuid language sql stable as $$
       select case when current_setting('capora.actor',true)='visitante' then null
         else coalesce(nullif(current_setting('capora.actor',true),''),'${id(99)}')::uuid end
     $$;
-    create function auth.jwt() returns jsonb language sql stable as $$ select '{"role":"authenticated"}'::jsonb $$;
+    create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('role','authenticated','aal',current_setting('capora.aal',true),'session_id','${id(74)}') $$;
     create schema storage;
     create table storage.buckets (id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
     create table storage.objects (bucket_id text,name text);
@@ -524,7 +525,10 @@ it("un pago repetido se acredita una vez y cancelar preserva el período abonado
     await fact(pago);
     const original=await plan();
     await fact(pago);
+    const indicadores=async()=> (await db.query("select operacion.resumen(7) as r")).rows[0];
+    expect(await indicadores()).toMatchObject({r:{facturacion:{mrr:11900,pagas:1},pagos:{cantidad:1,neto:11900}}});
     await fact({accion:"cancelar",contrato:"mp1"});
+    expect(await indicadores()).toMatchObject({r:{facturacion:{mrr:0,pagas:0,canceladas:1},pagos:{neto:11900}}});
     expect(await plan()).toMatchObject({pro:true,estado:"cancelado",hasta:original.hasta,cuotas:1});
   } finally {await db.exec("rollback");}
 });
@@ -593,6 +597,9 @@ it("impide duplicar contratos, cobrar otro importe o premiar una devolución",as
     await f({accion:"reintegrar",contrato:"mp3",pago:"p3"});
     await f({accion:"reintegrar",contrato:"mp3",pago:"p3"});
     expect(await plan()).toMatchObject({estado:"prueba",garantia:false});
+    expect((await db.query("select operacion.resumen(30) as r")).rows[0]).toMatchObject({
+      r:{facturacion:{mrr:0,pagas:0},pagos:{neto:0,cantidad:0,reintegros:1}},
+    });
   }finally{await db.exec("rollback");}
 });
 
@@ -753,4 +760,97 @@ it("protege encargos y adjuntos entre dos titulares distintos y un visitante",as
   await db.exec("rollback to ajeno;set role anon;set local capora.actor='visitante'");
   expect(await foto()).toBeNull();
  }finally{await db.exec("rollback")}
+});
+
+it("protege el panel incluso con llamadas directas y exige segundo factor", async () => {
+  await expect(db.query("select public.panel_admin('{}')")).rejects.toThrow();
+  await expect(db.query("select * from operacion.eventos")).rejects.toThrow();
+  await expect(db.query("select operacion.cambiar('{}')")).rejects.toThrow();
+  await db.exec("set role anon");
+  await expect(db.query("select public.panel_admin('{}')")).rejects.toThrow();
+  await db.exec(`reset role; insert into operacion.administradores values ('${id(99)}'); set role authenticated`);
+  try {
+    expect((await db.query("select public.estado_admin() rol")).rows).toEqual([{rol:"verificar"}]);
+    await expect(db.query("select public.panel_admin('{}')")).rejects.toThrow();
+    await db.exec("set capora.aal='aal2'");
+    await expect(db.query("select public.panel_admin('{}')")).rejects.toThrow();
+    await db.exec(`reset role; insert into auth.sessions values ('${id(74)}','${id(99)}','aal2'); set role authenticated`);
+    const panel=async(d:unknown)=> (await db.query<{r:Record<string,unknown>}>("select public.panel_admin($1) r",[JSON.stringify(d)])).rows[0].r;
+    expect((await panel({dias:7})).serie).toHaveLength(7);
+    for(const vista of ["usuarios","talleres","auditoria"]) expect(await panel({vista})).toHaveProperty("filas");
+    expect((await panel({vista:"detalle",taller:id(1)})).uso).toMatchObject({impresoras:1});
+    const datos={solicitud:id(76),accion:"cortesia",motivo:"Regalo por soporte",taller:id(1),dias:15};
+    await expect(panel({...datos,accion:"suspender",usuario:id(99)})).rejects.toThrow();
+    await expect(panel({...datos,motivo:" "})).rejects.toThrow();
+    await expect(panel({...datos,dias:-1})).rejects.toThrow();
+    await panel(datos);
+    await panel(datos);
+    expect((await panel({vista:"detalle",taller:id(1)})).historial).toHaveLength(1);
+    await panel({...datos,accion:"retirar",solicitud:id(77)});
+    await db.exec(`reset role; insert into auth.users(id) values ('${id(87)}'); set role authenticated`);
+    const propio=(await panel({vista:"detalle",usuario:id(87)})).talleres as {id:string}[];
+    await panel({...datos,usuario:id(87),accion:"suspender",solicitud:id(78)});
+    await db.exec(`set capora.actor='${id(87)}'`);
+    expect((await db.query("select * from taller_miembros")).rows).toHaveLength(0);
+    expect((await db.query("select * from talleres")).rows).toHaveLength(0);
+    await expect(db.query("select capora_privada.mi_plan($1)",[propio[0].id])).rejects.toThrow();
+    await expect(db.query("select capora_privada.beneficio($1,'invitar',null)",[propio[0].id])).rejects.toThrow();
+    await db.exec(`set capora.actor='${id(99)}'`);
+    await panel({...datos,usuario:id(87),accion:"reactivar",solicitud:id(79)});
+    await db.exec(`set capora.actor='${id(87)}'`);
+    expect((await db.query("select * from taller_miembros")).rows).toHaveLength(1);
+    await expect(panel({})).rejects.toThrow();
+  } finally {
+    await db.exec(`reset role; set capora.actor='${id(99)}'; set capora.aal='aal1';
+      delete from operacion.administradores; set role authenticated`);
+  }
+});
+
+it("deduplica la adquisición, descarta PII y atribuye solo la primera visita",async()=>{
+  await db.exec(`set capora.actor='visitante'; set role anon;
+    select public.medir_capora('{"tipo":"visita","sesion":"${id(44)}","origen":"Meta","medio":"a@b.cc","campana":"11999888777"}');
+    select public.medir_capora('{"tipo":"visita","sesion":"${id(44)}","origen":"otro"}');
+    select public.medir_capora('{"tipo":"pago","sesion":"${id(44)}"}');
+    set role authenticated; set capora.actor='${id(99)}';
+    select public.medir_capora('{"tipo":"actividad","sesion":"${id(44)}"}'); reset role`);
+  try {
+    expect((await db.query("select tipo,origen,medio,campana from operacion.eventos where sesion=$1",[id(44)])).rows)
+      .toEqual([{tipo:"visita",origen:"meta",medio:null,campana:null}]);
+    expect((await db.query("select origen from operacion.atribucion where usuario=$1",[id(99)])).rows).toEqual([{origen:"meta"}]);
+  } finally { await db.exec("set role authenticated"); }
+});
+
+it("limita sesiones anónimas nuevas incluso desde la RPC sin bloquear al taller",async()=>{
+  await db.exec("begin; reset role");
+  try{
+    await db.exec(`
+      delete from operacion.cupos;
+      insert into operacion.cupos values(date_trunc('minute',now()),'minuto',299);
+      set local capora.actor='visitante'; set role anon;
+      select public.medir_capora('{"tipo":"visita","sesion":"${id(888)}"}');
+      select public.medir_capora('{"tipo":"visita","sesion":"${id(889)}"}');
+      reset role;
+    `);
+    expect((await db.query("select sesion from operacion.eventos where sesion in ($1,$2)",[id(888),id(889)])).rows)
+      .toEqual([{sesion:id(888)}]);
+    await db.exec(`update operacion.cupos set cantidad=case when periodo='dia' then 12000 else 0 end;
+      select public.medir_capora('{"tipo":"visita","sesion":"${id(890)}"}');`);
+    expect((await db.query("select sesion from operacion.eventos where sesion=$1",[id(890)])).rows).toHaveLength(0);
+  }finally{await db.exec("rollback");}
+});
+
+it("consolida sólo lo vencido sin identificadores y permite repetir la limpieza",async()=>{
+  await db.exec("begin; reset role");
+  try{
+    await db.exec(`
+      insert into operacion.eventos(dia,tipo,sesion) values
+        (operacion.hoy()-400,'visita','${id(881)}'),(operacion.hoy()-400,'visita','${id(882)}'),
+        (operacion.hoy()-300,'visita','${id(883)}');
+      update operacion.atribucion set fecha=now()-interval '13 months';
+      select operacion.consolidar(); select operacion.consolidar();
+    `);
+    expect((await db.query("select tipo,total::int from operacion.historico")).rows).toEqual([{tipo:"visita",total:2}]);
+    expect((await db.query("select sesion from operacion.eventos where sesion in ($1,$2,$3)",[id(881),id(882),id(883)])).rows).toEqual([{sesion:id(883)}]);
+    expect((await db.query("select * from operacion.atribucion")).rows).toHaveLength(0);
+  }finally{await db.exec("rollback");}
 });

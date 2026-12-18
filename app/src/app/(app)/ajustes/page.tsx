@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { Lock } from "lucide-react";
 import { Encabezado } from "@/components/app/encabezado";
 import { CargandoPantalla } from "@/components/ui/esqueleto";
@@ -29,6 +30,7 @@ async function Contenido() {
 
   return (
     <>
+      <Link href="/plan" className="glass flex items-center justify-between gap-3 rounded-xl p-5 text-sm font-semibold">Mi plan · {taller.plan==="pro"?"Pro":"Maker"}<span className="text-brand-text">Uso y suscripción →</span></Link>
       <Panel titulo="Tu taller" descripcion="La luz, tu tiempo y el margen por fallas. Cambiarlos recalcula todo el catálogo.">
         <FormTaller taller={taller} />
       </Panel>
@@ -42,7 +44,7 @@ async function Contenido() {
         descripcion="Lo que va en el encabezado del PDF."
         acciones={
           <span className={taller.plan === "pro" ? "rounded-full bg-brand px-2.5 py-1 text-xs font-semibold text-white" : "rounded-full border border-line-strong px-2.5 py-1 text-xs font-medium text-ink-muted"}>
-            Plan {taller.plan === "pro" ? "Pro" : "Gratis"}
+            Plan {taller.plan === "pro" ? "Pro" : "Maker"}
           </span>
         }
       >

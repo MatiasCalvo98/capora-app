@@ -1,6 +1,8 @@
+import { BETA_PRO } from "@/lib/suscripcion";
+import { Margen } from "./margen";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Check, CirclePlay, Layers3, Plus } from "lucide-react";
+import { ArrowRight, Check, Target, Layers3, Plus } from "lucide-react";
 import { Capas } from "@/components/app/capas";
 import { Portada, VentaInteractiva } from "./portada";
 import { Ejemplo, Recorrido } from "./demo";
@@ -12,6 +14,14 @@ export const metadata = {
 };
 
 const preguntas = [
+  ...(BETA_PRO ? [
+    ["¿Cuánto cuesta usar Capora?", "Durante la beta todos los talleres tienen Pro gratis. No pedimos tarjeta ni activamos cobros automáticos. Después vas a poder seguir con Maker gratis."],
+    ["¿Puedo compartir mis productos sin que se vean mis costos?", "Sí. Elegí qué piezas publicar y compartí tu tienda por enlace o QR. Tus clientes ven las fotos, opciones y precios que elijas. Los costos y la receta quedan en tu taller."],
+  ] : [
+  ["¿Qué pasa cuando termina la prueba?", "Los talleres nuevos tienen 14 días de Pro sin tarjeta. Si no contratás, seguís en Maker gratis. Mantenés tus datos y podés exportarlos. Si ya superaste un límite, se frena la creación de registros de ese tipo."],
+  ["¿Cómo funciona el precio fundador?", "Los primeros 100 talleres pueden contratar seis mensualidades de $11.900 ARS. Para continuar después de la sexta, confirmás el precio habitual de $15.900 ARS por mes. Podés cancelar la renovación desde Mi plan y solicitar la devolución del primer pago dentro de los 30 días."],
+  ]),
+  ["¿Necesito conectar una impresora?", "Podés cotizar, presupuestar y gestionar pedidos con cualquier impresora. El seguimiento automático requiere Capora Connect en una PC Windows encendida, en la misma red que una Bambu Lab A1 mini o A1, incluida la Combo. Admite una de cada modelo por PC. La descarga aún está en desarrollo y no tiene firma digital."],
   ["¿Puedo probar con una pieza que ya vendí?", "Sí. Cargá los gramos, el tiempo y tus costos. Poné el precio al que la vendiste para ver cuánto te quedó por pieza y por hora de máquina, incluso si pagaste comisión."],
   ["¿Qué archivo tengo que usar?", "En Bambu Studio u OrcaSlicer, laminá la placa y exportá el archivo laminado (.gcode.3mf). Si guardaste solo el proyecto, podés completar a mano el tiempo y los gramos. Capora lee el archivo en tu navegador."],
   ["¿Y si imprimo varias piezas juntas?", "Cargá el consumo de la placa completa y la cantidad de unidades que podés vender. Si imprimís cuatro partes de un solo producto, poné una unidad. Si imprimís cuatro copias, poné cuatro."],
@@ -27,34 +37,43 @@ export default function Landing() {
       }>
         <div className={s.intro}>
           <p className={s.etiqueta}><Layers3 size={17}/> Para talleres de impresión 3D</p>
-          <h1>Imprimís sin parar.<br/><em>¿Cuánto te queda?</em></h1>
-          <p className={s.bajada}>El filamento es solo una parte. Sumá luz, desgaste, fallas y tu tiempo. Capora te muestra cuánto cobrar y cuánto ganás por pieza.</p>
+          <h1>Imprimís sin parar.<br/><em>¿Y la ganancia?</em></h1>
+          <p className={s.bajada}>La máquina trabajó toda la noche. Vos lijaste, embalaste y entregaste. ¿Te pagaste esas horas? Capora te muestra cuánto ganaste por pieza y qué cobrar la próxima vez.</p>
           <div className={s.acciones}>
-            <Link className={s.boton} href="/cotizar">Cotizar gratis <ArrowRight size={19}/></Link>
-            <a href="#ejemplo"><CirclePlay size={20}/> Probar el ejemplo</a>
+            <Link className={s.boton} href="/cotizar">Calcular ganancia <ArrowRight size={19}/></Link>
+            <Link href="/cotizar#meta" className={s.enlaceMeta}><Target size={18}/> Objetivo mensual</Link>
           </div>
-          <div className={s.nota}><Check size={15}/> Sin registro <Check size={15}/> Sin tarjeta</div>
+          <div className={s.nota}><Check size={15}/> Gratis <Check size={15}/> Sin registro <Check size={15}/> Sin tarjeta</div>
         </div>
       </Portada>
       <div className={s.ancho}><Ejemplo/></div>
     </VentaInteractiva>
     <div className={s.ancho}>
+      <aside className={s.objetivo} aria-label="Calculadora gratuita de objetivo mensual">
+        <div>
+          <p className={s.etiqueta}><Target size={18}/> Objetivo mensual · Gratis</p>
+          <h2>¿Podés vivir de tus impresiones?</h2>
+          <p>Elegí cuánto querés ganar al mes. Calculá cuántas piezas necesitás vender y si te alcanzan las horas de máquina para hacerlas.</p>
+        </div>
+        <Link href="/cotizar#meta" className={s.boton}>Calcular mi objetivo <ArrowRight size={18}/></Link>
+      </aside>
       <Recorrido/>
+      <Margen/>
       <section id="planes" className={s.planes}>
         <p className={s.etiqueta}>Planes</p>
-        <h2>Empezá con una pieza.</h2>
+        <h2>{BETA_PRO?"Durante la beta, Pro es gratis para todos.":"Probá Pro con tu próximo pedido."}</h2>
         <div className={s.opciones}>
           <article>
             <h3>Maker <span>Gratis</span></h3>
-            <p>Para pasar de un precio a ojo a tu primer presupuesto.</p>
-            <ul>{["Calculadora manual e importación 3MF", "Catálogo con costos de reposición", "Presupuestos en PDF con marca Capora"].map(t => <li key={t}><Check size={17}/>{t}</li>)}</ul>
+            <p>{BETA_PRO?"El plan gratuito que vas a poder usar después de la beta.":"Para saber si te conviene aceptar un pedido antes de comprometerte con el precio."}</p>
+            <ul>{["Calculadora de objetivo mensual","Cotización manual ilimitada y 10 archivos 3MF al mes en tu taller", "15 productos y 20 clientes", "Catálogo online de 5 piezas con QR y WhatsApp", "10 presupuestos con marca Capora y 10 pedidos al mes","Dos impresoras y un vínculo con Connect"].map(t => <li key={t}><Check size={17}/>{t}</li>)}</ul>
             <Link className={s.boton} href="/ingresar?registro=1">Crear mi cuenta gratis <ArrowRight size={17}/></Link>
           </article>
           <article>
-            <h3>Pro <span>Próximamente</span></h3>
-            <p>Para talleres que quieren presentar cada presupuesto con su propia marca.</p>
-            <ul><li><Check size={17}/>Todo lo de Maker</li><li><Check size={17}/>Tu logo en los presupuestos en PDF</li></ul>
-            <p>Mientras preparamos Pro, podés empezar gratis con Maker.</p>
+            <h3>Pro <span>{BETA_PRO?"Beta gratuita":"14 días gratis"}</span></h3>
+            {BETA_PRO?<p>Usá todas las herramientas desde el primer día. Sin tarjeta ni renovación automática.</p>:<p><b className="text-ink">$11.900 ARS por mes</b> durante seis meses para los primeros 100 talleres. Después, $15.900 por mes si confirmás la renovación.</p>}
+            <ul>{["3MF, productos, clientes, presupuestos y pedidos ilimitados", "Tienda sin límite de publicaciones, con carrito y promociones", "Tu logo en los PDF y reservas de materiales", "Rentabilidad por canal y producto, análisis de fallas", "Calendario de producción y Connect con ambas máquinas compatibles"].map(t=><li key={t}><Check size={17}/>{t}</li>)}</ul>
+            <Link className={s.boton} href="/ingresar?registro=1">Probar Pro sin tarjeta <ArrowRight size={17}/></Link>
           </article>
         </div>
       </section>
@@ -64,7 +83,7 @@ export default function Landing() {
       </section>
       <section className={s.cierre}>
         <Capas/>
-        <div><h2>¿Cuánto te dejó tu<br/>última impresión?</h2>
+        <div><h2>Antes de pasar otro precio,<br/>revisá tu última venta.</h2>
           <Link className={s.boton} href="/cotizar">Calcular mi ganancia <ArrowRight size={18}/></Link>
         </div>
       </section>

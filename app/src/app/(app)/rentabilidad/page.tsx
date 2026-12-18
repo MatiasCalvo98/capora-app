@@ -114,7 +114,7 @@ async function Contenido({searchParams}:Pick<Props,"searchParams">){
     <div className="grid gap-5 xl:grid-cols-2">
       <Ventas key={rango.desde+rango.hasta} serie={serie} />
       <Costos costos={costos} incompleto={r.ganancia==null} />
-      <Ranking titulo="Ganancia por canal" lista={canales} nota="Entregas con costos conocidos, antes de gastos generales."/>
+      {taller.plan==="pro" ? <><Ranking titulo="Ganancia por canal" lista={canales} nota="Entregas con costos conocidos, antes de gastos generales."/>
       <Ranking titulo="Productos más rentables" lista={productos} nota="En pedidos mixtos se reparten ganancia y tiempo según el importe vendido. Los trabajos sin producto se agrupan por nombre."/>
       <Fallas key={"fallas"+rango.desde+rango.hasta} serie={serie} />
       <Panel titulo="Para revisar" descripcion="Según las entregas de este período y el objetivo actual del taller.">
@@ -126,7 +126,9 @@ async function Contenido({searchParams}:Pick<Props,"searchParams">){
           {!mejor && canales.length<=1 && !debajo.length && exceso<=0 && <p>Confirmá los tiempos y costos de los pedidos para comparar su rendimiento.</p>}
           <Link href="/calculadora" className="font-semibold text-brand-text">Simular una ganancia por unidad →</Link>
         </div>
-      </Panel>
+      </Panel></> : <Link href="/plan" className="solid rounded-xl p-6 text-sm xl:col-span-full">
+        <b className="block text-brand-text">Análisis Pro →</b>Compará tus productos y canales, identificá pérdidas por fallas y revisá qué precios ajustar.
+      </Link>}
     </div>
     <Panel id="pedidos" titulo="Pedidos del período" descripcion="Abrí una ficha para ver las diferencias con el presupuesto o completar los costos reales.">
       {!filas.length && <p className="text-sm">No hubo entregas ni cancelaciones en estas fechas.</p>}

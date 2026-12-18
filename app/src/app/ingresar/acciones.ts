@@ -1,5 +1,6 @@
 "use server";
 
+import { esPreview } from "@/lib/datos/suscripcion";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -32,6 +33,16 @@ export async function enviarEnlace(_previo: EstadoIngreso, datos: FormData): Pro
     return { estado: "error", mensaje, email };
   }
   return { estado: "enviado", email };
+}
+
+export async function probarTaller(){
+  if(!esPreview()) redirect("/ingresar");
+  const supabase=await crearClienteServidor();
+  const {error}=await supabase.auth.signInWithPassword({
+    email:"preview-sprint5b@capora.example",password:process.env.CAPORA_CLAVE_PREVIEW!,
+  });
+  if(error) redirect("/ingresar?error=enlace");
+  redirect("/plan");
 }
 
 export async function cerrarSesion() {

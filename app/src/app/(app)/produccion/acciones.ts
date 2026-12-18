@@ -65,6 +65,7 @@ export async function ejecutar(form: FormData) {
     return { error: "Podés programar hasta 200 tandas por vez." };
   const { supabase, tallerId } = await sesion();
   const { data, error } = await supabase.rpc("producir", { p_taller: tallerId, p });
+  if (error?.code === "P5100") return { error: error.message };
   if (error?.code === "P5001")
     return { error: "Volvé a incluir esta placa en las estadísticas antes de vincularla." };
   if (error)

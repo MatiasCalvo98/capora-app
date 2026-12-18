@@ -1,5 +1,25 @@
 # Capora · Prioridades de desarrollo
 
+## Sprint 6A · Tienda del taller
+
+Lanzamiento conjunto con 5B. Aplicar primero la migración de suscripciones y luego la de tienda. Durante la beta todos los talleres tienen Pro gratuito sin consumir la prueba de 14 días.
+
+1. En Tienda, guardar el perfil, elegir el enlace y publicar las fichas desde el catálogo. Comprobar una foto, una oferta vencida, una pieza agotada y otra sin precio.
+2. Abrir el enlace sin sesión, filtrar, armar el carrito, revisar el mensaje de WhatsApp y enviar una consulta al taller. Probar también un encargo a medida con foto.
+3. Revisar la bandeja, el precio por variante y la receta antes de confirmar. Verificar el pedido, la reserva, el saldo y las estadísticas. Volver a Maker y comprobar los límites.
+4. Antes de publicar, probar los permisos con dos talleres en un entorno remoto aislado, controlar volumen de imágenes y abuso de formularios, validar el dominio para los QR y ensayar con el WhatsApp comercial del taller.
+
+El seguimiento privado del comprador queda para 6B. Los pagos del comprador y los archivos de impresión quedan fuera de 6A.
+
+## Sprint 5B · Suscripciones y adquisición
+
+En desarrollo en `codex/sprint-5-suscripciones`. Ver [oferta de la preview](PLANS.md) y [operación](app/supabase/SUSCRIPCIONES.md).
+
+1. Probar el escenario de la portada con y sin precio fundador. Revisar ganancia por hora, comisión y capacidad para alcanzar una meta desde la calculadora pública.
+2. Entrar al taller de prueba, abrir Mi plan, pasar por Maker, simular Pro, solicitar devolución, cancelar y reiniciar la prueba. Verificar la descarga JSON, los permisos y el historial al bajar de plan.
+3. Antes de activar la etapa comercial, verificar los cobros y las notificaciones con credenciales de prueba en un entorno aislado. Confirmar cron, solicitudes de reintegro y cierre de los seis meses. Acordar los precios finales.
+4. Antes de la primera campaña, consultar los [competidores y las búsquedas de Meta](COMPETENCIA.md). Comparar mensajes con el mismo público y medir primeras cotizaciones y recetas guardadas.
+
 ## Sprint 5C · Producción y Capora Connect
 
 Implementado y probado en desarrollo en `codex/sprint-5-suscripciones`. La [migración](app/supabase/migrations/20261217130109_produccion_connect.sql) se aplicó en Supabase y se verificaron los permisos por taller. El Sprint 5B sigue separado.
@@ -20,6 +40,7 @@ Rama `codex/sprint-5-suscripciones`. La etapa 5A pasó las pruebas locales con S
 2. Cotizar sin registro, continuar en el mismo navegador y configurar el taller. Comparar el costo por unidad antes y después de guardar con las mismas tarifas. Verificar el descarte y el vencimiento del borrador.
 3. Se verificó el alta y el regreso al mismo taller con enlaces de correo capturados localmente. Consultar [métricas de adquisición](PRODUCT.md#medición-del-sprint-5a) y comprobar Vercel antes de publicar.
 4. Para 5B, validar [planes](PLANS.md), precios, prueba, límites, cobros y conservación del historial. La portada presenta Maker como gratuito y Pro como próximo. No se activaron pagos ni límites nuevos.
+5. Antes de la primera campaña paga, revisar la [lista de competidores en la Biblioteca de anuncios de Meta](COMPETENCIA.md#investigación-pendiente-en-meta), registrar ejemplos y elegir qué mensaje probar con una demostración propia.
 
 ## Sprint 4 · Rentabilidad y canales de venta
 

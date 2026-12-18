@@ -1,3 +1,6 @@
+import { esPreview } from "@/lib/datos/suscripcion";
+import { probarTaller } from "./acciones";
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Capas } from "@/components/app/capas";
@@ -14,7 +17,10 @@ async function Formulario({ searchParams }: { searchParams: PageProps<"/ingresar
       <h1 className="m-0 text-[28px] leading-9 font-semibold tracking-[-0.035em]">{alta ? "Creá tu taller gratis" : "Entrá a tu taller"}</h1>
       <p className="mt-1 text-sm leading-5 text-ink-muted">{alta ? "Guardá tus productos y prepará presupuestos en PDF. Si ya tenés una cuenta, el enlace te lleva a tu taller." : "Capa por capa, sabé cuánto te deja cada pieza."}</p>
     </div>
-    <FormularioIngreso errorEnlace={error === "enlace"} registro={alta} />
+    {esPreview() ? <form action={probarTaller} className="grid gap-3">
+      <Button variant="primary">Entrar al taller de prueba →</Button>
+      <p className="text-center text-xs text-ink-muted">Preview local · Sin correos ni pagos reales</p>
+    </form> : <FormularioIngreso errorEnlace={error === "enlace"} registro={alta} />}
     {!alta && <Link href="/ingresar?registro=1" className="text-sm font-medium text-brand-text">Crear una cuenta gratis →</Link>}
   </>;
 }

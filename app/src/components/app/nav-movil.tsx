@@ -10,7 +10,7 @@ import { SECCIONES, esRutaActiva } from "./secciones";
 import { cn } from "@/lib/utils";
 
 /** Cinco pestañas en el celular. Clientes se abre desde la cabecera. */
-const PESTANIAS = SECCIONES.filter(s => !["/ajustes", "/presupuestos", "/clientes", "/rentabilidad", "/insumos"].includes(s.href));
+const PESTANIAS = SECCIONES.filter(s => !["/tienda", "/plan", "/ajustes", "/presupuestos", "/clientes", "/rentabilidad", "/insumos"].includes(s.href));
 const AJUSTES = SECCIONES.find((s) => s.href === "/ajustes")!;
 
 /** Navegación de celular y tablet: barra superior con marca y acciones, y pestañas fijas abajo. */

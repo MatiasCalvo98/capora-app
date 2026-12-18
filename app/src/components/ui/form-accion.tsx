@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import Link from "next/link";
+import { Fragment, useActionState, useState } from "react";
 import { Button } from "./button";
 import type { Resultado } from "@/lib/acciones";
 import { cn } from "@/lib/utils";
@@ -26,16 +27,17 @@ export function FormAccion({
   className?: string;
   pie?: React.ReactNode;
 }) {
-  const [resultado, enviar, enviando] = useActionState(accion, null);
-  const form = useRef<HTMLFormElement>(null);
-
-  useEffect(() => {
-    if (limpiar && resultado?.ok) form.current?.reset();
-  }, [resultado, limpiar]);
+  // Reiniciar juntos el modelo seleccionado y su consumo controlado después de un alta.
+  const [version,reiniciar] = useState(0);
+  const [resultado, enviar, enviando] = useActionState(async (previo:Resultado,datos:FormData)=>{
+    const res=await accion(previo,datos);
+    if(limpiar&&res?.ok) reiniciar(x=>x+1);
+    return res;
+  }, null);
 
   return (
-    <form ref={form} action={enviar} className={cn("flex flex-col gap-4", className)} noValidate>
-      {children}
+    <form action={enviar} className={cn("flex flex-col gap-4", className)} noValidate>
+      <Fragment key={version}>{children}</Fragment>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant={variante} size="sm" disabled={enviando}>
           {enviando ? "Guardando…" : textoBoton}
@@ -43,6 +45,7 @@ export function FormAccion({
         {pie}
         <p role="status" aria-live="polite" className={cn("m-0 text-[13px]", resultado?.ok ? "text-rinde-fg" : "text-norinde-fg")}>
           {resultado && !enviando ? resultado.mensaje : ""}
+          {!enviando && resultado?.mensaje.includes("Mi plan") && <Link className="ml-2 font-semibold text-brand-text" href="/plan">Ver opciones →</Link>}
         </p>
       </div>
     </form>

@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { X } from "lucide-react";
 import type { DatosProduccion } from "@/lib/datos/produccion";
 import type { Placa, Tanda } from "@/lib/produccion";
@@ -150,6 +151,7 @@ export function Programar({
   placa,
   tanda,
 }: Props & { pedido?: string; maquina?: string; placa?: Placa; tanda?: Tanda }) {
+  if (!datos.pro && !tanda) return <Link href="/plan" className="text-sm font-semibold text-brand-text">Programar con Pro →</Link>;
   const origen = placa || tanda;
   const id = origen?.pedido_id || pedido;
   const p = datos.pedidos.find((p) => p.id === id);

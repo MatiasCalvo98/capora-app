@@ -17,10 +17,11 @@ export default function Catalogo({ searchParams }: PageProps<"/catalogo">) {
       <Encabezado
         titulo="Catálogo"
         bajada="Cada producto con su costo de hoy y lo que te deja en cada canal."
-        acciones={
+        acciones={<div className="flex flex-wrap gap-2">
+          <Link href="/tienda" className={buttonVariants()}>Mi tienda</Link>
           <Link href="/catalogo/nuevo" className={buttonVariants({ variant: "primary" })}>
             Nuevo producto
-          </Link>
+          </Link></div>
         }
       />
       <Suspense fallback={<CargandoPantalla />}>

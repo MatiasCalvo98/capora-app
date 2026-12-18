@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { existsSync } from "node:fs";
+import { leerPlan } from "./suscripcion";
 import { leerImpresoras, sesion } from "./leer";
 import { leerPedidos } from "./pedidos";
 import { leerInventario } from "./inventario";
@@ -24,7 +25,8 @@ export const leerPlacas = cache((pedido?: string) => filas<Placa>("impresiones",
 export const leerCola = cache((pedido?: string) => filas<Tanda>("tandas", "id", "impresion_id", pedido));
 export const produccion = cache(async () => {
   const { supabase, tallerId } = await sesion();
-  const [maquinas, equipos, impresiones, cola, pedidos, inv, eventos] = await Promise.all([
+  const [plan, maquinas, equipos, impresiones, cola, pedidos, inv, eventos] = await Promise.all([
+    leerPlan(),
     leerImpresoras(),
     leerEquipos(),
     leerPlacas(),
@@ -42,6 +44,8 @@ export const produccion = cache(async () => {
   const placas = [...impresiones].sort((a, b) => b.inicio.localeCompare(a.inicio));
   const instalador = process.env.CAPORA_CONNECT_DESCARGA;
   return {
+    pro:plan.pro,
+    puedeVincular:plan.pro||plan.uso.conexiones<plan.limites.conexiones,
     descarga:
       instalador && /^https:\/\//i.test(instalador)
         ? instalador

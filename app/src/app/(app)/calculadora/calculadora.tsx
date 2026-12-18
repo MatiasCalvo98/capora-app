@@ -142,7 +142,7 @@ export function Calculadora({ taller, impresoras, insumos, canales, inicial }: P
     <div className="flex flex-wrap items-start gap-5">
       <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
         <Panel titulo="Desde el laminador" descripcion="Para importar tiempo y gramos, exportá la placa laminada desde Bambu Studio (.gcode.3mf) u OrcaSlicer (.3mf).">
-          <Importar3mf onImportar={importar} />
+          <Importar3mf taller onImportar={importar} />
         </Panel>
 
         <Panel titulo="Impresora y luz">

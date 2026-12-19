@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Campo, Campos } from "@/components/ui/campo";
 import { Panel } from "@/components/ui/panel";
 import { leerBorrador } from "@/lib/borrador-publico";
+import { DESGASTE_INICIAL } from "@/lib/desgaste";
 import type { Entrada } from "@/lib/primera-cotizacion";
 import { formatARS } from "@/lib/format";
 import { numParaCampo, pctParaCampo } from "@/lib/numeros";
@@ -49,13 +50,13 @@ function Pasos({ taller, impresoras, insumos, canales, receta }: Contexto & { re
     </Panel>
   );
   if (!impresoras.length) return (
-    <Panel titulo="Tu primera impresora" descripcion="Para estimar el desgaste por hora, dividí lo que esperás gastar en repuestos por las horas de uso.">
+    <Panel titulo="Tu primera impresora" descripcion="Podés ajustar el desgaste por hora en la calculadora según el valor de tu impresora y sus repuestos.">
       <form key="maquina" action={agregar} className="grid gap-5">
         <SelectorModelo valor={modelo} name="modelo" onCambio={(m, w) => { elegir(m); consumo(w == null ? "" : String(w)); }}/>
         <Campos>
           <Campo etiqueta="Nombre de la impresora" name="nombre" key={modelo} defaultValue={modelo === "otro" ? "" : modelo} required maxLength={100}/>
           <Campo etiqueta="Consumo" name="consumo_watts" numerico sufijo="W" value={watts} onChange={ev => consumo(ev.target.value)} required/>
-          <Campo etiqueta="Desgaste por hora" name="amortizacion_hora" numerico prefijo="$" defaultValue={receta?.desgaste} required/>
+          <Campo etiqueta="Desgaste de la máquina" name="amortizacion_hora" numerico prefijo="$" sufijo="/h" defaultValue={receta?.desgaste ?? DESGASTE_INICIAL} required/>
         </Campos>
         {maquina && <p role="status">{maquina.mensaje}</p>}
         <Button variant="primary" className="justify-self-start" disabled={creando || maquina?.ok}>Guardar impresora</Button>

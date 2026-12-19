@@ -1,6 +1,7 @@
 import { cotizar } from "./cotizacion";
 import { costoLinea, netoCanal } from "./costos";
 import { leerNumero } from "./numeros";
+import { DESGASTE_INICIAL, leerDesgaste } from "./desgaste";
 
 export type Entrada = {
   nombre: string;
@@ -20,7 +21,7 @@ export type Entrada = {
 };
 
 export const florero: Entrada = {
-  nombre: "Florero Espiral", modelo: "Prusa MK4", watts: "100", desgaste: "230", kwh: "200",
+  nombre: "Florero Espiral", modelo: "Prusa MK4", watts: "100", desgaste: String(DESGASTE_INICIAL), kwh: "200",
   hora: "6000", horas: "4", minutos: "0", trabajo: "10", unidades: "1", reserva: "5",
   extra: "240", comision: "15", materiales: [{ gramos: "160", kilo: "20000", indice: 1 }],
 };
@@ -39,7 +40,7 @@ export function estimar(e: Entrada) {
   const reservaFallas = numero(e.reserva, 2, 100) / 100;
   const minutosTrabajo = numero(e.trabajo || "0", 0, 100000);
   const extraPlaca = numero(e.extra || "0");
-  const consumoWatts = numero(e.watts, 0, 100000), amortizacionHora = numero(e.desgaste);
+  const consumoWatts = numero(e.watts, 0, 100000), amortizacionHora = leerDesgaste(e.desgaste) ?? NaN;
   const comisionPct = numero(e.comision, 2, 99.99) / 100;
   if (!unidadesPorPlaca) return { error: "Indicá cuántas piezas completas obtenés." };
   if (!minutosImpresion) return { error: "Completá el tiempo de impresión en horas y minutos enteros." };

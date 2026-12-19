@@ -22,6 +22,12 @@ Trabajar en pesos en el motor. Convertir a centavos al escribir campos monetario
 4. Impresión con reserva = base × (1 + reserva por fallas). Los otros insumos y el packaging quedan fuera de esa reserva.
 5. Dividir impresión e insumos por las unidades obtenidas. El motor rechaza cantidades menores o iguales a cero. El formulario exige enteros positivos. Una tanda puede contener varias placas. Se indican unidades terminadas, aunque cada una requiera varias partes.
 
+### Desgaste de la máquina
+
+El desgaste por hora puede ingresarse directamente o estimarse dividiendo el valor de la impresora más el total previsto de repuestos por las horas de uso elegidas para recuperar la inversión. El ejemplo de $920.000, 4.200 horas y 5 % de repuestos da $230/h. Son supuestos editables. Ese porcentaje se aplica una vez al valor de la impresora y es independiente de la reserva por fallas de cada placa. Si sólo se quieren cubrir repuestos, se puede poner $0 de valor de impresora y cargar los repuestos en pesos.
+
+Una impresora guardada conserva su tarifa, incluso si es cero. La simulación cambia la cotización actual. Guardar en la impresora actualiza el costo de reposición de las recetas vinculadas. Antes de guardar un producto, la tarifa debe coincidir con la registrada en la impresora.
+
 ## Precio por unidad
 
 Llamamos I al costo unitario de impresión con reserva y S al resto de insumos por unidad. Las tasas se representan como proporciones, por ejemplo 0,15 para 15 %.

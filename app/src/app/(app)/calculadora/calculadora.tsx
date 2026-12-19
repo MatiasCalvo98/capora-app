@@ -3,7 +3,9 @@
 import { Comparador } from "@/components/app/comparador";
 import { agrupar } from "@/lib/inventario";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { Desgaste } from "@/components/app/desgaste";
+import { DESGASTE_INICIAL, leerDesgaste } from "@/lib/desgaste";
 import { medir } from "@/app/(publico)/metricas";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -24,7 +26,7 @@ import { costoLinea, esDirecto, gananciaPorHora, RECARGO_INSUMOS } from "@/lib/c
 import type { CanalVenta, Impresora, Insumo } from "@/lib/datos/tipos";
 import { formatARS, formatMult, formatPct } from "@/lib/format";
 import { leerNumero, numParaCampo, pctParaCampo } from "@/lib/numeros";
-import { guardarComoProducto } from "./acciones";
+import { guardarComoProducto, guardarDesgaste } from "./acciones";
 import { Importar3mf, type DatosImportados } from "./importar-3mf";
 
 import type { Entrada } from "@/lib/primera-cotizacion";
@@ -43,8 +45,10 @@ export function Calculadora({ taller, impresoras, insumos, canales, inicial }: P
   const [impresoraId, setImpresoraId] = useState(impresoras.find(i => inicial && i.modelo === inicial.modelo)?.id ?? impresoras[0]?.id ?? "otra");
   const [modelo, setModelo] = useState("Bambu Lab A1");
   const [consumo, setConsumo] = useState("95");
-  const [vidaUtil, setVidaUtil] = useState("4320");
-  const [repuestos, setRepuestos] = useState("");
+  const [tarifas, setTarifas] = useState<Record<string, string>>(() =>
+    inicial ? { [impresoraId]: inicial.desgaste } : {});
+  const [guardandoTarifa, actualizarTarifa] = useTransition();
+  const [aviso, setAviso] = useState<{ id: string; resultado: Resultado } | null>(null);
   const [kwh, setKwh] = useState(inicial?.kwh ?? numParaCampo(taller.precioKwh > 0 ? taller.precioKwh : KWH_PROMEDIO));
   const [error, setError] = useState(inicial?.reserva ?? pctParaCampo(taller.reservaFallas));
   const [horas, setHoras] = useState(inicial?.horas ?? "");
@@ -90,9 +94,15 @@ export function Calculadora({ taller, impresoras, insumos, canales, inicial }: P
   };
 
   const impresora = impresoras.find((i) => i.id === impresoraId);
-  const maquina = impresora ?? {
-    nombre: modelo, consumoWatts: n(consumo), amortizacionHora: n(vidaUtil) > 0 ? n(repuestos) / n(vidaUtil) : 0,
-  };
+  const clave = impresora?.id ?? "manual:" + modelo;
+  const desgaste = tarifas[clave] ?? numParaCampo(impresora?.amortizacionHora ?? DESGASTE_INICIAL);
+  const tarifa = leerDesgaste(desgaste);
+  const modificado = impresora && tarifa !== impresora.amortizacionHora;
+  const maquina = { nombre: impresora?.nombre ?? modelo, consumoWatts: impresora?.consumoWatts ?? n(consumo), amortizacionHora: tarifa ?? 0 };
+  function cambiarTarifa(valor: string) {
+    setTarifas(prev => ({ ...prev, [clave]: valor }));
+    setAviso(null);
+  }
   const mapa = new Map<string, Material>(insumos.map((i) => [i.id, i]));
   const lineas = filas.map((f) => {
     const manual = f.insumoId === "manual";
@@ -112,7 +122,7 @@ export function Calculadora({ taller, impresoras, insumos, canales, inicial }: P
   const problema =
     !Number.isSafeInteger(unidadesPorPlaca) || unidadesPorPlaca < 1 || unidadesPorPlaca >= 1e9 ? "Indicá cuántas unidades completas obtenés." :
     [horas, minutos, trabajo, kwh, extra, error].some(invalido) || !kwh || !error || n(error) > 100 ||
-    (!impresora && ([consumo, vidaUtil, repuestos].some(invalido) || !consumo || n(vidaUtil) <= 0)) ?
+    tarifa == null || (!impresora && (invalido(consumo) || !consumo)) ?
       "Revisá los tiempos, la luz, el desgaste y la reserva de 0 a 100%." :
     [n(error), n(extra), n(kwh)].some(masDeDosDecimales) ? "Usá hasta dos decimales para los importes y el porcentaje." :
     minutosImpresion <= 0 ? "Completá el tiempo de impresión." :
@@ -150,7 +160,7 @@ export function Calculadora({ taller, impresoras, insumos, canales, inicial }: P
           <Importar3mf taller onImportar={importar} />
         </Panel>
 
-        <Panel titulo="Impresora y luz">
+        <Panel titulo="Impresora, desgaste y luz">
           <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
             <Selector etiqueta="Impresora" name="impresora" value={impresoraId} onChange={(e) => setImpresoraId(e.target.value)}>
               {impresoras.map((i) => (
@@ -165,9 +175,6 @@ export function Calculadora({ taller, impresoras, insumos, canales, inicial }: P
                 <span>
                   Consumo <b className="tabular font-semibold text-ink">{impresora.consumoWatts} W</b>
                 </span>
-                <span>
-                  Desgaste <b className="tabular font-semibold text-ink">{formatARS(impresora.amortizacionHora)}/h</b>
-                </span>
               </div>
             ) : (
               <>
@@ -179,8 +186,6 @@ export function Calculadora({ taller, impresoras, insumos, canales, inicial }: P
                   }}
                 />
                 <Campo etiqueta="Consumo" name="consumo" numerico sufijo="W" value={consumo} onChange={(e) => setConsumo(e.target.value)} ayuda="Promedio imprimiendo." />
-                <Campo etiqueta="Vida útil" name="vida" numerico sufijo="h" value={vidaUtil} onChange={(e) => setVidaUtil(e.target.value)} />
-                <Campo etiqueta="Costo de repuestos" name="repuestos" numerico prefijo="$" value={repuestos} onChange={(e) => setRepuestos(e.target.value)} />
               </>
             )}
             <Campo
@@ -193,7 +198,20 @@ export function Calculadora({ taller, impresoras, insumos, canales, inicial }: P
               onChange={(e) => setKwh(e.target.value)}
               ayuda={`Aproximado: ${formatARS(KWH_PROMEDIO)} el kWh, como promedio.`}
             />
-            <Campo etiqueta="Margen de error" name="error" numerico sufijo="%" value={error} onChange={(e) => setError(e.target.value)} ayuda="Por fallas de impresión." />
+            <Campo etiqueta="Reserva por fallas" name="error" numerico sufijo="%" value={error} onChange={(e) => setError(e.target.value)} />
+          </div>
+          <div id="tarifa-impresora" className="scroll-mt-24">
+            <Desgaste key={clave} valor={desgaste} cambiar={cambiarTarifa} minutos={minutosImpresion} bloqueado={guardandoTarifa}/>
+            {impresora && modificado && <div className="mt-3 flex flex-wrap items-center gap-3">
+              <p className="w-full text-[13px] text-ink-muted">El cambio vale para esta cotización. Guardarlo en {impresora.nombre} actualiza también los costos del catálogo que usan esa impresora.</p>
+              <Button type="button" size="sm" disabled={guardandoTarifa || tarifa == null} onClick={() => actualizarTarifa(async () => {
+                const resultado = await guardarDesgaste(impresora.id, impresora.amortizacionHora, desgaste);
+                setAviso({ id: clave, resultado });
+              })}>{guardandoTarifa ? "Guardando…" : "Guardar en la impresora"}</Button>
+              <Button type="button" size="sm" variant="ghost" disabled={guardandoTarifa}
+                onClick={() => cambiarTarifa(numParaCampo(impresora.amortizacionHora))}>Descartar</Button>
+            </div>}
+            {aviso?.id === clave && aviso.resultado && <p role="status" className="mt-2 text-sm text-ink-muted">{aviso.resultado.mensaje}</p>}
           </div>
         </Panel>
 
@@ -290,7 +308,9 @@ export function Calculadora({ taller, impresoras, insumos, canales, inicial }: P
         </Panel>
         {r && !r.sinPrecio.length && <Comparador costo={r.costo.porUnidad} canales={canales} precio={precio ?? r.directo} />}
         <Panel titulo="Guardar como producto">
-          {puedeGuardar ? (
+          {puedeGuardar && modificado ? (
+            <p className="text-sm text-ink-muted">Para que el costo coincida al reabrir el producto, <a className="underline" href="#tarifa-impresora">guardá o descartá el cambio de desgaste</a>.</p>
+          ) : puedeGuardar ? (
             <form action={guardar} className="flex flex-col items-start gap-3">
               <input type="hidden" name="nombre" value={nombre} />
               <p className="break-words text-[13px] text-ink-muted">{nombre.trim() || "Escribí el nombre en los datos de la pieza."}</p>

@@ -5,6 +5,7 @@ import { ElegirMultiplicador } from "@/components/app/elegir-multiplicador";
 import { OTRO_MODELO, SelectorModelo } from "@/components/app/selector-modelo";
 import { buscarModelo, KWH_PROMEDIO } from "@/lib/impresoras";
 import { formatARS } from "@/lib/format";
+import { DESGASTE_INICIAL } from "@/lib/desgaste";
 
 import { BotonAccion, FormAccion } from "@/components/ui/form-accion";
 import { Campo, Campos } from "@/components/ui/campo";
@@ -93,8 +94,8 @@ function CamposImpresora({ impresora }: { impresora?: Impresora }) {
         numerico
         prefijo="$"
         sufijo="/h"
-        defaultValue={numParaCampo(impresora?.amortizacionHora)}
-        ayuda="Costo de repuestos ÷ vida útil en horas. Ej.: $200.000 ÷ 4.320 h = $46/h."
+        defaultValue={numParaCampo(impresora?.amortizacionHora ?? DESGASTE_INICIAL)}
+        ayuda="Dividí el valor de la impresora más los repuestos por las horas de uso previstas."
       />
       <Campo etiqueta="Consumo" name="consumo_watts" numerico sufijo="W" value={consumo} onChange={(e) => setConsumo(e.target.value)} ayuda="Promedio imprimiendo." />
     </Campos>

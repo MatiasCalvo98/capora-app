@@ -1,6 +1,7 @@
 "use client";
 
 import { Meta } from "./meta";
+import { Desgaste } from "@/components/app/desgaste";
 import { medir } from "../metricas";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -83,8 +84,10 @@ export function Prueba() {
         </Panel>
         <Panel titulo="Costos de tu taller" descripcion="Revisá los valores de ejemplo. El trabajo manual y los extras corresponden a toda la tanda.">
           <SelectorModelo valor={e.modelo} onCambio={(modelo, w) => set({ ...e, modelo, watts: w == null ? "" : String(w) })}/>
+          <Desgaste key={e.modelo} valor={e.desgaste} cambiar={desgaste => set({ ...e, desgaste })}
+            minutos={(leerNumero(e.horas) ?? 0) * 60 + (leerNumero(e.minutos) ?? 0)}/>
           <div className={grilla + " mt-5"}>
-            {campo("watts", "Consumo", "W")}{campo("desgaste", "Desgaste por hora", undefined, true)}
+            {campo("watts", "Consumo", "W")}
             {campo("kwh", "Luz por kWh", undefined, true)}{campo("trabajo", "Trabajo manual", "min")}
             {campo("hora", "Tu hora", undefined, true)}{campo("reserva", "Reserva por fallas", "%")}
             {campo("extra", "Extras y caja", undefined, true)}

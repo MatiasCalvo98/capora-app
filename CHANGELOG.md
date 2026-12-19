@@ -1,5 +1,13 @@
 # Capora · Historial
 
+## Sprint 8 · Lanzamiento de Pro en desarrollo
+
+- Prueba única de 14 días para talleres nuevos y en beta. Maker conserva historial y exportación.
+- Oferta de $11.900 por mes durante seis cuotas, con cupo comprobado al reservar y nueva autorización para continuar a $15.900. Garantía de 7 días en contratos nuevos.
+- Landing, simulador de margen, recordatorios en el taller, descarga de calendario y recuperación de pagos pendientes.
+- Validación del enlace de Mercado Pago, reintento con la referencia original y seguimiento de pagos por anuncio en Capora Admin.
+- Requiere la migración `20261219212300_lanzamiento_pro.sql` y una prueba con credenciales del proveedor antes de publicar. El simulador de QA no se instala en producción.
+
 ## Sprint 7B · Crecimiento en Capora Admin
 
 - Embudos de pieza, tienda y Connect. Activación semanal, tiempos al primer resultado y retención a 1, 7 y 30 días.

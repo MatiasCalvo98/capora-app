@@ -45,3 +45,24 @@ it("pide reintento ante una caída del proveedor y no actualiza el taller",async
   expect((await POST(evento())).status).toBe(503);
   expect(facturar).not.toHaveBeenCalled();
 });
+it("si Mercado Pago confirma la baja de otro contrato, pide reintento sin dar de baja el local",async()=>{
+  vi.mocked(proveedor).mockResolvedValueOnce(cuota).mockResolvedValueOnce({id:"otro",status:"cancelled",external_reference:"abc"});
+  vi.mocked(facturar).mockResolvedValue({...contrato,cuotas:6});
+  expect((await POST(evento())).status).toBe(503);
+  expect(facturar).not.toHaveBeenCalledWith(null,{accion:"cancelar",contrato:"demo"});
+});
+it("un pago rechazado no acredita Pro y un reintegro se concilia por su identificador",async()=>{
+  vi.mocked(proveedor).mockResolvedValueOnce({...cuota,payment:{id:44,status:"rejected"}})
+    .mockResolvedValueOnce({...cuota,payment:{id:44,status:"refunded"}});
+  expect((await POST(evento())).status).toBe(200);
+  expect(facturar).toHaveBeenCalledTimes(1);
+  expect((await POST(evento())).status).toBe(200);
+  expect(facturar).toHaveBeenLastCalledWith(null,{accion:"reintegrar",contrato:"demo",pago:"44"});
+});
+it("la sexta cuota regular no corta la renovación",async()=>{
+  vi.mocked(proveedor).mockResolvedValueOnce({...cuota,transaction_amount:15900});
+  vi.mocked(facturar).mockResolvedValue({...contrato,precio:15900,cuotas:6});
+  expect((await POST(evento())).status).toBe(200);
+  expect(proveedor).toHaveBeenCalledTimes(1);
+  expect(facturar).toHaveBeenCalledWith(null,{accion:"pago",contrato:"demo",pago:"44",precio:15900});
+});

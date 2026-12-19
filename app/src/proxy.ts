@@ -47,7 +47,7 @@ export async function proxy(request: NextRequest) {
     return landing;
   }
   if (!conSesion && !esPublica) return redirigir("/ingresar");
-  if (conSesion && ruta === "/ingresar") return redirigir("/");
+  if (conSesion && ruta === "/ingresar") return redirigir(request.nextUrl.searchParams.get("plan")==="pro"?"/plan":"/");
   return response;
 }
 

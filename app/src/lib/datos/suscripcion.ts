@@ -1,14 +1,14 @@
 import { cache } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseUrl } from "@/lib/supabase/env";
-import { BETA_PRO, type MiPlan } from "@/lib/suscripcion";
+import { type MiPlan } from "@/lib/suscripcion";
 import { sesion } from "./sesion";
 
 export function esPreview(){
   return process.env.CAPORA_COBROS==="simulador" && !!process.env.CAPORA_CLAVE_PREVIEW &&
     !!supabaseUrl && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(supabaseUrl);
 }
-export const habilitado = () => !BETA_PRO && process.env.CAPORA_COBROS==="mercadopago" &&
+export const habilitado = () => process.env.VERCEL_ENV!=="preview" && process.env.CAPORA_COBROS==="mercadopago" &&
   !!process.env.MP_ACCESS_TOKEN && !!process.env.MP_WEBHOOK_SECRET && !!process.env.CAPORA_SERVICE_KEY &&
   !!process.env.CAPORA_SITIO?.startsWith("https://") && !!supabaseUrl?.startsWith("https://");
 

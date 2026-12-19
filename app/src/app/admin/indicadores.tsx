@@ -67,7 +67,6 @@ export function Inicio({datos:d,abrir}:Datos){
 
 export function Suscripciones({datos:d,abrir}:Datos){
   const f=d.facturacion, n=d.serie.length;
-  const beta=d.planes.Beta??0;
   return <>
     <div className="grid gap-5 md:grid-cols-2">
       <section className={tarjeta}>
@@ -78,10 +77,10 @@ export function Suscripciones({datos:d,abrir}:Datos){
         <p className="text-xs text-ink-muted">Las bajas incluyen contratos pausados que siguen sin renovar al cierre.</p>
       </section>
       <section className={tarjeta}>
-        <h2 className={titulo}>Potencial de la beta</h2>
-        <p className="my-3 text-4xl font-semibold tracking-tight text-brand-text">{formatARS(beta*precioPro(false))} <span className="text-sm text-ink-muted">por mes</span></p>
-        <p className="text-sm leading-6 text-ink-muted">Si los {beta} talleres con Pro beta pasaran al precio de lista de {formatARS(precioPro(false))}. Esta simulación queda fuera de los ingresos.</p>
-        <Valores items={[["Fundadores",f.fundadores],["Precio fundador",formatARS(precioPro(true))],["Talleres referidos",f.referidos]]}/>
+        <h2 className={titulo}>Lanzamiento de Pro</h2>
+        <p className="my-3 text-4xl font-semibold tracking-tight text-brand-text">{f.fundadores} <span className="text-sm text-ink-muted">de 100 talleres fundadores</span></p>
+        <p className="text-sm leading-6 text-ink-muted">El cupo se reserva al iniciar el pago. Solo contamos como fundadores a los talleres que pagaron la primera cuota promocional.</p>
+        <Valores items={[["En prueba de 14 días",d.planes.Prueba??0],["Precio regular",formatARS(precioPro(false))],["Precio fundador",formatARS(precioPro(true))],["Talleres referidos",f.referidos]]}/>
       </section>
       <section className={tarjeta}>
         <h2 className={titulo}>Renovación actual</h2>

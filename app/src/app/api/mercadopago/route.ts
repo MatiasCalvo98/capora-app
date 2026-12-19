@@ -28,7 +28,7 @@ export async function POST(request:Request){
         if(local.precio===11900 && r.cuotas>=6 && local.estado!=="cancelado"){
           // No aumentar automáticamente una autorización de menor importe.
           const fin=acuerdo.parse(await proveedor("preapproval/"+contrato,"PUT",{status:"cancelled"}));
-          if(fin.status!=="cancelled") throw Error("Baja pendiente");
+          if(fin.id!==contrato||fin.external_reference!==local.referencia||fin.status!=="cancelled") throw Error("Baja pendiente");
           await facturar(null,{accion:"cancelar",contrato});
         }
         await facturar(null,{accion:"premiar"});

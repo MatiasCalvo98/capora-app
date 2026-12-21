@@ -1,8 +1,25 @@
--- Sprint 8. Una prueba por taller, sin tocar cortesías ni períodos ya iniciados.
+-- Sprint 8 privado. Las altas conservan prueba NULL (beta) hasta la apertura general.
 set local lock_timeout='4s';
-alter table capora_privada.suscripciones alter column prueba set default now();
-update capora_privada.suscripciones set prueba=now() where prueba is null;
-alter table capora_privada.suscripciones alter column prueba set not null;
+-- Solo el operador de la base puede iniciar la prueba del taller elegido.
+create function capora_privada.iniciar_piloto(titular uuid,taller uuid) returns void
+language plpgsql security invoker set search_path='' as $$
+begin
+ update capora_privada.suscripciones s set prueba=now()
+ where s.taller_id=taller and s.prueba is null and s.cortesia is null and s.hasta is null
+   and not s.fundador and capora_privada.precio(taller)=11900
+   and not exists(select from capora_privada.contratos c where c.taller_id=taller)
+   and exists(select from public.taller_miembros m join public.talleres t on t.id=m.taller_id
+     join auth.users u on u.id=m.user_id
+     where m.taller_id=taller and m.user_id=titular and m.rol='duenio'
+       and t.plan<>'pro' and u.email_confirmed_at is not null);
+ if not found then raise exception 'El titular o taller no cumple las condiciones del piloto'; end if;
+end $$;
+revoke all on function capora_privada.iniciar_piloto(uuid,uuid) from public,anon,authenticated;
+do $$ begin
+ if exists(select from pg_roles where rolname='service_role') then
+   revoke all on function capora_privada.iniciar_piloto(uuid,uuid) from service_role;
+ end if;
+end $$;
 
 -- Las condiciones se fijan al reservar. Se respetan los contratos previos.
 alter table capora_privada.contratos add column garantia_dias smallint not null default 30

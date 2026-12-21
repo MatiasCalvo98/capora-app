@@ -5,12 +5,38 @@ import { z } from "zod";
 import { sesion } from "@/lib/datos/leer";
 import { esPreview, habilitado, leerPlan, facturar } from "@/lib/datos/suscripcion";
 import { acuerdo, enlacePago, mensualidad, proveedor, SolicitudRechazada } from "@/lib/mercadopago";
+import { revisarLote } from "@/lib/datos/conciliar";
+import { puedeContratar } from "@/lib/datos/piloto";
+
+export async function verificarPago(){
+  if(!habilitado()) return;
+  const {tallerId}=await sesion();
+  const plan=await leerPlan();
+  if(!plan.duenio||!tallerId||!["pendiente","activo"].includes(plan.renovacion??"")) return;
+  const resultado=await revisarLote(tallerId);
+  if(resultado.acreditado||resultado.cerrado) revalidatePath("/","layout");
+}
 
 export async function registrarImportacion(operacion:string){
   const {supabase,tallerId}=await sesion();
   if(!z.uuid().safeParse(operacion).success) return "Reintentá la importación.";
   const {error}=await supabase.rpc("registrar_3mf",{p_taller:tallerId,p_operacion:operacion});
   if(error) return error.code==="P5100" ? "Llegaste a 10 archivos este mes. Podés seguir a mano o revisar Mi plan." : "No se pudo registrar el archivo. Probá de nuevo.";
+}
+
+function enlaceDelVendedor(datos:unknown,referencia:string,precio:number,contrato:string|null){
+  const cuenta=z.object({
+    collector_id:z.union([z.string(),z.number().int()]),
+    application_id:z.union([z.string(),z.number().int()]),
+    live_mode:z.boolean().nullish()
+  }).parse(datos);
+  const productivo=process.env.VERCEL_ENV==="production";
+  const mp=enlacePago(datos,referencia,precio,contrato);
+  if(String(cuenta.collector_id)!==process.env.MP_VENDEDOR_ID||
+    String(cuenta.application_id)!==process.env.MP_APLICACION_ID||
+    (cuenta.live_mode!=null&&cuenta.live_mode!==productivo)||
+    (productivo&&new URL(mp.url).hostname.startsWith("sandbox."))) throw Error("Cuenta de cobro incorrecta");
+  return mp;
 }
 
 async function checkout(taller:string,email:string,precio:number){
@@ -20,7 +46,7 @@ async function checkout(taller:string,email:string,precio:number){
   const referencia=anterior.referencia||crypto.randomUUID();
   if(anterior.contrato){
     const datos=await proveedor("preapproval/"+anterior.contrato);
-    return enlacePago(datos,referencia,precio,anterior.contrato).url;
+    return enlaceDelVendedor(datos,referencia,precio,anterior.contrato).url;
   }
   if(!anterior.referencia) await facturar(taller,{accion:"reservar",referencia,precio});
   let datos;
@@ -37,7 +63,7 @@ async function checkout(taller:string,email:string,precio:number){
       await facturar(taller,{accion:"abandonar",referencia});
     throw e;
   }
-  const mp=enlacePago(datos,referencia,precio,null);
+  const mp=enlaceDelVendedor(datos,referencia,precio,null);
   await facturar(taller,{accion:"asociar",referencia,contrato:mp.id});
   return mp.url;
 }
@@ -56,7 +82,7 @@ export async function gestionar(datos:FormData){
     }else if(esPreview() && ["pro","prueba","maker","cancelar","ultimos","pendiente","sexta","regular","rechazo"].includes(accion)){
       const {error}=await supabase.rpc("simular_plan_5b",{t:tallerId,accion});
       if(error)throw error;
-    }else if(habilitado() && accion==="pro" && usuario.email && Number(datos.get("precio"))===plan.precio){
+    }else if(accion==="pro" && usuario.email && puedeContratar({usuario,tallerId},plan) && Number(datos.get("precio"))===plan.precio){
       destino=await checkout(tallerId,usuario.email,plan.precio);
     }else if(habilitado() && accion==="cancelar"){
       const {contrato,referencia}=await facturar(tallerId,{accion:"actual"});

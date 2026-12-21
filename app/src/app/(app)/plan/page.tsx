@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { leerCatalogo } from "@/lib/datos/leer";
+import { leerCatalogo, sesion } from "@/lib/datos/leer";
+import { puedeContratar } from "@/lib/datos/piloto";
 import { Suspense } from "react";
 import { ArrowUpRight, Check, Gift, Layers3, Sparkles } from "lucide-react";
 import { Encabezado } from "@/components/app/encabezado";
@@ -39,15 +40,16 @@ async function Contenido({params}:{params:PageProps<"/plan">["searchParams"]}){
   const revisar=productos.filter(p=>!p.sinPrecio.length && p.canales.some(c=>c.estado&&c.estado!=="rinde"));
   const demo=esPreview();
   const founder=plan.precio===precioPro(true);
-  const cobrar=demo||habilitado();
+  const cobrar=demo||puedeContratar(await sesion(),plan);
   const enCurso=plan.renovacion==="activo"||plan.renovacion==="pausado";
   const pendiente=plan.renovacion==="pendiente";
+  const verificar=plan.duenio&&habilitado()&&(pendiente||(plan.renovacion==="activo"&&plan.estado==="maker"));
   const confirmado=aviso==="error" || (aviso==="cancelar"&&plan.renovacion==="cancelado") ||
     (aviso==="garantia"&&plan.solicitud) || (aviso==="invitar"&&plan.referido) ||
     (aviso==="canjear"&&plan.estado==="cortesia");
   const texto=(demo||confirmado)&&typeof aviso==="string"&&Object.hasOwn(avisos,aviso)?avisos[aviso]:null;
   return <>
-    {aviso==="volver"&&pendiente&&<EsperarPago/>}
+    {((aviso==="volver"&&pendiente)||verificar)&&<EsperarPago verificar={verificar}/>}
     {aviso==="volver"&&plan.estado==="activo"&&<p role="status" className="rounded-lg bg-rinde-bg p-4 text-sm text-rinde-fg">Pago confirmado. Ya tenés Pro en tu taller.</p>}
     {texto&&<p role="status" className={"rounded-lg p-4 text-sm "+(aviso==="error"||aviso==="rechazo"?"bg-norinde-bg text-norinde-fg":"bg-rinde-bg text-rinde-fg")}>{texto}</p>}
     {demo&&<form action={gestionar} className="glass flex flex-wrap items-center gap-2 rounded-xl p-3">
@@ -84,9 +86,10 @@ async function Contenido({params}:{params:PageProps<"/plan">["searchParams"]}){
           <p className="mt-1"><b className="tabular text-3xl font-semibold tracking-tight">{formatARS(plan.precio)}</b> ARS / mes</p>
           <p className="mt-2 text-[13px] leading-5 text-ink-muted">{founder?"Ahorrás $24.000 en seis meses con el precio de lanzamiento para los primeros 100 talleres. Para seguir después, confirmás el precio habitual de $15.900 por mes. ":"Renovación mensual. "}Podés cancelar cuando quieras. Si pagás ahora, el primer mes comienza hoy.</p>
           {!plan.primerPago&&<p className="mt-3 text-[13px] font-medium text-brand-text">Garantía de {plan.diasGarantia} días desde el primer pago.</p>}
-          {plan.duenio&&!(aviso==="volver"&&pendiente)&&<form action={gestionar} className="mt-5">
+          {plan.duenio&&cobrar&&!(aviso==="volver"&&pendiente)&&<form action={gestionar} className="mt-5">
+            {!demo&&<p className="mb-3 text-sm font-medium text-brand-text">Piloto privado · Pago real de $11.900 ARS por mes, hasta seis pagos. Cancelá la renovación después de la prueba.</p>}
             <input type="hidden" name="precio" value={plan.precio}/>
-            <Button name="accion" value="pro" variant="primary" disabled={!cobrar}>{demo?(pendiente?"Retomar y simular pago":"Simular pago Pro"):!cobrar?"Pagos aún no disponibles":pendiente?"Retomar el pago":"Ir a Mercado Pago"} <ArrowUpRight size={17}/></Button>
+            <Button name="accion" value="pro" variant="primary">{demo?(pendiente?"Retomar y simular pago":"Simular pago Pro"):pendiente?"Retomar el pago":"Ir a Mercado Pago"} <ArrowUpRight size={17}/></Button>
           </form>}
         </div>}
         {plan.duenio&&(enCurso||pendiente)&&<details className="mt-5 text-sm">

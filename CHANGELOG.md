@@ -2,10 +2,13 @@
 
 ## Sprint 8 · Lanzamiento de Pro en desarrollo
 
-- Prueba única de 14 días para talleres nuevos y en beta. Maker conserva historial y exportación.
+- Piloto privado con acceso cerrado por defecto. El operador inicia la prueba de 14 días solo en el taller elegido. La portada y las altas conservan la beta gratuita. La apertura general sigue pendiente.
+- Checkout restringido al titular confirmado y su taller en Vercel Production. Cerrar nuevas altas mantiene la cancelación y la revisión de pagos. Ver [configuración del piloto](app/supabase/SUSCRIPCIONES.md#piloto-privado-del-sprint-8).
 - Oferta de $11.900 por mes durante seis cuotas, con cupo comprobado al reservar y nueva autorización para continuar a $15.900. Garantía de 7 días en contratos nuevos.
 - Landing, simulador de margen, recordatorios en el taller, descarga de calendario y recuperación de pagos pendientes.
 - Validación del enlace de Mercado Pago, reintento con la referencia original y seguimiento de pagos por anuncio en Capora Admin.
+- Los avisos firmados de pago también buscan su cuota por identificador. Si la asociación es ambigua o el detalle no coincide, se conserva el plan sin acreditar.
+- Respaldo de cuotas pendientes al abrir Mi plan y con una revisión diaria. Comparte los controles del webhook y la acreditación única por pago. Requiere `20261220220000_respaldo_cuotas.sql` y las [variables privadas de conciliación](app/supabase/SUSCRIPCIONES.md#respaldo-de-cuotas-sin-notificación).
 - Requiere la migración `20261219212300_lanzamiento_pro.sql` y una prueba con credenciales del proveedor antes de publicar. El simulador de QA no se instala en producción.
 
 ## Sprint 7B · Crecimiento en Capora Admin

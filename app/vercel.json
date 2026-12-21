@@ -1,0 +1,3 @@
+{
+  "crons": [{ "path": "/api/mercadopago/conciliar", "schedule": "0 10 * * *" }]
+}

@@ -9,6 +9,7 @@ import type { Insumo, Taller } from "./datos/tipos";
 import { aPesos } from "./numeros";
 import { abrir3mf, datosDePlacas } from "./tresmf";
 import { strToU8, zipSync } from "fflate";
+import { conciliar, reserva } from "./conciliacion";
 
 // PostgreSQL local y efímero. Solo se simulan las funciones propias de Supabase Auth y Storage.
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -38,6 +39,7 @@ beforeAll(async () => {
   await db.exec(`
     create role authenticated;
     create role anon;
+    create role service_role;
     alter default privileges in schema public grant execute on functions to anon, authenticated;
     create schema auth;
     create table auth.users (id uuid primary key,email text,created_at timestamptz default now(),last_sign_in_at timestamptz,raw_user_meta_data jsonb,email_confirmed_at timestamptz default now());
@@ -85,9 +87,54 @@ beforeAll(async () => {
     insert into insumo_precios(insumo_id,precio_presentacion_centavos) values
       ('${id(5)}',1800000), ('${id(6)}',3000000), ('${id(7)}',2000000);
     grant usage on schema public,auth to authenticated;
+  `);
+  await verificarPiloto();
+  // Simular el lanzamiento general solo en la base efímera de la suite.
+  await db.exec(`
+    alter table capora_privada.suscripciones alter column prueba set default now();
+    update capora_privada.suscripciones set prueba=now() where prueba is null;
+    alter table capora_privada.suscripciones alter column prueba set not null;
     set role authenticated;
   `);
 }, 30000);
+
+async function verificarPiloto(){
+  await db.exec("begin");
+  try {
+    await db.exec("set local role authenticated");
+    expect(await plan()).toMatchObject({estado:"beta",pro:true});
+    await db.exec("reset role");
+    expect((await db.query("select count(*)::int n from capora_privada.suscripciones where prueba is not null")).rows).toEqual([{n:0}]);
+    await db.query("select capora_privada.iniciar_piloto($1,$2)",[id(99),id(1)]);
+    expect(await plan()).toMatchObject({estado:"prueba",dias:14});
+    expect(await plan(2)).toMatchObject({estado:"beta",pro:true});
+    await db.exec("savepoint antes");
+    await expect(db.query("select capora_privada.iniciar_piloto($1,$2)",[id(99),id(9)])).rejects.toThrow(/piloto/);
+    await db.exec("rollback to antes");
+    await expect(db.query("select capora_privada.iniciar_piloto($1,$2)",[id(99),id(1)])).rejects.toThrow(/piloto/);
+    await db.exec("rollback to antes; set local role service_role");
+    await expect(db.query("select public.facturacion($1,$2)",[id(2),{accion:"reservar",precio:11900,referencia:id(56)}])).rejects.toThrow(/precio/);
+    await db.exec("rollback to antes;set local role service_role");
+    const facturar=(p:object)=>db.query("select public.facturacion($1,$2)",[id(1),p]);
+    await facturar({accion:"reservar",precio:11900,referencia:id(56)});
+    await facturar({accion:"asociar",referencia:id(56),contrato:"piloto"});
+    await facturar({accion:"pago",precio:11900,contrato:"piloto",pago:"piloto1"});
+    await db.exec("set local role authenticated");
+    expect(await plan()).toMatchObject({estado:"activo",cuotas:1,primerPago:true,garantia:true});
+    await db.exec("set local role service_role");
+    await facturar({accion:"cancelar",contrato:"piloto"});
+    await facturar({accion:"reintegrar",contrato:"piloto",pago:"piloto1"});
+    await db.exec("set local role authenticated");
+    expect(await plan()).toMatchObject({estado:"prueba",renovacion:"cancelado",garantia:false});
+    expect(await plan(2)).toMatchObject({estado:"beta",renovacion:null,cuotas:0});
+    await db.exec("rollback to antes");
+    for(const rol of ["anon","authenticated","service_role"]){
+      await db.exec("set local role "+rol);
+      await expect(db.query("select capora_privada.iniciar_piloto($1,$2)",[id(99),id(2)])).rejects.toMatchObject({code:"42501"});
+      await db.exec("rollback to antes");
+    }
+  } finally {await db.exec("rollback");}
+}
 afterAll(async () => { await db.close(); });
 beforeEach(async () => {
   await db.exec("reset role; truncate pedidos, existencias, capora_privada.operaciones_stock cascade; delete from insumo_precios where fuente='Compra'; set role authenticated; delete from presupuestos; delete from clientes; delete from productos; update canales set comision_pct=0.15;");
@@ -528,6 +575,50 @@ it("al vencer vuelve a Maker, conserva historial y limita las altas y reintentos
     await db.exec("rollback to producto");
     expect(await plan(2)).toMatchObject({uso:{productos:15}});
     await db.query("insert into productos(taller_id,nombre) values($1,'Otro taller')",[id(1)]);
+  } finally {await db.exec("rollback");}
+});
+
+it("recupera una cuota sin aviso, aísla talleres y no duplica el mes ante un webhook tardío",async()=>{
+  await db.exec("begin;reset role");
+  try {
+    const tomar=async(t:string|null)=>reserva.array().parse((await db.query<{lote:unknown}>(
+      "select public.tomar_revisiones($1) lote",[t])).rows[0].lote);
+    const fact=(p:object)=>db.query("select public.facturacion($1,$2)",[id(1),p]);
+    await db.exec("set local role service_role");
+    await fact({accion:"reservar",referencia:id(55),precio:11900});
+    expect(await tomar(null)).toEqual([]);
+    await fact({accion:"asociar",referencia:id(55),contrato:"mp1"});
+    expect(await tomar(id(9))).toEqual([]);
+    const [local]=await tomar(id(1));
+    expect(local).toEqual({contrato:"mp1",referencia:id(55),precio:11900,pagos:[]});
+    expect(await tomar(null)).toEqual([]);
+    const cuota={id:25,preapproval_id:"mp1",status:"processed",payment:{id:44,status:"approved"},currency_id:"ARS",transaction_amount:11900};
+    const api:Record<string,unknown>={
+      "preapproval/mp1":{id:"mp1",external_reference:id(55),collector_id:1,payer_id:2,application_id:3,status:"authorized",
+        auto_recurring:{transaction_amount:11900,frequency:1,frequency_type:"months",currency_id:"ARS"}},
+      "authorized_payments/search?preapproval_id=mp1&limit=15&offset=0":{results:[cuota]},
+      "authorized_payments/25":cuota,
+      "v1/payments/44":{id:44,collector_id:1,payer:{id:2},external_reference:id(55),status:"approved",live_mode:false,
+        transaction_amount:11900,currency_id:"ARS",transaction_amount_refunded:0},
+    };
+    const resultado=await conciliar(local,{vendedor:"1",aplicacion:"3",productivo:false},async ruta=>api[ruta]);
+    if(resultado.estado!=="confirmado") throw Error("No se recuperó la cuota");
+    const registrar={accion:"pago",contrato:local.contrato,pago:resultado.pago,precio:local.precio};
+    await fact(registrar);
+    await db.exec("reset role");
+    const original=await plan();
+    expect(original).toMatchObject({estado:"activo",cuotas:1,pro:true});
+    await fact(registrar);
+    expect(await plan()).toMatchObject({estado:"activo",cuotas:1,hasta:original.hasta});
+    await db.exec("update capora_privada.contratos set ultima_revision=null");
+    expect(await tomar(null)).toEqual([]);
+    await db.exec("update capora_privada.suscripciones set hasta=now()");
+    expect(await tomar(null)).toEqual([{...local,pagos:["44"]}]);
+    for(const rol of ["anon","authenticated"]){
+      await db.exec("savepoint permiso;set local role "+rol);
+      await expect(tomar(null)).rejects.toThrow(/permission denied/);
+      await db.exec("rollback to permiso");
+    }
   } finally {await db.exec("rollback");}
 });
 

@@ -2,6 +2,8 @@
 
 ## Sprint 8 · De prueba a suscripción
 
+En el [piloto privado](app/supabase/SUSCRIPCIONES.md#piloto-privado-del-sprint-8) solo un titular y su taller pueden contratar. Antes de abrir el resto de los talleres, verificar la acreditación real, la baja y el reintegro. La migración del piloto mantiene la beta gratuita.
+
 El [plan de lanzamiento](PLANS.md) incluye prueba Pro de 14 días, oferta para los primeros 100 talleres, retorno a Maker y recuperación desde Mi plan. En Admin, seguir el recorrido por anuncio hasta el primer pago y distinguir ingresos de pruebas y cortesías.
 
 Antes de publicar, validar [Mercado Pago y la migración](app/supabase/SUSCRIPCIONES.md) en un entorno de prueba aislado con HTTPS. El simulador no autoriza un pase a producción.

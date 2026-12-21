@@ -6,12 +6,12 @@ import { formatARS } from "@/lib/format";
 import { simularMargen } from "@/lib/suscripcion";
 import s from "../publico.module.css";
 
-export function Margen({disponible}:{disponible:boolean}){
+export function Margen({disponible,beta}:{disponible:boolean;beta:boolean}){
   const [cantidad,cambiar]=useState(25);
   const [adicional,ajustar]=useState(1500);
   const [promo,oferta]=useState(true);
   const fundador=disponible&&promo;
-  const {mes,anio}=simularMargen(cantidad,adicional,fundador);
+  const {mes,anio}=simularMargen(cantidad,adicional,fundador,beta);
   return <section className={s.margen} id="margen">
     <div>
       <p className={s.etiqueta}><ChartNoAxesCombined size={18}/>Simulá tu mes</p>
@@ -26,9 +26,9 @@ export function Margen({disponible}:{disponible:boolean}){
         <input type="range" min="0" max="6000" step="100" value={adicional} onChange={e=>ajustar(+e.target.value)}/></label>
       {disponible&&<label className={s.fundador}><input type="checkbox" checked={fundador} onChange={e=>oferta(e.target.checked)}/> Usar precio fundador</label>}
       <div aria-live="polite">
-        <span>Diferencia mensual después de pagar Pro</span>
+        <span>{beta?"Margen adicional por mes":"Diferencia mensual después de pagar Pro"}</span>
         <strong className={mes<0?"text-norinde-fg":"text-brand-text"}>{formatARS(mes)}</strong>
-        <p>{formatARS(anio)} en 12 meses {fundador?"si renovás a $15.900 después del sexto mes":"a $15.900 por mes"}.</p>
+        <p>{formatARS(anio)} en 12 meses {beta?"si mantenés ese margen por pedido":fundador?"si renovás a $15.900 después del sexto mes":"a $15.900 por mes"}.</p>
       </div>
       <small>Simulación con ventas constantes. El resultado depende de tus costos y de que el cliente acepte el nuevo precio.</small>
     </div>

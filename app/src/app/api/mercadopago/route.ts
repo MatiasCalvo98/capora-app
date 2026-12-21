@@ -1,5 +1,7 @@
 import { acuerdo, factura, firmaValida, proveedor, validarCuota } from "@/lib/mercadopago";
 import { facturar, habilitado } from "@/lib/datos/suscripcion";
+import { acreditar, coincideNotificacion } from "@/lib/datos/conciliar";
+import { cuotaDePago } from "@/lib/conciliacion";
 
 export async function POST(request:Request){
   if(!habilitado()) return new Response(null,{status:404});
@@ -16,22 +18,22 @@ export async function POST(request:Request){
       if(mp.status==="cancelled"||mp.status==="paused")
         await facturar(null,{accion:mp.status==="paused"?"pausar":"cancelar",contrato:id});
     }
-    if(tipo==="subscription_authorized_payment"){
-      const cuota=factura.parse(await proveedor("authorized_payments/"+id));
-      if(cuota.id!==id) return new Response(null,{status:409});
+    if(tipo==="subscription_authorized_payment"||tipo==="payment"){
+      const encontrada=tipo==="payment"?await cuotaDePago(id,proveedor):undefined;
+      if(encontrada===null) return new Response(null,{status:200});
+      if(encontrada===false) return new Response(null,{status:409});
+      const idCuota=encontrada?.id??id;
+      const datos=await proveedor("authorized_payments/"+idCuota);
+      const cuota=factura.parse(datos);
+      if(cuota.id!==idCuota||(encontrada&&(cuota.preapproval_id!==encontrada.preapproval_id||cuota.payment?.id!==id)))
+        return new Response(null,{status:409});
       const contrato=cuota.preapproval_id;
       const local=await facturar(null,{accion:"consultar",contrato});
       if(cuota.payment?.status==="refunded"||cuota.payment?.status==="charged_back"){
         await facturar(null,{accion:"reintegrar",contrato,pago:cuota.payment.id});
       }else if(validarCuota(cuota,contrato,local.precio)){
-        const r=await facturar(null,{accion:"pago",contrato,pago:cuota.payment!.id,precio:local.precio});
-        if(local.precio===11900 && r.cuotas>=6 && local.estado!=="cancelado"){
-          // No aumentar automáticamente una autorización de menor importe.
-          const fin=acuerdo.parse(await proveedor("preapproval/"+contrato,"PUT",{status:"cancelled"}));
-          if(fin.id!==contrato||fin.external_reference!==local.referencia||fin.status!=="cancelled") throw Error("Baja pendiente");
-          await facturar(null,{accion:"cancelar",contrato});
-        }
-        await facturar(null,{accion:"premiar"});
+        if(!await coincideNotificacion({...local,contrato},datos)) return new Response(null,{status:409});
+        await acreditar({...local,contrato},cuota.payment!.id,null);
       }else if(cuota.payment?.status==="approved") return new Response(null,{status:409});
     }
     return new Response(null,{status:200});

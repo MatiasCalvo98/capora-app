@@ -6,8 +6,8 @@ import {
   alertas, caida, cohortes, minutosHasta, perfilar, retencion, segmentos, totales, valor,
   type Medicion, type Perfil, type Segmento,
 } from "@/lib/crecimiento";
+import { formatARS } from "@/lib/format";
 import { crecimiento } from "./acciones";
-import { BETA_PRO } from "@/lib/suscripcion";
 import { eventos, porcentaje } from "./datos";
 import { Valores } from "./indicadores";
 import { Marketing } from "./marketing";
@@ -106,7 +106,7 @@ function Conversion({d,lista,ver}:{d:Medicion;lista:Perfil[];ver:(k:Segmento)=>v
   if(ruta==="Pieza") etapas.push(["Cotizaron una pieza",t.cotizaciones],["Confirmaron su cuenta",t.registrados],["Guardaron un producto",t.productos],
     ["Presupuestaron",t.presupuestos],["Registraron un pedido",t.pedidos]);
   else etapas.push(["Confirmaron su cuenta",t.altas],ruta==="Tienda"?["Publicaron una ficha",t.tiendas]:["Vincularon Connect",t.conectados]);
-  if(ruta==="Pieza"&&!BETA_PRO) etapas.push(["Pagaron Pro",t.pro]);
+  if(ruta==="Pieza") etapas.push(["Pagaron Pro",t.pro]);
   const altas=lista.filter(x=>x.edad<d.dias);
   return <>
     <div className="grid min-w-0 gap-5 lg:grid-cols-[1.7fr_1fr]">
@@ -136,7 +136,7 @@ function Conversion({d,lista,ver}:{d:Medicion;lista:Perfil[];ver:(k:Segmento)=>v
             </div>;
           })}
         </div>
-        {ruta==="Pieza"&&BETA_PRO&&<div className="mt-5 flex items-center justify-between gap-2 rounded-2xl bg-surface-sunken p-3 text-[13px]"><span>Pago de Pro</span><span className="text-brand-text">Pendiente · Beta gratuita</span></div>}
+
         <p className={nota+" pt-2"}>La barra compara con todas las visitas. El porcentaje y la pérdida se calculan sobre el paso anterior. Las altas se atribuyen dentro de 24 horas.</p>
       </section>
       <div className="grid min-w-0 content-start gap-5">
@@ -147,7 +147,8 @@ function Conversion({d,lista,ver}:{d:Medicion;lista:Perfil[];ver:(k:Segmento)=>v
         </button>
         <section className={caja}><h2 className={titulo}>Altas confirmadas</h2>
           <Valores items={[["Talleres nuevos en "+d.dias+" días",altas.length],["Con un primer resultado",altas.filter(x=>x.grupos.activados).length],
-            ["Visitas con alta atribuida",t.altas],["De esas altas, se activaron",t.activados]]}/>
+            ["Visitas con alta atribuida",t.altas],["De esas altas, se activaron",t.activados],
+            ["Contrataron Pro",t.pagos],["Del alta al pago",porcentaje(t.pagos,t.altas)],["Cobrado sin reintegros",formatARS(t.ingreso)]]}/>
           <p className={nota}>Las altas de taller incluyen accesos directos. Las de campaña se agrupan por fecha de visita.</p>
         </section>
       </div>

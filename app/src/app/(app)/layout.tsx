@@ -8,6 +8,17 @@ import { ResumenTaller } from "@/components/app/resumen-taller";
 import { SelectorModo } from "@/components/app/selector-modo";
 import { supabaseConfigurado } from "@/lib/supabase/env";
 
+import { leerPlan } from "@/lib/datos/suscripcion";
+import { avisoDePlan } from "@/lib/suscripcion";
+import { Aviso } from "./plan/aviso";
+
+async function Recordatorio(){
+  const plan=await leerPlan();
+  const aviso=avisoDePlan(plan);
+  if(!aviso) return null;
+  return <Aviso clave={["capora",aviso.id,plan.hasta].join(".")} titulo={aviso.titulo} accion={aviso.accion}/>;
+}
+
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="relative min-h-dvh overflow-x-clip p-3 pb-28 sm:p-5 sm:pb-28 lg:pb-5">
@@ -38,7 +49,10 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
               </>
             }
           />
-          <main className="flex min-w-0 flex-col gap-5">{children}</main>
+          <main className="flex min-w-0 flex-col gap-5">
+            {supabaseConfigurado&&<Suspense fallback={null}><Recordatorio/></Suspense>}
+            {children}
+          </main>
         </div>
       </div>
     </div>

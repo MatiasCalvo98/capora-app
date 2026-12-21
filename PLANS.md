@@ -2,7 +2,7 @@
 
 Para preparar la oferta del Sprint 5B, consultar el [análisis de competidores, ejemplos y búsquedas pendientes en Meta](COMPETENCIA.md).
 
-## Sprint 5B · Oferta en la rama de desarrollo
+## Sprint 8 · Lanzamiento de Pro
 
 Los importes son una propuesta en pesos argentinos. La preview permite simular el recorrido sin tarjeta. El cobro real requiere una configuración separada y pruebas del proveedor.
 
@@ -21,7 +21,9 @@ Los importes son una propuesta en pesos argentinos. La preview permite simular e
 | Rentabilidad | Resumen, cobros y detalle por pedido | También rankings, análisis de fallas y alertas de margen |
 | Historial y exportación | Sí | Sí |
 
-Durante la beta todos los talleres tienen Pro gratis, sin tarjeta, sin vencimiento y sin cobros. El inicio de prueba queda pendiente. Para el lanzamiento comercial, iniciar los 14 días completos de los talleres en beta y activar el período para las altas nuevas. Conservar las cortesías permanentes. Los precios y beneficios comerciales de este documento no están activos durante la beta.
+En la rama del Sprint 8, los talleres de la beta reciben 14 días de Pro desde la migración. Los talleres nuevos empiezan al crearse. La prueba es por taller, sin tarjeta ni débito automático. Los períodos ya iniciados y las cortesías permanentes se conservan. El plan pago comienza al acreditarse la primera cuota, aunque queden días de prueba.
+
+El titular recibe recordatorios dentro de Capora en los últimos 7, 3 y 1 días. Puede cerrar cada aviso y descargar el vencimiento para su calendario. Puede retomar un intento de pago pendiente o volver desde Maker. No se envían correos de recuperación.
 
 La oferta inicial reserva hasta 100 lugares a $11.900 por mes durante seis cuotas. El precio del contrato se comprueba en el servidor. Tras la sexta cuota, la integración pide la baja de la renovación. Continuar a $15.900 exige una nueva autorización. Sin pago, al vencer el acceso el taller vuelve a Maker. Para el caso de 25 pedidos y $1.500 adicionales por pedido, la mejora hipotética es $25.600 el primer mes y $283.200 en doce meses con renovación.
 
@@ -29,7 +31,7 @@ El mes de uso cambia el día 1 en Argentina. Solo cuentan los 3MF laminados que 
 
 Los registros históricos, las reservas vigentes y las conexiones existentes se conservan al bajar de plan. Se controlan nuevas altas y reactivaciones. El titular puede exportar el contenido del taller en JSON. Connect admite una A1 mini y una A1 o A1 Combo por PC Windows. La prueba local de suscripciones está separada del monitor instalado.
 
-El código de referido se ingresa antes del primer pago. Si transcurren 30 días sin pedido de devolución, se acredita un mes a ambos talleres. El beneficio se canjea en Maker, sin renovación pendiente. La garantía registra solicitudes dentro de los primeros 30 días y requiere revisión humana. Ver [operación y pruebas de suscripciones](app/supabase/SUSCRIPCIONES.md).
+El código de referido se ingresa antes del primer pago. Si transcurren 30 días sin pedido de devolución, se acredita un mes a ambos talleres. El beneficio se canjea en Maker, sin renovación pendiente. La garantía registra solicitudes dentro de los primeros 7 días desde el primer pago y requiere revisión humana. Los contratos anteriores al lanzamiento conservan 30 días. La solicitud no cancela la renovación. Ver [operación y pruebas de suscripciones](app/supabase/SUSCRIPCIONES.md).
 
 ## Hipótesis anterior y opciones futuras
 

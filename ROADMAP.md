@@ -1,12 +1,20 @@
 # Capora · Prioridades de desarrollo
 
+## Sprint 8 · De prueba a suscripción
+
+En el [piloto privado](app/supabase/SUSCRIPCIONES.md#piloto-privado-del-sprint-8) solo un titular y su taller pueden contratar. Antes de abrir el resto de los talleres, verificar la acreditación real, la baja y el reintegro. La migración del piloto mantiene la beta gratuita.
+
+El [plan de lanzamiento](PLANS.md) incluye prueba Pro de 14 días, oferta para los primeros 100 talleres, retorno a Maker y recuperación desde Mi plan. En Admin, seguir el recorrido por anuncio hasta el primer pago y distinguir ingresos de pruebas y cortesías.
+
+Antes de publicar, validar [Mercado Pago y la migración](app/supabase/SUSCRIPCIONES.md) en un entorno de prueba aislado con HTTPS. El simulador no autoriza un pase a producción.
+
 ## Sprint 7B · Crecimiento
 
 [Capora Admin](app/supabase/ADMIN.md#crecimiento--sprint-7b) incorpora conversión por recorrido, retención por semana de alta, segmentos de talleres, inversión y variantes de anuncios, y oportunidades comerciales. La inversión se carga a mano y las alertas se consultan en el panel. La medición por anuncio comienza con el 7B. Para revisar la retención a 30 días, elegir la vista de 90 días y esperar a que los primeros talleres completen el período.
 
 ## Sprint 7A · Capora Admin y medición del 7B
 
-El [panel privado](app/supabase/ADMIN.md) permite consultar usuarios, talleres, suscripciones, actividad y auditoría. Los permisos de plataforma se conceden por separado de los del taller. El acceso Pro de la beta sigue vigente.
+El [panel privado](app/supabase/ADMIN.md) permite consultar usuarios, talleres, suscripciones, actividad y auditoría. Los permisos de plataforma se conceden por separado de los del taller. El lanzamiento comercial se trata en el Sprint 8.
 
 En cada despliegue verificar el acceso del operador con su autenticador, la denegación con una cuenta normal y la tarea de consolidación. El análisis de cohortes y retención del 7B queda para cuando haya actividad suficiente.
 

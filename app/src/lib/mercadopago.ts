@@ -23,6 +23,42 @@ export function validarCuota(datos:unknown,contrato:string,precio:number){
 
 export const acuerdo=z.object({id:identificador,external_reference:z.string(),status:z.string(),init_point:z.string().optional()});
 
+// Validar las condiciones devueltas también al retomar un enlace pendiente.
+export function mensualidad(precio:number){
+  if(precio!==11900&&precio!==15900)throw Error("Importe inválido");
+  return {frequency:1,frequency_type:"months",transaction_amount:precio,currency_id:"ARS",
+    ...(precio===11900?{repetitions:6}:{})};
+}
+
+export function enlacePago(datos:unknown,referencia:string,precio:number,contrato:string|null){
+  const mp=acuerdo.extend({
+    init_point:z.url(),auto_recurring:z.object({
+      frequency:z.literal(1),frequency_type:z.literal("months"),currency_id:z.literal("ARS"),
+      transaction_amount:z.coerce.number().positive(),repetitions:z.number().int().nullish(),
+      start_date:z.string().nullish(),end_date:z.string().nullish(),
+    }),
+  }).parse(datos);
+  if(mp.external_reference!==referencia || (contrato && mp.id!==contrato) ||
+    mp.status!=="pending" || mp.auto_recurring.transaction_amount!==precio)
+    throw Error("Revisá las condiciones de la suscripción");
+  const {repetitions,start_date,end_date}=mp.auto_recurring;
+  if(precio===11900){
+    // Algunas respuestas muestran la fecha calculada en lugar de repetitions.
+    const duracion=start_date&&end_date?(Date.parse(end_date)-Date.parse(start_date))/86400000:NaN;
+    if(repetitions!=null?repetitions!==6:!(duracion>=150&&duracion<=185))
+      throw Error("No se confirmó el límite de seis mensualidades");
+  }
+  const url=new URL(mp.init_point);
+  if(url.protocol!=="https:"||url.username||url.password||url.port||
+    !["www.mercadopago.com.ar","www.mercadopago.com","sandbox.mercadopago.com.ar"].includes(url.hostname))
+    throw Error("Destino inválido");
+  const destino=url.searchParams.get("preapproval_id");
+  if(destino!==mp.id)throw Error("Enlace de otro contrato");
+  return {id:mp.id,url:url.href};
+}
+
+export class SolicitudRechazada extends Error {}
+
 export async function proveedor(ruta:string,metodo="GET",datos?:object,referencia?:string):Promise<unknown>{
   const token=process.env.MP_ACCESS_TOKEN;
   if(!token||process.env.CAPORA_COBROS!=="mercadopago") throw Error("Cobros desactivados");
@@ -31,6 +67,7 @@ export async function proveedor(ruta:string,metodo="GET",datos?:object,referenci
     signal:AbortSignal.timeout(10000),method:metodo,cache:"no-store",redirect:"error",
     body:datos?JSON.stringify(datos):undefined,
   });
+  if(metodo==="POST" && [400,422].includes(respuesta.status)) throw new SolicitudRechazada();
   if(!respuesta.ok) throw Error("No se pudo conciliar la suscripción");
   return respuesta.json();
 }

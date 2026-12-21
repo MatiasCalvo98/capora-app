@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { objetivoMensual, simularMargen, precioPro } from "./suscripcion";
-import { firmaValida, validarCuota } from "./mercadopago";
+import { avisoDePlan, objetivoMensual, simularMargen, precioPro } from "./suscripcion";
+import { enlacePago, mensualidad, firmaValida, validarCuota } from "./mercadopago";
 import { createHmac } from "node:crypto";
 
 describe("oferta de Capora",()=>{
@@ -32,4 +32,26 @@ describe("oferta de Capora",()=>{
     for (const cambio of [{currency_id:"USD"},{preapproval_id:"otro"},{status:"scheduled"},{transaction_amount:1},{payment:{status:"rejected"}}])
       expect(validarCuota({...pago,...cambio},"abc",11900)).toBe(false);
   });
+});
+it("solo abre el checkout acordado para ese taller, precio y frecuencia",()=>{
+  const condiciones=mensualidad(11900);
+  expect(condiciones).toEqual({transaction_amount:11900,currency_id:"ARS",frequency_type:"months",frequency:1,repetitions:6});
+  expect(mensualidad(15900)).not.toHaveProperty("repetitions");
+  const mp={id:"abc",external_reference:"ref",init_point:"https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=abc",status:"pending",auto_recurring:condiciones};
+  expect(enlacePago(mp,"ref",11900,null)).toEqual({id:"abc",url:mp.init_point});
+  expect(enlacePago({...mp,auto_recurring:{...condiciones,repetitions:null,transaction_amount:"11900.00",
+    start_date:"2027-01-01T00:00:00Z",end_date:"2027-07-01T00:00:00Z"}},"ref",11900,"abc").id).toBe("abc");
+  for(const cambio of [{id:"otro"},{init_point:mp.init_point+"x"},{external_reference:"otra"},{status:"authorized"},
+    {init_point:"https://www.mercadopago.com.ar.example"},{init_point:"http://www.mercadopago.com.ar/"},
+    ...[{repetitions:7},{repetitions:null},{transaction_amount:15900},{frequency:2},{currency_id:"USD"}].map(x=>({auto_recurring:{...condiciones,...x}}))])
+    expect(()=>enlacePago({...mp,...cambio},"ref",11900,"abc")).toThrow();
+});
+it("recuerda los hitos de prueba al titular y distingue Maker de un pago pendiente",()=>{
+  const base={duenio:true,estado:"prueba" as const,renovacion:null,cuotas:0,dias:14};
+  expect(avisoDePlan(base)).toBeNull();
+  expect([7,4,3,2,1].map(dias=>avisoDePlan({...base,dias})?.id)).toEqual(["prueba7","prueba7","prueba3","prueba3","prueba1"]);
+  expect(avisoDePlan({...base,duenio:false,dias:1})).toBeNull();
+  expect(avisoDePlan({...base,estado:"maker",dias:0})?.id).toBe("maker");
+  expect(avisoDePlan({...base,estado:"maker",renovacion:"pendiente"})?.id).toBe("pendiente");
+  expect(avisoDePlan({...base,estado:"activo",renovacion:"activo",dias:1})).toBeNull();
 });

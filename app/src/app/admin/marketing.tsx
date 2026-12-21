@@ -10,7 +10,7 @@ import { porcentaje } from "./datos";
 const caja="glass min-w-0 rounded-3xl p-5 sm:p-7";
 const nota="text-[13px] leading-5 text-ink-muted";
 const nombre={origen:"Plataforma",medio:"Medio",campana:"Campaña",anuncio:"Anuncio"};
-const inicial={origen:"instagram",medio:"social",campana:"beta",anuncio:"margen"};
+const inicial={origen:"instagram",medio:"social",campana:"lanzamiento",anuncio:"margen"};
 const llaves=Object.keys(nombre) as (keyof Variante)[];
 const valido=(v:Variante)=>llaves.every(k=>/^[a-z0-9_-]{1,48}$/.test(v[k])&&!/[0-9]{8}/.test(v[k]));
 const precio=(g:number,n:number)=>{const v=costo(g,n);return v===null?"—":formatARS(v);};
@@ -109,6 +109,8 @@ export function Marketing({d,preview,recargar}:{d:Medicion;preview:boolean;recar
         </div>
         <dl className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-5">
           {([["Visitas",f.visitas],["Cotizaciones",f.cotizaciones],["Altas",f.altas],["Activados",f.activados],["Visita a activación",porcentaje(f.activados,f.visitas)],
+            ["Pagaron Pro",f.pagos],["Del alta al pago",porcentaje(f.pagos,f.altas)],["Cobrado",formatARS(f.ingreso)],
+            ["De visita a pago",porcentaje(f.pagos,f.visitas)],["Por taller pago",precio(f.ingreso,f.pagos)],
             ["Inversión",f.inversion?formatARS(f.inversion):"—"],["Costo por alta",precio(f.inversion,f.altas)],["Costo por activación",precio(f.inversion,f.activados)],
             ["CAC publicitario",precio(f.inversion,f.pagos)],["ROAS",f.inversion&&f.pagos?(f.ingreso/f.inversion).toLocaleString("es-AR",{maximumFractionDigits:2})+"×":"—"]] as const)
             .map(([k,n])=><div key={k}><dt className={nota}>{k}</dt><dd className="break-all font-semibold tabular-nums">{n}</dd></div>)}

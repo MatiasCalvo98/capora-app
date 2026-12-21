@@ -10,6 +10,8 @@ const PUBLICAS = ["/ingresar", "/auth", "/descubri", "/cotizar", "/t", "/api/tie
  * Sin Supabase configurado no hace nada: la app corre con datos de ejemplo.
  */
 export async function proxy(request: NextRequest) {
+  // La tarea programada verifica su propio secreto y no usa cookies de usuario.
+  if(request.nextUrl.pathname==="/api/mercadopago/conciliar") return NextResponse.next();
   let response = NextResponse.next({ request });
   if (!supabaseUrl || !supabaseAnonKey) return response;
 
@@ -47,7 +49,7 @@ export async function proxy(request: NextRequest) {
     return landing;
   }
   if (!conSesion && !esPublica) return redirigir("/ingresar");
-  if (conSesion && ruta === "/ingresar") return redirigir("/");
+  if (conSesion && ruta === "/ingresar") return redirigir(request.nextUrl.searchParams.get("plan")==="pro"?"/plan":"/");
   return response;
 }
 

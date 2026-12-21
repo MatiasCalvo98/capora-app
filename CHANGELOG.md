@@ -8,8 +8,8 @@
 - Landing, simulador de margen, recordatorios en el taller, descarga de calendario y recuperación de pagos pendientes.
 - Validación del enlace de Mercado Pago, reintento con la referencia original y seguimiento de pagos por anuncio en Capora Admin.
 - Los avisos firmados de pago también buscan su cuota por identificador. Si la asociación es ambigua o el detalle no coincide, se conserva el plan sin acreditar.
-- Respaldo de cuotas pendientes al abrir Mi plan y con una revisión diaria. Comparte los controles del webhook y la acreditación única por pago. Requiere `20261220220000_respaldo_cuotas.sql` y las [variables privadas de conciliación](app/supabase/SUSCRIPCIONES.md#respaldo-de-cuotas-sin-notificación).
-- Requiere la migración `20261219212300_lanzamiento_pro.sql` y una prueba con credenciales del proveedor antes de publicar. El simulador de QA no se instala en producción.
+- Respaldo de cuotas pendientes al abrir Mi plan y con una revisión diaria. Comparte los controles del webhook y la acreditación única por pago. Requiere `20261221135734_respaldo_cuotas.sql` y las [variables privadas de conciliación](app/supabase/SUSCRIPCIONES.md#respaldo-de-cuotas-sin-notificación).
+- Requiere la migración `20261221135716_lanzamiento_pro.sql` y una prueba con credenciales del proveedor antes de publicar. El simulador de QA no se instala en producción.
 
 ## Sprint 7B · Crecimiento en Capora Admin
 

@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
 
 /** Rutas que se ven sin iniciar sesión. */
-const PUBLICAS = ["/ingresar", "/auth", "/descubri", "/cotizar", "/t", "/api/tienda"];
+const PUBLICAS = ["/ayuda", "/ingresar", "/auth", "/descubri", "/cotizar", "/t", "/api/tienda"];
 
 /**
  * Refresca la sesión de Supabase en cada pedido y manda a /ingresar a quien no inició sesión.
@@ -11,7 +11,7 @@ const PUBLICAS = ["/ingresar", "/auth", "/descubri", "/cotizar", "/t", "/api/tie
  */
 export async function proxy(request: NextRequest) {
   // La tarea programada verifica su propio secreto y no usa cookies de usuario.
-  if(request.nextUrl.pathname==="/api/mercadopago/conciliar") return NextResponse.next();
+  if(["/api/mercadopago/conciliar","/api/avisos"].includes(request.nextUrl.pathname)) return NextResponse.next();
   let response = NextResponse.next({ request });
   if (!supabaseUrl || !supabaseAnonKey) return response;
 

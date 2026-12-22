@@ -1,5 +1,7 @@
 # Capora · Operación de suscripciones
 
+Para el Sprint 9 seguir [Apertura comercial](APERTURA.md). El procedimiento del piloto queda como antecedente.
+
 ## Piloto privado del Sprint 8
 
 La rama mantiene Pro gratis para los talleres en beta y las altas nuevas. El checkout viene cerrado. Solo permite iniciar o retomar una primera suscripción fundadora de $11.900 ARS por mes, hasta seis pagos, en el despliegue Production de Vercel. Se exige el mismo par de identificadores en la sesión verificada del servidor y en la configuración privada. El correo, el formulario y la URL no conceden permiso. El enlace que entrega Mercado Pago debe tratarse como privado.

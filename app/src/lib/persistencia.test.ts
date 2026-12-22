@@ -48,7 +48,7 @@ beforeAll(async () => {
       select case when current_setting('capora.actor',true)='visitante' then null
         else coalesce(nullif(current_setting('capora.actor',true),''),'${id(99)}')::uuid end
     $$;
-    create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('role','authenticated','aal',current_setting('capora.aal',true),'session_id','${id(74)}') $$;
+    create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('role',current_setting('role'),'aal',current_setting('capora.aal',true),'session_id','${id(74)}') $$;
     create schema storage;
     create table storage.buckets (id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
     create table storage.objects (bucket_id text,name text);
@@ -89,13 +89,7 @@ beforeAll(async () => {
     grant usage on schema public,auth to authenticated;
   `);
   await verificarPiloto();
-  // Simular el lanzamiento general solo en la base efímera de la suite.
-  await db.exec(`
-    alter table capora_privada.suscripciones alter column prueba set default now();
-    update capora_privada.suscripciones set prueba=now() where prueba is null;
-    alter table capora_privada.suscripciones alter column prueba set not null;
-    set role authenticated;
-  `);
+  await db.exec("select capora_privada.abrir_comercial('{}'::uuid[]); set role authenticated;");
 }, 30000);
 
 async function verificarPiloto(){
@@ -127,6 +121,20 @@ async function verificarPiloto(){
     await db.exec("set local role authenticated");
     expect(await plan()).toMatchObject({estado:"prueba",renovacion:"cancelado",garantia:false});
     expect(await plan(2)).toMatchObject({estado:"beta",renovacion:null,cuotas:0});
+    await db.exec("reset role");
+    expect((await db.query("select capora_privada.disponibles() n")).rows).toEqual([{n:99}]);
+    await db.exec("savepoint denegado");
+    await expect(db.query("select capora_privada.abrir_comercial(array[$1]::uuid[])",[id(1)])).rejects.toThrow(/internos/);
+    await db.exec("rollback to denegado");
+    await db.query("update talleres set plan='pro' where id in ($1,$2)",[id(1),id(9)]);
+    await db.query("select capora_privada.abrir_comercial(array[$1,$2]::uuid[])",[id(1),id(9)]);
+    expect((await db.query("select public.cupos() n")).rows).toEqual([{n:100}]);
+    expect(await plan()).toMatchObject({estado:"cortesia",hasta:null,renovacion:"cancelado"});
+    expect(await plan(2)).toMatchObject({estado:"prueba",dias:14});
+    expect((await db.query("select operacion.resumen(7)->'pagos'->'reintegros' n")).rows).toEqual([{n:0}]);
+    await db.exec("insert into talleres(nombre) values ('Alta')");
+    expect((await db.query("select prueba is not null ok from capora_privada.suscripciones s join talleres t on s.taller_id=t.id where nombre='Alta'")).rows).toEqual([{ok:true}]);
+    await expect(db.query("select capora_privada.abrir_comercial('{}')")).rejects.toThrow();
     await db.exec("rollback to antes");
     for(const rol of ["anon","authenticated","service_role"]){
       await db.exec("set local role "+rol);
@@ -530,7 +538,7 @@ it("da una prueba única a talleres de la beta y altas nuevas, sin débito al ve
   }finally{await db.exec("rollback")}
 });
 
-it("protege los siete días del primer cobro y exige una nueva autorización tras seis cuotas",async()=>{
+it("protege los diez días del primer cobro y exige una nueva autorización tras seis cuotas",async()=>{
   await db.exec("begin;reset role");
   try{
     const f=(p:object)=>db.query("select public.facturacion($1,$2)",[id(1),p]);
@@ -538,8 +546,8 @@ it("protege los siete días del primer cobro y exige una nueva autorización tra
     await f({accion:"asociar",referencia:id(55),contrato:"fundador"});
     const cobrar=(i:number)=>f({accion:"pago",contrato:"fundador",precio:11900,pago:"cuota"+i});
     await cobrar(1);
-    expect(await plan()).toMatchObject({garantia:true,diasGarantia:7});
-    await db.exec("update capora_privada.cuotas set fecha=now()-interval '7 days';savepoint plazo");
+    expect(await plan()).toMatchObject({garantia:true,diasGarantia:10});
+    await db.exec("update capora_privada.cuotas set fecha=now()-interval '10 days';savepoint plazo");
     expect(await plan()).toMatchObject({garantia:false});
     await expect(db.query("select public.beneficio($1,'garantia',null)",[id(1)])).rejects.toThrow(/plazo/);
     await db.exec("rollback to plazo");
@@ -789,6 +797,7 @@ it("aplica el límite fundador también con reservas pendientes y libera intento
     await f({accion:"reservar",referencia:id(45),precio:11900});
     expect(await plan(2)).toMatchObject({precio:15900});
     await db.exec("set role anon");
+    expect((await db.query("select public.cupos() n")).rows).toEqual([{n:0}]);
     expect((await db.query("select public.precio_nuevo() as precio")).rows).toEqual([{precio:15900}]);
     await db.exec("reset role");
     await f({accion:"abandonar",referencia:id(45)});
@@ -1069,4 +1078,50 @@ it("7B vincula una visita con alta confirmada, respeta el orden y protege la inv
     await db.exec("rollback to invalido;set local capora.aal='aal1'");
     await expect(rpc(gasto)).rejects.toThrow();
   }finally{await db.exec("rollback");}
+});
+
+it("separa la recepción de bajas de la gestión y nunca cancela por un pedido anónimo",async()=>{
+  await db.exec("begin;set role service_role");
+  try{
+    const q=await db.query<{id:string}>("select public.solicitar_plan('baja','qa@example.test') id");
+    expect(q.rows[0].id).toBeTruthy();
+    await db.exec("set role authenticated;savepoint sinpermiso");
+    await expect(db.query("select public.atencion_admin(null)")).rejects.toThrow();
+    await db.exec("rollback to sinpermiso");
+    expect(await plan()).toMatchObject({renovacion:null,estado:"prueba"});
+    await db.exec(`reset role;insert into operacion.administradores(usuario) values ('${id(99)}');
+      insert into auth.sessions values ('${id(74)}','${id(99)}','aal2') on conflict(id) do update set aal='aal2';
+      set local capora.aal='aal2';set role authenticated`);
+    expect((await db.query("select public.atencion_admin(null) r")).rows).toMatchObject([{r:[{tipo:"baja",codigo:q.rows[0].id}]}]);
+    expect((await db.query("select public.atencion_admin($1) r",[q.rows[0].id])).rows).toEqual([{r:[]}]);
+    await db.exec("set role anon; savepoint visitante");
+    await expect(db.query("select public.solicitar_plan('baja','qa@example.test')")).rejects.toThrow();
+    await db.exec("rollback to visitante");
+    await expect(db.query("select public.correos_plan(null)")).rejects.toThrow();
+  }finally{await db.exec("rollback")}
+});
+it("respeta preferencias, períodos y confirmaciones de correo",async()=>{
+  await db.exec("begin;reset role");
+  try{
+    await db.query("update auth.users set email='qa@capora.example' where id=$1",[id(99)]);
+    // El trigger de alta crea otro taller para el mismo usuario. Solo recibe avisos del primero.
+    await db.query("update taller_miembros set created_at=now()-interval '1 day' where taller_id=$1",[id(1)]);
+    const enviar=async()=> (await db.query<{l:{id:string;etapa:string}[]}>("select public.correos_plan(null) l")).rows[0].l;
+    await db.exec("set role authenticated; savepoint ajeno");
+    await expect(db.query("select public.avisos_plan($1,false)",[id(9)])).rejects.toThrow();
+    await db.exec("rollback to ajeno");
+    await db.query("select public.avisos_plan($1,false)",[id(2)]);
+    expect(await plan(2)).toMatchObject({avisos:false});
+    await db.exec("set role service_role");
+    const lote=await enviar();
+    expect(lote).toMatchObject([{etapa:"bienvenida"}]);
+    expect(await enviar()).toEqual([]);
+    await db.query("select public.correos_plan($1)",[lote[0].id]);
+    await db.exec("reset role;update capora_privada.envios set tomado=now()-interval '1 day'");
+    expect(await enviar()).toEqual([]);
+    for(const [dias,etapa] of [[12,"vencimiento"],[15,"maker"]] as const){
+      await db.query("update capora_privada.suscripciones set prueba=now()-make_interval(days=>$1) where taller_id=$2",[dias,id(1)]);
+      expect(await enviar()).toMatchObject([{etapa}]);
+    }
+  }finally{await db.exec("rollback")}
 });

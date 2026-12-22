@@ -1,5 +1,9 @@
 # Capora · Prioridades de desarrollo
 
+## Sprint 9 · Apertura comercial en desarrollo
+
+La [guía de operación](app/supabase/APERTURA.md) separa la preparación de la base, el comienzo de la prueba y la autorización para vender. En la rama se prueban ambas tarifas, las cortesías, la guía interactiva, los avisos y la atención de bajas. Quedan para el lanzamiento los datos públicos definitivos, la revisión legal y fiscal, el remitente y el pase explícito a producción.
+
 ## Sprint 8 · De prueba a suscripción
 
 En el [piloto privado](app/supabase/SUSCRIPCIONES.md#piloto-privado-del-sprint-8) solo un titular y su taller pueden contratar. Antes de abrir el resto de los talleres, verificar la acreditación real, la baja y el reintegro. La migración del piloto mantiene la beta gratuita.

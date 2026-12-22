@@ -74,7 +74,7 @@ it("libera el cupo ante un rechazo definitivo y valida la referencia al cancelar
   expect(mock.facturar).toHaveBeenLastCalledWith(taller,{accion:"actual"});
 });
 
-it.each([["CAPORA_CHECKOUT",""],["CAPORA_CHECKOUT","publico"],["CAPORA_PILOTO_USUARIO_ID",""],
+it.each([["CAPORA_CHECKOUT",""],["CAPORA_CHECKOUT","otro"],["CAPORA_PILOTO_USUARIO_ID",""],
   ["CAPORA_PILOTO_TALLER_ID","*"],["VERCEL_ENV","preview"],["VERCEL_ENV","development"],
   ["VERCEL_ENV",""]])("cierra el piloto si %s vale %s",async(k,v)=>{
   vi.stubEnv(k,v);
@@ -118,4 +118,26 @@ it("al cerrar el piloto el titular conserva la baja",async()=>{
   mock.proveedor.mockResolvedValue({...respuesta,status:"cancelled"});
   await expect(enviar(11900,"cancelar")).rejects.toThrow("/plan?aviso=cancelar");
   expect(mock.facturar).toHaveBeenLastCalledWith(taller,{accion:"cancelar",contrato:"demo"});
+});
+
+it.each([[11900,false,null],[15900,false,null],[15900,true,"cancelado"],[11900,false,"pendiente"]])("abre el checkout general con precio %i y pago previo %s",async(precio,primerPago,renovacion)=>{
+  vi.stubEnv("CAPORA_CHECKOUT","publico");
+  vi.stubEnv("CAPORA_PILOTO_USUARIO_ID","");
+  mock.plan.mockResolvedValue({duenio:true,estado:"maker",renovacion,precio,primerPago});
+  mock.proveedor.mockImplementation(async(_ruta,_metodo,datos)=>({...respuesta,auto_recurring:mensualidad(Number(precio)),external_reference:datos.external_reference}));
+  await expect(enviar(Number(precio))).rejects.toThrow(enlace);
+});
+it("protege las cortesías, la identidad, el importe y los entornos en la apertura",async()=>{
+  vi.stubEnv("CAPORA_CHECKOUT","publico");
+  for(const cambio of [{estado:"cortesia"},{estado:"cancelado"},{renovacion:"activo"},{renovacion:"pausado"},{primerPago:true},{precio:1},{duenio:false}]){
+    const plan={duenio:true,estado:"prueba",precio:11900,primerPago:false,renovacion:null,...cambio};
+    mock.plan.mockResolvedValue(plan);
+    await expect(enviar(plan.precio)).rejects.toThrow("/plan?aviso=error");
+  }
+  mock.plan.mockResolvedValue({duenio:true,estado:"maker",precio:11900,primerPago:false,renovacion:null});
+  mock.sesion.mockResolvedValueOnce({usuario:{...usuario,email_confirmed_at:null},tallerId:taller});
+  await expect(enviar()).rejects.toThrow("/plan?aviso=error");
+  vi.stubEnv("VERCEL_ENV","preview");
+  await expect(enviar()).rejects.toThrow("/plan?aviso=error");
+  expect(mock.facturar).not.toHaveBeenCalled();
 });

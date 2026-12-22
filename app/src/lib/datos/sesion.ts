@@ -15,6 +15,7 @@ export const sesion = cache(async () => {
     .select("taller_id")
     .eq("user_id", data.user.id)
     .order("created_at")
+    .order("taller_id")
     .limit(1)
     .maybeSingle();
   if (error) throw error;

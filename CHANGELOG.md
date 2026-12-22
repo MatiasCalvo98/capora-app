@@ -1,5 +1,11 @@
 # Capora · Historial
 
+## Sprint 9 · Apertura comercial en desarrollo
+
+- Contratación de Pro por titulares verificados, cupo fundador en la portada, vuelta a Maker y recontratación regular. El piloto interno conserva su historial fuera de las métricas comerciales.
+- Guía del primer pedido, ayudas según el uso, preferencias de correo y avisos de prueba. Soporte por WhatsApp, condiciones y privacidad, recepción pública de solicitudes con comprobante y gestión en Admin.
+- La [migración de apertura](app/supabase/APERTURA.md) requiere activación de operador. No está publicada.
+
 ## Sprint 8 · Lanzamiento de Pro en desarrollo
 
 - Los avisos de Mercado Pago y la tarea diaria verifican pagos registrados aun después de cancelar la suscripción. Requiere la [migración de reintegros](app/supabase/SUSCRIPCIONES.md#reintegros-de-pagos-registrados) antes del despliegue.

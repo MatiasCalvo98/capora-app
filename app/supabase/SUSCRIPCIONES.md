@@ -39,7 +39,7 @@ El proceso toma hasta veinte lotes de cinco contratos, con prioridad para los qu
 
 ## Reintegros de pagos registrados
 
-Aplicar `20261222013729_conciliar_reintegros.sql` después de `respaldo_cuotas` y antes de desplegar esta versión del webhook. La nueva función `consultar_cuotas` queda restringida a `service_role`. La migración agrega una marca de revisión por pago sin cambiar planes, precios ni contratos.
+Aplicar `20261222014824_conciliar_reintegros.sql` después de `respaldo_cuotas` y antes de desplegar esta versión del webhook. La nueva función `consultar_cuotas` queda restringida a `service_role`. La migración agrega una marca de revisión por pago sin cambiar planes, precios ni contratos.
 
 Para pagos ya registrados, un aviso firmado `payment` consulta directamente el pago local por su identificador. Un aviso `subscription_authorized_payment` obtiene antes el identificador del pago desde la cuota y verifica su contrato. El detalle de [Mercado Pago](https://www.mercadopago.com.ar/developers/es/reference/payments/_payments_id/get) puede reflejar una devolución aun cuando la cuota figure aprobada. Antes de descontar el mes, Capora coteja la referencia, el contrato, la aplicación, las partes, el ambiente, la moneda y el importe. Acepta una devolución total confirmada o un contracargo. Las devoluciones parciales y las discrepancias requieren revisión.
 

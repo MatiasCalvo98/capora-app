@@ -1,10 +1,10 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { createHmac } from "node:crypto";
 import { POST } from "./route";
-import { facturar } from "@/lib/datos/suscripcion";
+import { facturar, consultarCuotas } from "@/lib/datos/suscripcion";
 import { proveedor } from "@/lib/mercadopago";
 
-vi.mock("@/lib/datos/suscripcion",()=>({habilitado:()=>true,facturar:vi.fn()}));
+vi.mock("@/lib/datos/suscripcion",()=>({habilitado:()=>true,facturar:vi.fn(),consultarCuotas:vi.fn()}));
 vi.mock("@/lib/mercadopago",async ()=>({...await vi.importActual<typeof import("@/lib/mercadopago")>("../../../lib/mercadopago"),proveedor:vi.fn()}));
 const contrato={contrato:"demo",referencia:"abc",precio:11900,estado:"activo",cuotas:5};
 const cuota={id:25,status:"processed",preapproval_id:"demo",transaction_amount:"11900.00",currency_id:"ARS",payment:{id:44,status:"approved"}};
@@ -33,11 +33,13 @@ beforeEach(ctx=>{
   vi.stubEnv("MP_APLICACION_ID","9");
   ctx.onTestFinished(()=>{vi.unstubAllEnvs();});
   vi.mocked(facturar).mockResolvedValue(contrato);
+  vi.mocked(consultarCuotas).mockResolvedValue([]);
 });
 it("descarta una firma inválida antes de consultar al proveedor",async()=>{
   expect((await POST(evento(false))).status).toBe(401);
   expect(proveedor).not.toHaveBeenCalled();
   expect(facturar).not.toHaveBeenCalled();
+  expect(consultarCuotas).not.toHaveBeenCalled();
 });
 it("ignora los datos del cuerpo y no acredita un cobro pendiente",async()=>{
   vi.mocked(proveedor).mockResolvedValue({...cuota,status:"scheduled",payment:null});
@@ -65,13 +67,69 @@ it("si Mercado Pago confirma la baja de otro contrato, pide reintento sin dar de
   expect((await POST(evento())).status).toBe(503);
   expect(facturar).not.toHaveBeenCalledWith(null,{accion:"cancelar",contrato:"demo"});
 });
-it("un pago rechazado no acredita Pro y un reintegro se concilia por su identificador",async()=>{
-  vi.mocked(proveedor).mockResolvedValueOnce({...cuota,payment:{id:44,status:"rejected"}})
-    .mockResolvedValueOnce({...cuota,payment:{id:44,status:"refunded"}});
+it("un pago rechazado no acredita Pro",async()=>{
+  vi.mocked(proveedor).mockResolvedValueOnce({...cuota,payment:{id:44,status:"rejected"}});
   expect((await POST(evento())).status).toBe(200);
   expect(facturar).toHaveBeenCalledTimes(1);
+});
+const registrada={contrato:"demo",referencia:"abc",pago:"44",precio:11900 as const,reintegro:false};
+const devuelto={id:44,external_reference:"abc",collector_id:123,application_id:9,payer:{id:456},live_mode:true,
+  status:"refunded",transaction_amount:11900,currency_id:"ARS",transaction_amount_refunded:11900};
+const cancelado={id:"demo",external_reference:"abc",status:"cancelled",collector_id:123,payer_id:456,application_id:9,
+  auto_recurring:{currency_id:"ARS",frequency:1,frequency_type:"months",transaction_amount:11900}};
+it.each(["refunded","charged_back"])("procesa %s confirmado sin cancelar una renovación activa",async status=>{
+  vi.mocked(consultarCuotas).mockResolvedValue([registrada]);
+  vi.mocked(proveedor).mockResolvedValueOnce({...cuota,payment:{id:44,status}})
+    .mockResolvedValueOnce({...devuelto,status,transaction_amount_refunded:status==="refunded"?11900:0})
+    .mockResolvedValueOnce({...cancelado,status:"authorized"});
   expect((await POST(evento())).status).toBe(200);
-  expect(facturar).toHaveBeenLastCalledWith(null,{accion:"reintegrar",contrato:"demo",pago:"44"});
+  expect(facturar).toHaveBeenCalledExactlyOnceWith(null,{accion:"reintegrar",contrato:"demo",pago:"44"});
+});
+it("pide reintento si el pago todavía no refleja la devolución avisada por la cuota",async()=>{
+  vi.mocked(consultarCuotas).mockResolvedValue([registrada]);
+  vi.mocked(proveedor).mockResolvedValueOnce({...cuota,payment:{id:44,status:"refunded"}})
+    .mockResolvedValueOnce({...devuelto,status:"approved",transaction_amount_refunded:0});
+  expect((await POST(evento())).status).toBe(409);
+  expect(facturar).not.toHaveBeenCalled();
+});
+it("no cruza el pago registrado con un aviso de cuota de otro contrato",async()=>{
+  vi.mocked(consultarCuotas).mockResolvedValue([registrada]);
+  vi.mocked(proveedor).mockResolvedValueOnce({...cuota,preapproval_id:"ajeno"});
+  expect((await POST(evento())).status).toBe(409);
+  expect(proveedor).toHaveBeenCalledTimes(1);
+  expect(facturar).not.toHaveBeenCalled();
+});
+it("descarta un aviso repetido sin descontar el mes ni consultar de nuevo al proveedor",async()=>{
+  vi.mocked(consultarCuotas).mockResolvedValue([{...registrada,reintegro:true}]);
+  expect((await POST(evento(true,"payment","44"))).status).toBe(200);
+  expect(proveedor).not.toHaveBeenCalled();
+  expect(facturar).not.toHaveBeenCalled();
+});
+it.each([{id:123},{collector_id:7},{payer:{id:88}},{application_id:7},{external_reference:"otro"},
+  {live_mode:false},{metadata:{preapproval_id:"otro"}},{currency_id:"USD"},{transaction_amount:99},
+  {transaction_amount_refunded:1},{transaction_amount_refunded:0},{status:"approved"}])(
+  "no descuenta una devolución incompatible %j",async cambio=>{
+    vi.mocked(consultarCuotas).mockResolvedValue([registrada]);
+    vi.mocked(proveedor).mockResolvedValueOnce({...devuelto,...cambio}).mockResolvedValueOnce(cancelado);
+    expect((await POST(evento(true,"payment","44"))).status).toBe(409);
+    expect(facturar).not.toHaveBeenCalled();
+  });
+it("valida el contrato aun si la cuota ya informa la devolución",async()=>{
+  vi.mocked(consultarCuotas).mockResolvedValue([registrada]);
+  vi.mocked(proveedor).mockResolvedValueOnce({...cuota,payment:{id:44,status:"refunded"}})
+    .mockResolvedValueOnce(devuelto).mockResolvedValueOnce({...cancelado,external_reference:"otro"});
+  expect((await POST(evento())).status).toBe(409);
+  expect(facturar).not.toHaveBeenCalled();
+});
+it.each(["payment","subscription_authorized_payment"])("sincroniza %s tras la baja aunque la cuota aún diga approved",async tipo=>{
+  vi.mocked(consultarCuotas).mockResolvedValue([registrada]);
+  vi.mocked(proveedor).mockImplementation(async ruta=>({
+    "authorized_payments/25":cuota,"v1/payments/44":devuelto,"preapproval/demo":cancelado
+  })[ruta]);
+  expect((await POST(evento(true,tipo,tipo==="payment"?"44":"25"))).status).toBe(200);
+  expect(consultarCuotas).toHaveBeenCalledWith("44");
+  expect(facturar).toHaveBeenCalledExactlyOnceWith(null,{accion:"reintegrar",contrato:"demo",pago:"44"});
+  expect(proveedor).not.toHaveBeenCalledWith(expect.stringContaining("search"));
 });
 it("la sexta cuota regular no corta la renovación",async()=>{
   aprobar(15900);

@@ -1,13 +1,13 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { GET } from "./route";
-import { facturar, tomarRevisiones } from "@/lib/datos/suscripcion";
+import { consultarCuotas, facturar, tomarRevisiones } from "@/lib/datos/suscripcion";
 import { proveedor } from "@/lib/mercadopago";
 import { revisarLote } from "@/lib/datos/conciliar";
 import { verificarPago } from "@/app/(app)/plan/acciones";
 import { leerPlan } from "@/lib/datos/suscripcion";
 import type { MiPlan } from "@/lib/suscripcion";
 
-vi.mock("@/lib/datos/suscripcion",()=>({habilitado:()=>!!process.env.MP_VENDEDOR_ID,tomarRevisiones:vi.fn(),facturar:vi.fn(),leerPlan:vi.fn()}));
+vi.mock("@/lib/datos/suscripcion",()=>({habilitado:()=>!!process.env.MP_VENDEDOR_ID,tomarRevisiones:vi.fn(),consultarCuotas:vi.fn(),facturar:vi.fn(),leerPlan:vi.fn()}));
 vi.mock("@/lib/mercadopago",async importar=>({...await importar<object>(),proveedor:vi.fn()}));
 vi.mock("@/lib/datos/leer",()=>({sesion:async()=>({tallerId:"taller"})}));
 vi.mock("next/cache",()=>({revalidatePath:vi.fn()}));
@@ -32,6 +32,7 @@ beforeEach(ctx=>{
   vi.stubEnv("CRON_SECRET",clave);vi.stubEnv("MP_VENDEDOR_ID","123");vi.stubEnv("MP_APLICACION_ID","9");
   ctx.onTestFinished(()=>{vi.unstubAllEnvs()});
   vi.mocked(tomarRevisiones).mockResolvedValue([local]);
+  vi.mocked(consultarCuotas).mockResolvedValue([]);
   vi.mocked(proveedor).mockImplementation(async ruta=>{
     if(!Object.hasOwn(respuestas,ruta)) throw Error("Sin respuesta");
     return respuestas[ruta];
@@ -47,12 +48,40 @@ it("exige el secreto del cron y una cuenta configurada",async()=>{
   vi.stubEnv("CRON_SECRET",clave);vi.stubEnv("MP_VENDEDOR_ID","");
   expect((await GET(req())).status).toBe(404);
   expect(tomarRevisiones).not.toHaveBeenCalled();
+  expect(consultarCuotas).not.toHaveBeenCalled();
 });
 it("concilia sin sesión ni webhook y no retorna identificadores",async()=>{
   const r=await GET(req());
-  expect(await r.json()).toEqual({revisados:1,acreditados:1,revision:0,errores:0});
+  expect(await r.json()).toEqual({revisados:1,acreditados:1,pagosRevisados:0,reintegrados:0,revision:0,errores:0});
   expect(facturar).toHaveBeenCalledWith(null,{accion:"pago",pago:"44",precio:11900,contrato:"demo"});
   expect(vi.mocked(proveedor).mock.calls.every(([,metodo])=>!metodo)).toBe(true);
+});
+it("sin webhook detecta la devolución de una suscripción cancelada aunque otra consulta falle",async()=>{
+  vi.mocked(tomarRevisiones).mockResolvedValue([]);
+  vi.mocked(consultarCuotas).mockResolvedValue([
+    {...local,pago:"45",reintegro:false},{...local,pago:"44",reintegro:false}
+  ]);
+  vi.mocked(proveedor).mockImplementation(async ruta=>{
+    if(ruta==="v1/payments/44") return {...respuestas[ruta] as object,status:"refunded",transaction_amount_refunded:11900};
+    if(ruta==="preapproval/demo") return {...respuestas[ruta] as object,status:"cancelled"};
+    throw Error("sin conexión");
+  });
+  const respuesta=await GET(req());
+  expect(respuesta.status).toBe(503);
+  expect(await respuesta.json()).toEqual({revisados:0,acreditados:0,pagosRevisados:2,reintegrados:1,revision:0,errores:1});
+  expect(consultarCuotas).toHaveBeenCalledExactlyOnceWith(null);
+  expect(facturar).toHaveBeenCalledExactlyOnceWith(null,{accion:"reintegrar",contrato:"demo",pago:"44"});
+  expect(vi.mocked(proveedor).mock.calls.every(([,metodo])=>!metodo)).toBe(true);
+});
+it("el cron avanza al lote siguiente y no descuenta una devolución parcial",async()=>{
+  vi.mocked(tomarRevisiones).mockResolvedValue([]);
+  vi.mocked(consultarCuotas).mockResolvedValueOnce(["1","2","3","4","5"].map(pago=>({...local,pago,reintegro:false})))
+    .mockResolvedValueOnce([{...local,pago:"44",reintegro:false}]);
+  vi.mocked(proveedor).mockImplementation(async ruta=>({
+    ...respuestas["v1/payments/44"] as object,id:ruta.split("/").at(-1),transaction_amount_refunded:ruta.endsWith("/44")?500:0
+  }));
+  expect(await (await GET(req())).json()).toMatchObject({pagosRevisados:6,reintegrados:0,revision:1,errores:0});
+  expect(facturar).not.toHaveBeenCalled();
 });
 it("ignora el duplicado que ya registró el webhook",async()=>{
   vi.mocked(facturar).mockResolvedValue({...local,estado:"activo",cuotas:1,repetido:true});

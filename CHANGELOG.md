@@ -2,6 +2,8 @@
 
 ## Sprint 8 · Lanzamiento de Pro en desarrollo
 
+- Reintegros en desarrollo. Los avisos de Mercado Pago y la tarea diaria verifican pagos registrados aun después de cancelar la suscripción. Requiere la [migración local de reintegros](app/supabase/SUSCRIPCIONES.md#reintegros-de-pagos-registrados) antes del despliegue.
+
 - Piloto privado con acceso cerrado por defecto. El operador inicia la prueba de 14 días solo en el taller elegido. La portada y las altas conservan la beta gratuita. La apertura general sigue pendiente.
 - Checkout restringido al titular confirmado y su taller en Vercel Production. Cerrar nuevas altas mantiene la cancelación y la revisión de pagos. Ver [configuración del piloto](app/supabase/SUSCRIPCIONES.md#piloto-privado-del-sprint-8).
 - Oferta de $11.900 por mes durante seis cuotas, con cupo comprobado al reservar y nueva autorización para continuar a $15.900. Garantía de 7 días en contratos nuevos.

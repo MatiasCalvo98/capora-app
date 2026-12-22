@@ -6,6 +6,8 @@ export const reserva=z.object({
   contrato:id,referencia:id,precio:z.union([z.literal(11900),z.literal(15900)]),pagos:z.array(id)
 });
 export type Reserva=z.infer<typeof reserva>;
+export const cuotaRegistrada=reserva.omit({pagos:true}).extend({pago:id,reintegro:z.boolean()});
+export type CuotaRegistrada=z.infer<typeof cuotaRegistrada>;
 export type Cuenta={vendedor:string;aplicacion:string;productivo:boolean};
 type Leer=(ruta:string)=>Promise<unknown>;
 type Resultado={estado:"pendiente"}|{estado:"revision";motivos:string[]}|{estado:"confirmado";pago:string};
@@ -30,6 +32,41 @@ const cobro=z.object({
 });
 const revision=(...motivos:string[]):Resultado=>({estado:"revision",motivos});
 
+function contratoValido(c:z.infer<typeof suscripcion>,local:Pick<Reserva,"contrato"|"referencia"|"precio">,cuenta:Cuenta){
+  return c.id===local.contrato && c.external_reference===local.referencia && c.collector_id===cuenta.vendedor &&
+    c.application_id===cuenta.aplicacion && c.auto_recurring.transaction_amount===local.precio &&
+    (c.live_mode==null||c.live_mode===cuenta.productivo) &&
+    (local.precio!==11900||c.auto_recurring.repetitions==null||c.auto_recurring.repetitions===6);
+}
+
+function erroresPago(p:z.infer<typeof cobro>,local:Omit<CuotaRegistrada,"reintegro">,cuenta:Cuenta,comprador?:string){
+  const motivos:string[]=[];
+  if(p.id!==local.pago||p.external_reference!==local.referencia||
+    (p.metadata?.preapproval_id!=null&&p.metadata.preapproval_id!==local.contrato)) motivos.push("referencia");
+  if(p.collector_id!==cuenta.vendedor||(p.application_id!=null&&p.application_id!==cuenta.aplicacion)) motivos.push("vendedor");
+  if(comprador!==undefined&&p.payer?.id!==comprador) motivos.push("comprador");
+  if(p.live_mode!==cuenta.productivo) motivos.push("ambiente");
+  if(comprador!==undefined&&(p.status!=="approved"||p.transaction_amount_refunded!==0)) motivos.push("estado");
+  if(p.transaction_amount!==local.precio||p.currency_id!=="ARS") motivos.push("importe");
+  return motivos;
+}
+
+// La cuota del listado puede seguir aprobada después de una devolución.
+// Consultar el pago por su ID ya acreditado, incluso en contratos cancelados.
+export async function verificarReintegro(local:CuotaRegistrada,cuenta:Cuenta,leer:Leer){
+  if(local.reintegro) return "repetido";
+  const respuesta=cobro.safeParse(await leer("v1/payments/"+local.pago));
+  if(!respuesta.success||erroresPago(respuesta.data,local,cuenta).length) return "revision";
+  const p=respuesta.data;
+  if(p.status==="approved"&&p.transaction_amount_refunded===0) return "sinCambios";
+  const total=p.status==="refunded"&&p.transaction_amount_refunded===local.precio;
+  if(!total&&p.status!=="charged_back") return "revision";
+  const mp=suscripcion.safeParse(await leer("preapproval/"+local.contrato));
+  if(!mp.success||!contratoValido(mp.data,local,cuenta)||!mp.data.payer_id||
+    mp.data.payer_id===cuenta.vendedor||p.payer?.id!==mp.data.payer_id) return "revision";
+  return "reintegrado";
+}
+
 // El aviso payment identifica el pago, no la cuota. No elegir el primer resultado
 // si el proveedor ignora un filtro o si la asociación es ambigua.
 export async function cuotaDePago(pago:string,leer:Leer){
@@ -46,11 +83,7 @@ export async function conciliar(datos:Reserva,cuenta:Cuenta,leer:Leer,notificada
   const mp=suscripcion.safeParse(await leer("preapproval/"+contrato));
   if(!mp.success) return revision("contrato");
   const c=mp.data;
-  if(c.id!==contrato||c.external_reference!==referencia||c.collector_id!==cuenta.vendedor||
-    c.application_id!==cuenta.aplicacion||c.auto_recurring.transaction_amount!==precio||
-    (c.live_mode!=null&&c.live_mode!==cuenta.productivo)||
-    (precio===11900&&c.auto_recurring.repetitions!=null&&c.auto_recurring.repetitions!==6))
-    return revision("contrato");
+  if(!contratoValido(c,{contrato,referencia,precio},cuenta)) return revision("contrato");
   if(c.status!=="authorized") return {estado:"pendiente"};
   if(!c.payer_id||c.payer_id===cuenta.vendedor) return revision("comprador");
 
@@ -63,14 +96,7 @@ export async function conciliar(datos:Reserva,cuenta:Cuenta,leer:Leer,notificada
     const respuesta=cobro.safeParse(await leer("v1/payments/"+idPago));
     if(!respuesta.success) return revision("pago");
     const p=respuesta.data;
-    const motivos:string[]=[];
-    if(p.id!==idPago||p.external_reference!==referencia||
-      (p.metadata?.preapproval_id!=null&&p.metadata.preapproval_id!==contrato)) motivos.push("referencia");
-    if(p.collector_id!==cuenta.vendedor||(p.application_id!=null&&p.application_id!==cuenta.aplicacion)) motivos.push("vendedor");
-    if(p.payer?.id!==c.payer_id) motivos.push("comprador");
-    if(p.live_mode!==cuenta.productivo) motivos.push("ambiente");
-    if(p.status!=="approved"||p.transaction_amount_refunded!==0) motivos.push("estado");
-    if(p.transaction_amount!==precio||p.currency_id!=="ARS") motivos.push("importe");
+    const motivos=erroresPago(p,{pago:idPago,contrato,referencia,precio},cuenta,c.payer_id!);
     return motivos.length?revision(...motivos):{estado:"confirmado",pago:p.id};
   }
   if(notificada!==undefined){

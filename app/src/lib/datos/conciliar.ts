@@ -1,6 +1,6 @@
-import { conciliar, reserva, type Reserva } from "@/lib/conciliacion";
+import { conciliar, reserva, verificarReintegro, type CuotaRegistrada, type Reserva } from "@/lib/conciliacion";
 import { acuerdo, proveedor } from "@/lib/mercadopago";
-import { facturar, habilitado, tomarRevisiones } from "./suscripcion";
+import { consultarCuotas, facturar, habilitado, tomarRevisiones } from "./suscripcion";
 
 type Origen=Pick<Reserva,"contrato"|"referencia"> & {precio:number};
 
@@ -14,6 +14,30 @@ function cuenta(){
 export async function coincideNotificacion(local:Origen,cuota:unknown){
   const resultado=await conciliar(reserva.parse({...local,pagos:[]}),cuenta(),proveedor,cuota);
   return resultado.estado==="confirmado";
+}
+
+// Solo registra un movimiento ya confirmado. Nunca solicita dinero al proveedor.
+async function sincronizarCuota(local:CuotaRegistrada){
+  const estado=await verificarReintegro(local,cuenta(),proveedor);
+  if(estado==="reintegrado"){
+    await facturar(null,{accion:"reintegrar",contrato:local.contrato,pago:local.pago});
+  }
+  return estado;
+}
+
+export async function revisarPagoRegistrado(pago:string,contrato?:string){
+  const [local]=await consultarCuotas(pago);
+  if(!local) return null;
+  if(local.pago!==pago||(contrato!==undefined&&contrato!==local.contrato)) return "revision";
+  return sincronizarCuota(local);
+}
+
+export async function revisarReintegros(){
+  const cuotas=await consultarCuotas(null);
+  const resumen={total:cuotas.length,reintegrado:0,revision:0,error:0,sinCambios:0,repetido:0};
+  const resultados=await Promise.allSettled(cuotas.map(sincronizarCuota));
+  for(const r of resultados) resumen[r.status==="fulfilled"?r.value:"error"]++;
+  return resumen;
 }
 
 async function cerrarPromocion({contrato,referencia}:Origen,consultar=false){

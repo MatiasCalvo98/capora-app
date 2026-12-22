@@ -37,6 +37,16 @@ Para el respaldo programado, configurar `CRON_SECRET` como secreto independiente
 
 El proceso toma hasta veinte lotes de cinco contratos, con prioridad para los que llevan más tiempo sin revisión. Comprueba pendientes, renovaciones a dos días del vencimiento o vencidas y cierres de promoción incompletos. Deja de pedir lotes después de 55 segundos. Si la cola crece, revisar el intervalo y la capacidad de la tarea. Las llamadas del dueño esperan al menos ocho segundos entre revisiones del mismo contrato y las programadas, diez minutos. Las cuotas se registran con el identificador único del pago, incluso si llega una notificación en paralelo. La tarea no inicia cobros. Solo puede solicitar la baja prevista al completar las seis cuotas fundadoras.
 
+## Reintegros de pagos registrados
+
+Aplicar `20261222014824_conciliar_reintegros.sql` después de `respaldo_cuotas` y antes de desplegar esta versión del webhook. La nueva función `consultar_cuotas` queda restringida a `service_role`. La migración agrega una marca de revisión por pago sin cambiar planes, precios ni contratos.
+
+Para pagos ya registrados, un aviso firmado `payment` consulta directamente el pago local por su identificador. Un aviso `subscription_authorized_payment` obtiene antes el identificador del pago desde la cuota y verifica su contrato. El detalle de [Mercado Pago](https://www.mercadopago.com.ar/developers/es/reference/payments/_payments_id/get) puede reflejar una devolución aun cuando la cuota figure aprobada. Antes de descontar el mes, Capora coteja la referencia, el contrato, la aplicación, las partes, el ambiente, la moneda y el importe. Acepta una devolución total confirmada o un contracargo. Las devoluciones parciales y las discrepancias requieren revisión.
+
+El mismo cron procesa en paralelo hasta 20 lotes de 5 pagos registrados sin reintegro, incluidos pagos de contratos pausados o cancelados. Los avisos puntuales pueden revisar una cuota aunque se haya tomado para el cron. La operación de facturación solo descuenta el período la primera vez. El servidor consulta al proveedor en modo lectura para este proceso y nunca solicita una devolución. El resultado agrega `pagosRevisados` y `reintegrados`. Si hay más de 100 cuotas acumuladas, una vuelta completa puede tomar varios días. Revisar la frecuencia y el volumen antes de ampliar el piloto.
+
+En pruebas, acreditar una cuota, cancelar el contrato y simular una devolución total con la cuota todavía aprobada. Repetir el aviso y luego ensayar la variante sin aviso mediante el cron. Confirmar un único reintegro, ingreso neto cero y la vigencia de cualquier prueba o cortesía previa. Verificar por separado que la renovación siga cancelada. La devolución de un pago por sí sola no cancela el contrato.
+
 ## Comprobación
 
 1. Con 25 pedidos y $1.500 de margen adicional, comprobar $25.600 al mes y $283.200 en doce meses con oferta y renovación regular. En la calculadora, la meta de $1.500.000 requiere 221 piezas del ejemplo en venta directa y 305 con comisión.

@@ -9,7 +9,7 @@ import type { Insumo, Taller } from "./datos/tipos";
 import { aPesos } from "./numeros";
 import { abrir3mf, datosDePlacas } from "./tresmf";
 import { strToU8, zipSync } from "fflate";
-import { conciliar, reserva } from "./conciliacion";
+import { conciliar, cuotaRegistrada, reserva, verificarReintegro } from "./conciliacion";
 
 // PostgreSQL local y efímero. Solo se simulan las funciones propias de Supabase Auth y Storage.
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -619,6 +619,55 @@ it("recupera una cuota sin aviso, aísla talleres y no duplica el mes ante un we
       await expect(tomar(null)).rejects.toThrow(/permission denied/);
       await db.exec("rollback to permiso");
     }
+  } finally {await db.exec("rollback");}
+});
+
+it("recupera reintegros después de cancelar, sin duplicarlos ni alterar otro taller o la cortesía",async()=>{
+  await db.exec("begin;reset role");
+  try {
+    const buscar=async(pago:string|null)=>cuotaRegistrada.array().parse((await db.query<{lote:unknown}>(
+      "select public.consultar_cuotas($1) lote",[pago])).rows[0].lote);
+    const fact=(p:object)=>db.query("select public.facturacion($1,$2)",[id(1),p]);
+    for(const rol of ["anon","authenticated"]){
+      await db.exec("savepoint permiso;set local role "+rol);
+      await expect(buscar(null)).rejects.toThrow(/permission denied/);
+      await db.exec("rollback to permiso");
+    }
+    const otro=await plan(2);
+    await db.exec("set local role service_role");
+    await fact({accion:"reservar",referencia:id(55),precio:11900});
+    await fact({accion:"asociar",referencia:id(55),contrato:"mp1"});
+    await fact({accion:"pago",contrato:"mp1",pago:"44",precio:11900});
+    await fact({accion:"cancelar",contrato:"mp1"});
+    expect(await buscar("45")).toEqual([]);
+    const lote=await buscar(null);
+    expect(lote).toEqual([{contrato:"mp1",referencia:id(55),precio:11900,pago:"44",reintegro:false}]);
+    expect(await buscar(null)).toEqual([]);
+    expect(await buscar("44")).toEqual(lote);
+    await db.exec("reset role; update capora_privada.cuotas set revision_reintegro=now()-interval '11 minutes'; set local role service_role");
+    const [local]=await buscar(null);
+    const api:Record<string,unknown>={
+      "v1/payments/44":{id:44,external_reference:id(55),collector_id:1,payer:{id:2},live_mode:false,status:"refunded",
+        currency_id:"ARS",transaction_amount:11900,transaction_amount_refunded:11900},
+      "preapproval/mp1":{id:"mp1",external_reference:id(55),collector_id:1,payer_id:2,application_id:3,status:"cancelled",
+        auto_recurring:{transaction_amount:11900,frequency:1,frequency_type:"months",currency_id:"ARS"}}
+    };
+    expect(await verificarReintegro(local,{vendedor:"1",aplicacion:"3",productivo:false},async ruta=>api[ruta])).toBe("reintegrado");
+    const aplicar={accion:"reintegrar",contrato:local.contrato,pago:local.pago};
+    await fact(aplicar);
+    await fact(aplicar);
+    expect(await buscar("44")).toEqual([{...local,reintegro:true}]);
+    await db.exec("reset role;update capora_privada.cuotas set revision_reintegro=null");
+    expect(await buscar(null)).toEqual([]);
+    expect((await db.query("select hasta=now() as un_descuento from capora_privada.suscripciones where taller_id=$1",[id(1)])).rows)
+      .toEqual([{un_descuento:true}]);
+    expect(await plan()).toMatchObject({estado:"prueba",renovacion:"cancelado",garantia:false});
+    await fact({accion:"cortesia",hasta:"2099-01-01T00:00:00Z"});
+    const conCortesia=await plan();
+    expect(conCortesia).toMatchObject({estado:"cortesia",pro:true,renovacion:"cancelado"});
+    await fact(aplicar);
+    expect(await plan()).toEqual(conCortesia);
+    expect(await plan(2)).toEqual(otro);
   } finally {await db.exec("rollback");}
 });
 

@@ -2,7 +2,7 @@ import { cache } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseUrl } from "@/lib/supabase/env";
 import { type MiPlan } from "@/lib/suscripcion";
-import { reserva } from "@/lib/conciliacion";
+import { cuotaRegistrada, reserva } from "@/lib/conciliacion";
 import { sesion } from "./sesion";
 
 export function esPreview(){
@@ -30,6 +30,12 @@ export async function tomarRevisiones(taller:string|null){
   const {data,error}=await servicio().rpc("tomar_revisiones",{p_taller:taller});
   if(error) throw new Error("No se pudieron consultar las cuotas pendientes.");
   return reserva.array().parse(data);
+}
+
+export async function consultarCuotas(pago:string|null){
+  const {data,error}=await servicio().rpc("consultar_cuotas",{p_pago:pago});
+  if(error) throw Error("No se pudieron consultar los pagos registrados");
+  return cuotaRegistrada.array().max(pago===null?5:1).parse(data);
 }
 
 export async function facturar(taller:string|null,datos:Record<string,unknown>){

@@ -10,19 +10,24 @@ import { supabaseConfigurado } from "@/lib/supabase/env";
 
 import { leerPlan } from "@/lib/datos/suscripcion";
 import { avisoDePlan } from "@/lib/suscripcion";
+import {Guia} from "./guia";
+import {sesion} from "@/lib/datos/sesion";
 import { Aviso } from "./plan/aviso";
 
 async function Recordatorio(){
   const plan=await leerPlan();
   const aviso=avisoDePlan(plan);
-  if(!aviso) return null;
-  return <Aviso clave={["capora",aviso.id,plan.hasta].join(".")} titulo={aviso.titulo} accion={aviso.accion}/>;
+  const {tallerId,usuario}=await sesion();
+  return <>
+    <Guia clave={"capora.guia."+tallerId+"."+usuario.id} nuevo={plan.estado==="prueba"&&plan.dias>=13&&plan.uso.productos===0}/>
+    {aviso&&<Aviso maker={aviso.id==="maker"} clave={["capora",tallerId,aviso.id,plan.hasta].join(".")} titulo={aviso.titulo} accion={aviso.accion}/>}
+  </>;
 }
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="relative min-h-dvh overflow-x-clip p-3 pb-28 sm:p-5 sm:pb-28 lg:pb-5">
-      <Capas />
+      <div className="pointer-events-none absolute inset-0 max-lg:opacity-15"><Capas /></div>
       {supabaseConfigurado && <Suspense fallback={null}><ActividadTaller /></Suspense>}
       <div className="relative mx-auto flex max-w-[1400px] items-start gap-5">
         <NavLateral

@@ -9,6 +9,10 @@ export function esPreview(){
   return process.env.CAPORA_COBROS==="simulador" && !!process.env.CAPORA_CLAVE_PREVIEW &&
     !!supabaseUrl && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(supabaseUrl);
 }
+// Pausar el checkout no debe devolver la oferta pública al mensaje de beta.
+export function ofertaPublica(){
+  return esPreview() || process.env.CAPORA_OFERTA==="publica" || process.env.CAPORA_CHECKOUT==="publico";
+}
 export const habilitado = () => process.env.VERCEL_ENV!=="preview" && process.env.CAPORA_COBROS==="mercadopago" &&
   /^\d+$/.test(process.env.MP_VENDEDOR_ID??"") && /^\d+$/.test(process.env.MP_APLICACION_ID??"") &&
   !!process.env.MP_ACCESS_TOKEN && !!process.env.MP_WEBHOOK_SECRET && !!process.env.CAPORA_SERVICE_KEY &&

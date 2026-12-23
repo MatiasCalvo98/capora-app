@@ -49,6 +49,7 @@ it("solo abre el checkout acordado para ese taller, precio y frecuencia",()=>{
 it("recuerda los hitos de prueba al titular y distingue Maker de un pago pendiente",()=>{
   const base={duenio:true,estado:"prueba" as const,renovacion:null,cuotas:0,dias:14};
   expect(avisoDePlan(base)).toBeNull();
+  expect(avisoDePlan({...base,estado:"cortesia",dias:1,hasta:null})).toBeNull();
   expect([7,4,3,2,1].map(dias=>avisoDePlan({...base,dias})?.id)).toEqual(["prueba7","prueba7","prueba3","prueba3","prueba1"]);
   expect(avisoDePlan({...base,duenio:false,dias:1})).toBeNull();
   expect(avisoDePlan({...base,estado:"maker",dias:0})?.id).toBe("maker");

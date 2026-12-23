@@ -8,7 +8,7 @@ type Contadores = Record<keyof typeof recursos,number>;
 export type MiPlan = {
   pro:boolean; duenio:boolean; dias:number; hasta:string|null; estado:"beta"|"prueba"|"activo"|"cancelado"|"maker"|"cortesia";
   renovacion:"pendiente"|"activo"|"pausado"|"cancelado"|null; precio:number; cuotas:number;
-  garantia:boolean; diasGarantia:number; primerPago:boolean; solicitud:boolean; invitacion:string|null; credito:number; referido:boolean;
+  avisos?:boolean; garantia:boolean; diasGarantia:number; primerPago:boolean; solicitud:boolean; invitacion:string|null; credito:number; referido:boolean;
   uso:Contadores; limites:Contadores; horas:number; mes:string; pendiente:number;
 };
 
@@ -26,13 +26,14 @@ export function objetivoMensual(meta:number,ganancia:number,unidades:number,minu
   return {piezas,placas,horas,faltan:Math.max(0,horas-capacidad)};
 }
 
-export function avisoDePlan(plan:Pick<MiPlan,"estado"|"duenio"|"renovacion"|"dias"|"cuotas">) {
+export function avisoDePlan(plan:Pick<MiPlan,"estado"|"duenio"|"renovacion"|"dias"|"cuotas">&Partial<Pick<MiPlan,"hasta">>) {
   if(!plan.duenio) return null;
   if(plan.renovacion==="pendiente") return {id:"pendiente",titulo:"Tu pago todavía no se confirmó.",accion:"Revisar autorización"};
   if(plan.renovacion==="pausado") return {id:"pausa",titulo:"La renovación de Pro está en pausa.",accion:"Revisar mi plan"};
   if(plan.renovacion==="activo"&&plan.estado==="maker")
     return {id:"cobro",titulo:"Falta confirmar el último pago de Pro.",accion:"Revisar el pago"};
   if(plan.estado==="maker") return {id:"maker",titulo:"Estás en Maker. Tu historial sigue disponible.",accion:"Volver a Pro"};
+  if(plan.estado==="cortesia" && plan.hasta===null) return null;
   if(plan.dias<1||plan.dias>7) return null;
   const hito=plan.dias===1?1:plan.dias<=3?3:7;
   if(plan.estado==="cancelado"||plan.estado==="prueba"||plan.estado==="cortesia"){

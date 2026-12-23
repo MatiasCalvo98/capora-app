@@ -75,7 +75,11 @@ export async function gestionar(datos:FormData){
   if(!plan.duenio) redirect("/plan?aviso=error");
   let destino="/plan?aviso="+encodeURIComponent(accion);
   try{
-    if(["invitar","canjear","garantia"].includes(accion)){
+    if(accion==="avisos"){
+      const recibir=z.enum(["true","false"]).parse(datos.get("recibir"))==="true";
+      const {error}=await supabase.rpc("avisos_plan",{t:tallerId,recibir});
+      if(error)throw error;
+    }else if(["invitar","canjear","garantia"].includes(accion)){
       const codigo=accion==="invitar"?z.uuid().parse(String(datos.get("codigo")).trim()):null;
       const {error}=await supabase.rpc("beneficio",{t:tallerId,accion,codigo});
       if(error)throw error;

@@ -23,6 +23,7 @@ const avisos:Record<string,string>={
   sexta:"Se acreditó la sexta cuota. La renovación automática quedó cancelada.",
   regular:"Terminó el período fundador. Para seguir con Pro tenés que autorizar el precio regular.",
   cancelar:"La renovación quedó cancelada. Conservás el acceso hasta el vencimiento.",
+  avisos:"Guardamos tus preferencias de correo.",
   garantia:"Recibimos tu solicitud de devolución. Queda pendiente la revisión del pago.",
   invitar:"Invitación registrada. Podés consultar las condiciones abajo.",
   canjear:"Se activó tu mes de regalo.",maker:"Estás probando los límites de Maker.",prueba:"Empezaste una nueva prueba simulada.",
@@ -44,7 +45,7 @@ async function Contenido({params}:{params:PageProps<"/plan">["searchParams"]}){
   const enCurso=plan.renovacion==="activo"||plan.renovacion==="pausado";
   const pendiente=plan.renovacion==="pendiente";
   const verificar=plan.duenio&&habilitado()&&(pendiente||(plan.renovacion==="activo"&&plan.estado==="maker"));
-  const confirmado=aviso==="error" || (aviso==="cancelar"&&plan.renovacion==="cancelado") ||
+  const confirmado=aviso==="avisos"||aviso==="error" || (aviso==="cancelar"&&plan.renovacion==="cancelado") ||
     (aviso==="garantia"&&plan.solicitud) || (aviso==="invitar"&&plan.referido) ||
     (aviso==="canjear"&&plan.estado==="cortesia");
   const texto=(demo||confirmado)&&typeof aviso==="string"&&Object.hasOwn(avisos,aviso)?avisos[aviso]:null;
@@ -54,6 +55,7 @@ async function Contenido({params}:{params:PageProps<"/plan">["searchParams"]}){
     {texto&&<p role="status" className={"rounded-lg p-4 text-sm "+(aviso==="error"||aviso==="rechazo"?"bg-norinde-bg text-norinde-fg":"bg-rinde-bg text-rinde-fg")}>{texto}</p>}
     {demo&&<form action={gestionar} className="glass flex flex-wrap items-center gap-2 rounded-xl p-3">
       <b className="mr-auto px-2 text-xs text-brand-text">Preview local · Sin cobros reales</b>
+      <Link className={buttonVariants({size:"sm"})} href="/">Recorrer el taller →</Link>
       {!enCurso&&plan.estado!=="cancelado"&&<>
         {!pendiente&&<Button size="sm" name="accion" value="pendiente">Dejar pago pendiente</Button>}
         <Button size="sm" name="accion" value="rechazo">Simular rechazo</Button>
@@ -86,8 +88,10 @@ async function Contenido({params}:{params:PageProps<"/plan">["searchParams"]}){
           <p className="mt-1"><b className="tabular text-3xl font-semibold tracking-tight">{formatARS(plan.precio)}</b> ARS / mes</p>
           <p className="mt-2 text-[13px] leading-5 text-ink-muted">{founder?"Ahorrás $24.000 en seis meses con el precio de lanzamiento para los primeros 100 talleres. Para seguir después, confirmás el precio habitual de $15.900 por mes. ":"Renovación mensual. "}Podés cancelar cuando quieras. Si pagás ahora, el primer mes comienza hoy.</p>
           {!plan.primerPago&&<p className="mt-3 text-[13px] font-medium text-brand-text">Garantía de {plan.diasGarantia} días desde el primer pago.</p>}
+          {plan.duenio&&!cobrar&&<p className="mt-3 text-sm text-ink-muted">Las nuevas contrataciones están pausadas. Conservás tu acceso actual.</p>}
           {plan.duenio&&cobrar&&!(aviso==="volver"&&pendiente)&&<form action={gestionar} className="mt-5">
-            {!demo&&<p className="mb-3 text-sm font-medium text-brand-text">Piloto privado · Pago real de $11.900 ARS por mes, hasta seis pagos. Cancelá la renovación después de la prueba.</p>}
+            {!demo&&process.env.CAPORA_CHECKOUT==="privado"&&<p className="mb-3 text-sm font-medium text-brand-text">Piloto privado · Pago real de $11.900 ARS por mes, hasta seis pagos. Cancelá la renovación después de la prueba.</p>}
+            <p className="mb-3 text-xs leading-5 text-ink-muted">Al confirmar en Mercado Pago autorizás el cobro mensual. Consultá los <Link href="/ayuda/terminos" className="underline">términos</Link> y cómo <Link href="/ayuda/baja" className="underline">dar de baja</Link>.</p>
             <input type="hidden" name="precio" value={plan.precio}/>
             <Button name="accion" value="pro" variant="primary">{demo?(pendiente?"Retomar y simular pago":"Simular pago Pro"):pendiente?"Retomar el pago":"Ir a Mercado Pago"} <ArrowUpRight size={17}/></Button>
           </form>}
@@ -105,6 +109,18 @@ async function Contenido({params}:{params:PageProps<"/plan">["searchParams"]}){
         </details>}
       </section>
       <Uso plan={plan}/>
+    </div>
+    <div className="glass flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5 text-sm">
+      {plan.duenio&&plan.avisos!=null&&<form action={gestionar} className="flex flex-wrap items-center gap-3">
+        <input type="hidden" name="recibir" value={String(!plan.avisos)}/>
+        <span>Avisos de prueba por correo · {plan.avisos?"Activos":"Desactivados"}</span>
+        <Button size="sm" name="accion" value="avisos">{plan.avisos?"Desactivar":"Activar"}</Button>
+      </form>}
+      <nav className="flex flex-wrap gap-4 font-medium text-brand-text">
+        <Link href="/ayuda/soporte">Soporte</Link>
+        <Link href="/ayuda/baja">Baja de servicio</Link>
+        <Link href="/ayuda/arrepentimiento">Arrepentimiento</Link>
+      </nav>
     </div>
     <Panel titulo="Así trabajaste este mes" acciones={plan.duenio?<a href="/plan/exportar" className={buttonVariants({size:"sm"})}>Exportar mis datos</a>:null} descripcion="Actividad de tu taller desde el primer día del mes en Argentina.">
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -139,6 +155,7 @@ function Uso({plan}: {plan:MiPlan}){
     <ul className="grid gap-3.5">{(Object.keys(recursos) as (keyof typeof recursos)[]).map(k=>{
       const n=plan.uso[k],max=plan.limites[k];
       return <li key={k}>
+        {!plan.pro&&n>=max*.8&&<p className="mb-1 text-xs font-medium text-brand-text">{n>=max?"Llegaste al límite.":"Te queda poco cupo."} Con Pro podés seguir {k==="archivos"?"importando placas":k==="conexiones"?"conectando impresoras":"agregando "+recursos[k].toLowerCase()}.</p>}
         <div className="mb-1.5 flex justify-between gap-2 text-[13px]"><span>{recursos[k]}</span>
           <span className="tabular font-semibold">{n} <span className="font-normal text-ink-muted">{plan.pro?"· Maker ":"/ "}{max}</span></span></div>
         <div className="h-1.5 overflow-hidden rounded-full bg-surface-sunken"><div className={"h-full rounded-full "+(!plan.pro&&n>=max?"bg-justo-fg":"bg-brand")} style={{width:Math.min(100,n*100/max)+"%"}}/></div>

@@ -13,6 +13,7 @@ import { probarTaller } from "@/app/ingresar/acciones";
 import { Button } from "@/components/ui/button";
 import { resumen } from "./acciones";
 import { Verificar } from "./verificar";
+import { Solicitudes } from "./solicitudes";
 import { Panel } from "./panel";
 
 export const metadata={title:"Administración · Capora",robots:{index:false,follow:false}};
@@ -41,7 +42,7 @@ async function Acceso(){
   }
   const datos=await resumen(30);
   if(!datos) return <p role="alert">No pudimos consultar el panel. Volvé a ingresar.</p>;
-  return <Panel inicial={datos} preview={esPreview()}/>;
+  return <><Solicitudes/><Panel inicial={datos} preview={esPreview()}/></>;
 }
 
 export default function Administracion(){

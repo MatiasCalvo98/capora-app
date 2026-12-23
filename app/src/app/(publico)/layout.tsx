@@ -34,10 +34,17 @@ export default function Publico({ children }: { children: React.ReactNode }) {
         </div>
       </div>
     </header>
+    <div className={s.servicio}>
+      <Link href="/ayuda/baja">Botón de baja de servicio</Link>
+      <Link href="/ayuda/arrepentimiento">Botón de arrepentimiento</Link>
+    </div>
     {children}
     <footer className={s.ancho}>
       <Marca/>
       <span>Hecho para talleres de impresión 3D.</span>
+      <Link href="/ayuda/soporte">Soporte</Link>
+      <Link href="/ayuda/terminos">Términos</Link>
+      <Link href="/ayuda/privacidad">Privacidad</Link>
       <Link href="/cotizar">Calculadora</Link>
       <Link href="/ingresar">Ingresar</Link>
     </footer>

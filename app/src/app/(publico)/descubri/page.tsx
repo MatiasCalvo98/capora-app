@@ -1,7 +1,7 @@
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { precioPro } from "@/lib/suscripcion";
-import { esPreview } from "@/lib/datos/suscripcion";
+import { ofertaPublica } from "@/lib/datos/suscripcion";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { supabaseConfigurado } from "@/lib/supabase/env";
 import { Margen } from "./margen";
@@ -18,13 +18,12 @@ export const metadata = {
   description: "Calculá costos y precios de impresión 3D en pesos. Importá un 3MF, compará comisiones y descubrí cuánto ganás por pieza. Probá Capora sin registro.",
 };
 
-// Durante el piloto solo el simulador local muestra la oferta de apertura general.
-const beta=!esPreview();
+const beta=!ofertaPublica();
 const preguntas = [
     ["¿Puedo compartir mis productos sin que se vean mis costos?", "Sí. Elegí qué piezas publicar y compartí tu tienda por enlace o QR. Tus clientes ven las fotos, opciones y precios que elijas. Los costos y la receta quedan en tu taller."],
   ...(beta?[["¿Cuánto cuesta usar Capora?", "Durante la beta tenés Pro gratis, sin tarjeta ni renovación automática."]]:[
   ["¿Qué pasa cuando termina la prueba?", "Los talleres nuevos tienen 14 días de Pro sin tarjeta. Si no contratás, seguís en Maker gratis. Mantenés tus datos y podés exportarlos. Si ya superaste un límite, se frena la creación de registros de ese tipo."],
-  ["¿Cómo funciona el precio fundador?", "Los primeros 100 talleres pueden contratar seis mensualidades de $11.900 ARS. Para continuar después de la sexta, confirmás el precio habitual de $15.900 ARS por mes. Podés cancelar la renovación desde Mi plan y solicitar la devolución del primer pago dentro de los 7 días. El registro gratuito no reserva un cupo."],
+  ["¿Cómo funciona el precio fundador?", "Los primeros 100 talleres pueden contratar seis mensualidades de $11.900 ARS. Para continuar después de la sexta, confirmás el precio habitual de $15.900 ARS por mes. Podés cancelar la renovación desde Mi plan y solicitar la devolución del primer pago dentro de los 10 días. El registro gratuito no reserva un cupo."],
   ]),
   ["¿Necesito conectar una impresora?", "Podés cotizar, presupuestar y gestionar pedidos con cualquier impresora. El seguimiento automático requiere Capora Connect en una PC Windows encendida, en la misma red que una Bambu Lab A1 mini o A1, incluida la Combo. Admite una de cada modelo por PC. La descarga aún está en desarrollo y no tiene firma digital."],
   ["¿Puedo probar con una pieza que ya vendí?", "Sí. Cargá los gramos, el tiempo y tus costos. Poné el precio al que la vendiste para ver cuánto te quedó por pieza y por hora de máquina, incluso si pagaste comisión."],
@@ -83,11 +82,12 @@ async function OfertaVigente(){
   if(beta||!supabaseConfigurado) return <Oferta precio={null}/>;
   await io();
   const supabase=await crearClienteServidor();
-  const {data}=await supabase.rpc("precio_nuevo");
-  return <Oferta precio={data}/>;
+  const {data,error}=await supabase.rpc("cupos");
+  const libres=!error && Number.isInteger(data) && data>=0 && data<=100 ? Number(data) : null;
+  return <Oferta precio={libres===null?null:precioPro(libres>0)} libres={libres}/>;
 }
 
-function Oferta({precio}:{precio:number|null}){
+function Oferta({precio,libres}:{precio:number|null;libres?:number|null}){
   const fundador=precio===precioPro(true);
   return <>
       <Margen disponible={fundador} beta={beta}/>
@@ -109,13 +109,17 @@ function Oferta({precio}:{precio:number|null}){
               {fundador&&<del aria-label="Precio regular">$15.900</del>}
               <strong>{fundador?"$11.900":"$15.900"}</strong> ARS / mes
             </div>
+            {libres!=null&&<div className={s.cupos}>
+              <strong>{libres===0?"Cupos fundadores agotados":libres===1?"Queda 1 de 100 lugares":libres+" de 100 lugares disponibles"}</strong>
+              <small>{libres>0?"El cupo se reserva al iniciar el pago.":"Podés contratar Pro al precio regular."}</small>
+            </div>}
             {fundador?<p><b>Ahorrás $24.000 en seis meses.</b> Para los primeros 100 talleres que contraten. Después, solo seguís a $15.900 por mes si lo autorizás.</p>:
               <p>{precio===null?"Consultá si quedan cupos a precio fundador en Mi plan. ":""}Con renovación mensual. Cancelá cuando quieras.</p>}</>}
             <ul>{["3MF, productos, clientes, presupuestos y pedidos ilimitados", "Tienda sin límite de publicaciones, con carrito y promociones", "Tu logo en los PDF y reservas de materiales", "Rentabilidad por canal y producto, análisis de fallas", "Calendario de producción y Connect con ambas máquinas compatibles"].map(t=><li key={t}><Check size={17}/>{t}</li>)}</ul>
             <Link className={s.boton} href={beta?"/ingresar?registro=1":"/ingresar?registro=1&plan=pro"}>{beta?"Probar Pro sin tarjeta":"Probar 14 días gratis"} <ArrowRight size={17}/></Link>
           </article>
         </div>
-        {!beta&&<p className={s.aclaracion}>Cancelá cuando quieras desde Mi plan. Tenés 7 días desde el primer pago para pedir la devolución.</p>}
+        {!beta&&<p className={s.aclaracion}>Cancelá cuando quieras desde Mi plan. Tenés 10 días desde el primer pago para pedir la devolución.</p>}
       </section>
   </>;
 }

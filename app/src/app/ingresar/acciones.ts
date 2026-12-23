@@ -42,7 +42,7 @@ export async function probarTaller(form:FormData){
     email:"preview-sprint5b@capora.example",password:process.env.CAPORA_CLAVE_PREVIEW!,
   });
   if(error) redirect("/ingresar?error=enlace");
-  redirect(form.get("destino")==="admin"?"/admin":"/plan");
+  redirect(form.get("destino")==="admin"?"/admin":form.get("destino")==="inicio"?"/":"/plan");
 }
 
 export async function cerrarSesion() {

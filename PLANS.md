@@ -1,5 +1,9 @@
 # Capora · Planes de suscripción
 
+## Sprint 9 · Oferta para la apertura
+
+El inicio de la prueba de los talleres de la beta es una operación explícita posterior a la migración. La garantía comercial propuesta es de diez días desde el primer pago de los contratos nuevos. Se conservan las condiciones de los anteriores. Los avisos de bienvenida, vencimiento y paso a Maker se pueden desactivar. Ver [operación y cierre](app/supabase/APERTURA.md). Las condiciones del Sprint 8 describen el piloto.
+
 Para preparar la oferta del Sprint 5B, consultar el [análisis de competidores, ejemplos y búsquedas pendientes en Meta](COMPETENCIA.md).
 
 ## Sprint 8 · Lanzamiento de Pro

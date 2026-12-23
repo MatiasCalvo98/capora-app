@@ -6,7 +6,7 @@ import {Isotipo} from "@/components/app/isotipo";
 import {SelectorModo} from "@/components/app/selector-modo";
 import {Capas} from "@/components/app/capas";
 import {soporte} from "@/lib/datos/atencion";
-import {esPreview} from "@/lib/datos/suscripcion";
+import {esPreview,ofertaPublica} from "@/lib/datos/suscripcion";
 import {Formulario} from "./formulario";
 
 const temas={
@@ -34,8 +34,10 @@ async function Contenido({params}:PageProps<"/ayuda/[tema]">){
       <h2>Tu cuenta y tus datos</h2>
       <p>Capora ayuda a estimar precios y gestionar un taller de impresión 3D. Revisá los costos y las condiciones antes de cotizar. Cuidá tus accesos y publicá únicamente imágenes y contenidos que puedas compartir.</p>
       <h2>Prueba y suscripción</h2>
+      {ofertaPublica()?<>
       <p>El taller tiene 14 días de Pro sin tarjeta. Si no contratás, seguís en Maker sin cargo. Conservás tu historial y podés exportarlo. Los límites se aplican a nuevas operaciones.</p>
       <p>Solo el titular autoriza el pago por Mercado Pago. El mes comienza con el primer pago acreditado aunque te queden días de prueba. Pro cuesta $15.900 ARS por mes con renovación mensual. La oferta inicial de $11.900 ARS por mes admite hasta seis cuotas para los primeros 100 talleres. El cupo se reserva al iniciar el pago. Continuar al precio regular requiere otra autorización.</p>
+      </>:<p>Durante la beta tenés Pro gratis, sin tarjeta ni renovación automática. El acceso gratuito no genera cobros al terminar la beta.</p>}
       <h2>Baja y devolución</h2>
       <p>Cancelá la renovación desde Mi plan o pedí la baja acá. Conservás el tiempo abonado. Para nuevas suscripciones podés pedir la devolución del primer pago dentro de 10 días desde su acreditación. La revisamos manualmente. La garantía comercial es adicional a los derechos de arrepentimiento que correspondan por ley.</p>
     </>}

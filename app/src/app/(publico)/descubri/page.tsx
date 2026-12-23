@@ -1,7 +1,7 @@
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { precioPro } from "@/lib/suscripcion";
-import { esPreview } from "@/lib/datos/suscripcion";
+import { ofertaPublica } from "@/lib/datos/suscripcion";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { supabaseConfigurado } from "@/lib/supabase/env";
 import { Margen } from "./margen";
@@ -18,7 +18,7 @@ export const metadata = {
   description: "Calculá costos y precios de impresión 3D en pesos. Importá un 3MF, compará comisiones y descubrí cuánto ganás por pieza. Probá Capora sin registro.",
 };
 
-const beta=!esPreview() && process.env.CAPORA_OFERTA!=="publica" && process.env.CAPORA_CHECKOUT!=="publico";
+const beta=!ofertaPublica();
 const preguntas = [
     ["¿Puedo compartir mis productos sin que se vean mis costos?", "Sí. Elegí qué piezas publicar y compartí tu tienda por enlace o QR. Tus clientes ven las fotos, opciones y precios que elijas. Los costos y la receta quedan en tu taller."],
   ...(beta?[["¿Cuánto cuesta usar Capora?", "Durante la beta tenés Pro gratis, sin tarjeta ni renovación automática."]]:[

@@ -1,4 +1,4 @@
-import { esPreview } from "@/lib/datos/suscripcion";
+import { esPreview, ofertaPublica } from "@/lib/datos/suscripcion";
 import { probarTaller } from "./acciones";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -12,7 +12,7 @@ export const metadata = { title: "Ingresar" };
 async function Formulario({ searchParams }: { searchParams: PageProps<"/ingresar">["searchParams"] }) {
   const { error, registro } = await searchParams;
   const alta = registro === "1";
-  const bienvenida=esPreview()||process.env.CAPORA_OFERTA==="publica"||process.env.CAPORA_CHECKOUT==="publico"?"Probá Pro 14 días sin tarjeta. Después seguís en Maker gratis, salvo que elijas pagar.":"Durante la beta tenés Pro gratis, sin tarjeta ni renovación automática.";
+  const bienvenida=ofertaPublica()?"Probá Pro 14 días sin tarjeta. Después seguís en Maker gratis, salvo que elijas pagar.":"Durante la beta tenés Pro gratis, sin tarjeta ni renovación automática.";
   return <>
     <div>
       <h1 className="m-0 text-[28px] leading-9 font-semibold tracking-[-0.035em]">{alta ? "Creá tu taller gratis" : "Entrá a tu taller"}</h1>

@@ -24,7 +24,7 @@ export function Margen({disponible,beta}:{disponible:boolean;beta:boolean}){
         <input type="range" min="1" max="150" value={cantidad} onChange={e=>cambiar(+e.target.value)}/></label>
       <label>Margen extra por pedido <b>{formatARS(adicional)}</b>
         <input type="range" min="0" max="6000" step="100" value={adicional} onChange={e=>ajustar(+e.target.value)}/></label>
-      {disponible&&<label className={s.fundador}><input type="checkbox" checked={fundador} onChange={e=>oferta(e.target.checked)}/> Usar precio fundador</label>}
+      {disponible&&<label className={s.fundador}><input type="checkbox" checked={fundador} onChange={e=>oferta(e.target.checked)}/> Usar precio de Pro Founder</label>}
       <div aria-live="polite">
         <span>{beta?"Margen adicional por mes":"Diferencia mensual después de pagar Pro"}</span>
         <strong className={mes<0?"text-norinde-fg":"text-brand-text"}>{formatARS(mes)}</strong>

@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Isotipo } from "@/components/app/isotipo";
 import { formatPct } from "@/lib/format";
 import a from "./movimiento.module.css";
@@ -26,25 +27,53 @@ function Bobina() {
   </svg>;
 }
 
-// Representaciones del pedido de ejemplo. Cada paso mantiene la misma altura.
-export function Indicador({ paso }: { paso: number }) {
+function Impresion({avance}:{avance:number}) {
+  const id = useId();
+  const altura = 62 * avance / 100;
+  const perfil = "M32 82 C13 46 49 41 32 20 H68 C51 41 87 46 68 82 Z";
+  return <div className={a.impresion}>
+    <svg viewBox="0 0 100 94" aria-hidden>
+      <defs>
+        <clipPath id={id}><path d={perfil}/></clipPath>
+      </defs>
+      <path d={perfil} fill="var(--violeta)" stroke="currentColor" strokeDasharray="2 3"/>
+      <g clipPath={"url(#"+id+")"}>
+        <g className={a.capas} style={{transform:"translateY("+(-altura)+"px)"}}>
+          <rect x="24" y="82" width="52" height="64" fill="currentColor"/>
+          {Array.from({length:21},(_,i)=><path key={i} d={"M24 "+(83+i*3)+"h52"} stroke="var(--surface)" opacity=".38"/>)}
+        </g>
+      </g>
+      <g className={a.capas} style={{transform:"translateY("+ (avance===100?14:82-altura)+"px)"}}>
+        <path d="M8 -9 H92" stroke="currentColor" opacity=".32" strokeWidth="3"/>
+        <path className={avance<100?a.cabezal:undefined} d="M40 -14 H60 V-5 H54 L50 0 L46 -5 H40 Z" fill="var(--ink)"/>
+      </g>
+      <path d="M14 85 H86" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/>
+    </svg>
+    <div>Capora Connect
+      <div className={a.medidor}><i style={{width:avance+"%"}}/></div>
+    </div>
+  </div>;
+}
+
+// Representaciones del pedido de ejemplo.
+export function Indicador({ paso,pagado,reserva,avance,margen }: {
+  paso:number; pagado:boolean; reserva:number; avance:number; margen:number
+}) {
   if (paso === 0) return <div className={a.presupuesto}>
     <Isotipo size={26}/><span>Presupuesto</span><b>PDF</b>
   </div>;
   if (paso === 1) return <div className={a.cobro}>
-    <span>30% cobrado</span><span>70% pendiente</span>
-    <div><i/></div>
+    <span>{pagado?100:30}% cobrado</span><span>{pagado?0:70}% pendiente</span>
+    <div><i style={{width:pagado?"100%":"30%"}}/></div>
   </div>;
   if (paso === 2) return <div className={a.bobinas}>
     <div aria-hidden>{[0,1,2,3].map(i => <Bobina key={i}/>)}</div>
-    <span>80% reservado</span>
+    <span>{formatPct(reserva)} del stock</span>
   </div>;
-  if (paso === 3) return <div className={a.cobro}>
-    <span>Placa 13</span><span>65% impresa</span>
-    <div><i style={{width:"65%"}}/></div>
-  </div>;
+  if (paso === 3) return <Impresion avance={avance}/>;
   return <div className={a.beneficio}>
-    <div aria-hidden>{Array.from({ length: 30 }, (_, i) => <i key={i} style={{ animationDelay: i * 18 + "ms" }}/>)}</div>
-    <span>{formatPct(112000 / 225000)} de margen</span>
+    <div aria-hidden>{Array.from({ length: 30 }, (_, i) => <i key={i} style={{ animationDelay: i * 18 + "ms",
+      background:i<Math.round(30*margen)?"var(--brand)":"var(--borde)" }}/>)}</div>
+    <span>{formatPct(margen)} de margen</span>
   </div>;
 }

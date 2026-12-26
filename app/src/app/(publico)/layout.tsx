@@ -21,11 +21,11 @@ export default function Publico({ children }: { children: React.ReactNode }) {
       <div className={s.ancho}>
         <Marca/>
         <nav aria-label="Conocé Capora">
-          <a href={base + "#ejemplo"}>Cómo funciona</a>
+          <a href={base + "#tienda"}>Tienda online</a>
+          <Link href="/cotizar">Calculadora</Link>
+          <a href={base + "#taller"}>Producción</a>
           <Link href="/cotizar#meta">Objetivo mensual</Link>
-          <a href={base + "#taller"}>Funciones</a>
           <a href={base + "#planes"}>Planes</a>
-          <a href={base + "#preguntas"}>Preguntas</a>
         </nav>
         <div className={s.acceso}>
           <SelectorModo compacto/>

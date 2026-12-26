@@ -1,29 +1,41 @@
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { precioPro } from "@/lib/suscripcion";
+import { formatARS } from "@/lib/format";
 import { ofertaPublica } from "@/lib/datos/suscripcion";
 import { crearClienteServidor } from "@/lib/supabase/server";
-import { supabaseConfigurado } from "@/lib/supabase/env";
+import { supabaseConfigurado, supabaseUrl } from "@/lib/supabase/env";
 import { Margen } from "./margen";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Check, Target, Layers3, Plus } from "lucide-react";
+import { ArrowRight, Check, Target, Layers3, Plus, Store, Calculator, Printer, Boxes, FileText, ChartNoAxesCombined, ArrowDown } from "lucide-react";
 import { Capas } from "@/components/app/capas";
 import { Portada, VentaInteractiva } from "./portada";
 import { Ejemplo, Recorrido } from "./demo";
+import { Vidriera } from "./vidriera";
 import s from "../publico.module.css";
+import v from "./taller.module.css";
 
 export const metadata = {
-  title: "Calculadora de impresión 3D y gestión de tu taller",
-  description: "Calculá costos y precios de impresión 3D en pesos. Importá un 3MF, compará comisiones y descubrí cuánto ganás por pieza. Probá Capora sin registro.",
+  title: "Tu taller de impresión 3D, de punta a punta",
+  description: "Armá tu tienda online, cotizá desde un 3MF y seguí pedidos, impresoras, materiales y cobros desde Capora. Empezá gratis, sin tarjeta.",
 };
 
+const secciones = [
+  [Store,"Tienda online","tienda"], [Calculator,"Cotización","ejemplo"],
+  [FileText,"Pedidos","pedidos"], [Boxes,"Inventario","inventario"],
+  [Printer,"Connect","connect"], [ChartNoAxesCombined,"Rentabilidad","rentabilidad"],
+] as const;
+
 const beta=!ofertaPublica();
+const regular = formatARS(precioPro(false));
+const lanzamiento = formatARS(precioPro(true));
+const ahorro = formatARS(6 * (precioPro(false) - precioPro(true)));
 const preguntas = [
     ["¿Puedo compartir mis productos sin que se vean mis costos?", "Sí. Elegí qué piezas publicar y compartí tu tienda por enlace o QR. Tus clientes ven las fotos, opciones y precios que elijas. Los costos y la receta quedan en tu taller."],
   ...(beta?[["¿Cuánto cuesta usar Capora?", "Durante la beta tenés Pro gratis, sin tarjeta ni renovación automática."]]:[
   ["¿Qué pasa cuando termina la prueba?", "Los talleres nuevos tienen 14 días de Pro sin tarjeta. Si no contratás, seguís en Maker gratis. Mantenés tus datos y podés exportarlos. Si ya superaste un límite, se frena la creación de registros de ese tipo."],
-  ["¿Cómo funciona el precio fundador?", "Los primeros 100 talleres pueden contratar seis mensualidades de $11.900 ARS. Para continuar después de la sexta, confirmás el precio habitual de $15.900 ARS por mes. Podés cancelar la renovación desde Mi plan y solicitar la devolución del primer pago dentro de los 10 días. El registro gratuito no reserva un cupo."],
+  ["¿Cómo funciona Pro Founder?", `Los primeros 100 talleres pueden contratar seis mensualidades de ${lanzamiento} ARS. Para continuar después de la sexta, confirmás el precio habitual de ${regular} ARS por mes. Podés cancelar la renovación desde Mi plan y solicitar la devolución del primer pago dentro de los 10 días. El registro gratuito no reserva un cupo.`],
   ]),
   ["¿Necesito conectar una impresora?", "Podés cotizar, presupuestar y gestionar pedidos con cualquier impresora. El seguimiento automático requiere Capora Connect en una PC Windows encendida, en la misma red que una Bambu Lab A1 mini o A1, incluida la Combo. Admite una de cada modelo por PC. La descarga aún está en desarrollo y no tiene firma digital."],
   ["¿Puedo probar con una pieza que ya vendí?", "Sí. Cargá los gramos, el tiempo y tus costos. Poné el precio al que la vendiste para ver cuánto te quedó por pieza y por hora de máquina, incluso si pagaste comisión."],
@@ -41,17 +53,24 @@ export default function Landing() {
       }>
         <div className={s.intro}>
           <p className={s.etiqueta}><Layers3 size={17}/> Para talleres de impresión 3D</p>
-          <h1>Imprimís sin parar.<br/><em>¿Y la ganancia?</em></h1>
-          <p className={s.bajada}>La máquina trabajó toda la noche. Vos lijaste, embalaste y entregaste. ¿Te pagaste esas horas? Capora te muestra cuánto ganaste por pieza y qué cobrar la próxima vez.</p>
+          <h1>Tu taller 3D,<br/><em>de punta a punta.</em></h1>
+          <p className={s.bajada}>Mostrá tus piezas en una tienda online, pasá presupuestos y seguí cada pedido desde la primera capa hasta el último cobro.</p>
           <div className={s.acciones}>
-            <Link className={s.boton} href="/cotizar">Calcular ganancia <ArrowRight size={19}/></Link>
-            <Link href="/cotizar#meta" className={s.enlaceMeta}><Target size={18}/> Objetivo mensual</Link>
+            <Link className={s.boton} href="/ingresar?registro=1">Crear mi taller gratis <ArrowRight size={19}/></Link>
+            <a href="#tienda" className={s.enlaceMeta}>Explorar la demo <ArrowDown size={17}/></a>
           </div>
-          <div className={s.nota}><Check size={15}/> Gratis <Check size={15}/> Sin registro <Check size={15}/> Sin tarjeta</div>
-          <a href="#planes" className={s.lanzamiento}>{beta?"Probá Pro gratis durante la beta":"Probá Pro 14 días gratis"} <ArrowRight size={16}/></a>
+          <div className={s.nota}><Check size={15}/> {beta?"Pro gratis en beta":"14 días de Pro"} <Check size={15}/> Sin tarjeta</div>
+          <Link href="/cotizar" className={s.lanzamiento}>Usar la calculadora sin registro <ArrowRight size={16}/></Link>
         </div>
       </Portada>
-      <div className={s.ancho}><Ejemplo/></div>
+      <div className={s.ancho}>
+        <nav className={v.mapa} aria-label="Explorá las funciones">
+          {secciones.map(([Icono,nombre,id])=><a key={id} href={"#"+id}><Icono size={20}/>{nombre}</a>)}
+        </nav>
+        <Vidriera/>
+        <Ejemplo/>
+        <Recorrido/>
+      </div>
     </VentaInteractiva>
     <div className={s.ancho}>
       <aside className={s.objetivo} aria-label="Calculadora gratuita de objetivo mensual">
@@ -62,16 +81,15 @@ export default function Landing() {
         </div>
         <Link href="/cotizar#meta" className={s.boton}>Calcular mi objetivo <ArrowRight size={18}/></Link>
       </aside>
-      <Recorrido/>
-      <Suspense fallback={<Oferta precio={null}/>}><OfertaVigente/></Suspense>
+      <Suspense fallback={<Oferta/>}><OfertaVigente/></Suspense>
       <section id="preguntas" className={s.preguntas}>
         <h2>Preguntas<br/> frecuentes</h2>
         <div>{preguntas.map(([q, a]) => <details key={q}><summary>{q}<Plus size={18}/></summary><p>{a}</p></details>)}</div>
       </section>
       <section className={s.cierre}>
         <Capas/>
-        <div><h2>Antes de pasar otro precio,<br/>revisá tu última venta.</h2>
-          <Link className={s.boton} href="/cotizar">Calcular mi ganancia <ArrowRight size={18}/></Link>
+        <div><h2>Tu próxima pieza<br/>ya tiene dónde venderse.</h2>
+          <Link className={s.boton} href="/ingresar?registro=1">Crear mi taller gratis <ArrowRight size={18}/></Link>
         </div>
       </section>
     </div>
@@ -79,16 +97,21 @@ export default function Landing() {
 }
 
 async function OfertaVigente(){
-  if(beta||!supabaseConfigurado) return <Oferta precio={null}/>;
+  if(beta) return <Oferta/>;
+  if(!supabaseConfigurado) {
+    // En la demo local se puede probar la promoción sin simular un contador de cupos.
+    const demoLocal = /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(supabaseUrl ?? "");
+    return <Oferta demoLocal={demoLocal}/>;
+  }
   await io();
   const supabase=await crearClienteServidor();
   const {data,error}=await supabase.rpc("cupos");
   const libres=!error && Number.isInteger(data) && data>=0 && data<=100 ? Number(data) : null;
-  return <Oferta precio={libres===null?null:precioPro(libres>0)} libres={libres}/>;
+  return <Oferta libres={libres}/>;
 }
 
-function Oferta({precio,libres}:{precio:number|null;libres?:number|null}){
-  const fundador=precio===precioPro(true);
+function Oferta({libres,demoLocal=false}:{libres?:number|null;demoLocal?:boolean}){
+  const fundador = !beta && (libres == null ? demoLocal : libres > 0);
   return <>
       <Margen disponible={fundador} beta={beta}/>
       <section id="planes" className={s.planes}>
@@ -103,18 +126,18 @@ function Oferta({precio,libres}:{precio:number|null;libres?:number|null}){
             <Link className={s.boton} href="/ingresar?registro=1">Crear mi cuenta gratis <ArrowRight size={17}/></Link>
           </article>
           <article>
-            <h3>Pro <span>{beta?"Beta gratuita":fundador?"Precio fundador":"14 días gratis"}</span></h3>
+            <h3>{fundador?"Pro Founder":"Pro"} <span>{beta?"Beta gratuita":fundador?"Lanzamiento":"14 días gratis"}</span></h3>
             {beta?<p>Usá todas las herramientas desde el primer día. Sin tarjeta ni renovación automática.</p>:<>
             <div className={s.precio}>
-              {fundador&&<del aria-label="Precio regular">$15.900</del>}
-              <strong>{fundador?"$11.900":"$15.900"}</strong> ARS / mes
+              {fundador&&<del aria-label="Precio regular">{regular}</del>}
+              <strong>{fundador?lanzamiento:regular}</strong> ARS / mes
             </div>
             {libres!=null&&<div className={s.cupos}>
               <strong>{libres===0?"Cupos fundadores agotados":libres===1?"Queda 1 de 100 lugares":libres+" de 100 lugares disponibles"}</strong>
               <small>{libres>0?"El cupo se reserva al iniciar el pago.":"Podés contratar Pro al precio regular."}</small>
             </div>}
-            {fundador?<p><b>Ahorrás $24.000 en seis meses.</b> Para los primeros 100 talleres que contraten. Después, solo seguís a $15.900 por mes si lo autorizás.</p>:
-              <p>{precio===null?"Consultá si quedan cupos a precio fundador en Mi plan. ":""}Con renovación mensual. Cancelá cuando quieras.</p>}</>}
+            {fundador?<p><b>Precio fijo por 6 meses. Ahorrás {ahorro}.</b> Para los primeros 100 talleres que contraten. Después, solo seguís a {regular} por mes si lo autorizás.</p>:
+              <p>{libres==null?`Consultá en Mi plan si todavía hay cupos para Pro Founder a ${lanzamiento} por mes durante 6 meses. `:""}Con renovación mensual. Cancelá cuando quieras.</p>}</>}
             <ul>{["3MF, productos, clientes, presupuestos y pedidos ilimitados", "Tienda sin límite de publicaciones, con carrito y promociones", "Tu logo en los PDF y reservas de materiales", "Rentabilidad por canal y producto, análisis de fallas", "Calendario de producción y Connect con ambas máquinas compatibles"].map(t=><li key={t}><Check size={17}/>{t}</li>)}</ul>
             <Link className={s.boton} href={beta?"/ingresar?registro=1":"/ingresar?registro=1&plan=pro"}>{beta?"Probar Pro sin tarjeta":"Probar 14 días gratis"} <ArrowRight size={17}/></Link>
           </article>

@@ -22,9 +22,9 @@ export function Capas() {
             key={i}
             className="block h-[46px] rounded-full"
             style={{ marginLeft: b.ml, width: b.w, background: `var(--capa-${i + 1})`, transformOrigin: "right center" }}
-            initial={reducir ? false : { scaleX: 0, opacity: 0 }}
+            initial={{ scaleX: 0, opacity: 0 }}
             animate={{ scaleX: 1, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 140, damping: 22, delay: 0.08 + i * 0.06 }}
+            transition={reducir ? { duration: 0 } : { type: "spring", stiffness: 140, damping: 22, delay: 0.08 + i * 0.06 }}
           />
         ))}
       </div>

@@ -1,0 +1,96 @@
+.maquina {
+  position:absolute; top:39%; right:4%; gap:12px; padding:14px 18px;
+  background:var(--glass-strong); backdrop-filter:blur(22px) saturate(140%);
+  border:1px solid var(--glass-border); border-radius:18px; box-shadow:var(--shadow-glass);
+  font-size:14px; font-weight:560; line-height:1.5;
+}
+.maquina svg,.lote a,.mapa svg,.lista svg{color:var(--brand-text)}
+.maquina small,.requisito{display:block;color:var(--ink-muted);font-size:13px;font-weight:450}
+.maquina i{display:block;height:4px;margin-top:7px;border-radius:4px;background:linear-gradient(var(--brand),var(--brand)) left no-repeat var(--borde)}
+.mapa{display:grid;grid-template-columns:repeat(6,1fr);border-block:1px solid var(--borde);padding:16px 0}
+.mapa a{justify-content:center;font-size:15px;font-weight:550;min-height:54px;border-radius:14px}
+.mapa a:hover,.accion:hover{background:var(--violeta);transform:translateY(-2px)}
+.tienda{display:grid;grid-template-columns:0.85fr 1.15fr;align-items:center;gap:5%;padding:clamp(68px,8vw,116px) 2%}
+.texto{margin-top:22px;color:var(--ink-muted);font-size:18px;line-height:1.6;text-wrap:pretty}
+.lista{display:grid;gap:13px;margin-block:24px 32px}
+.lista li{display:flex;gap:10px;font-size:15px}
+.lista svg{width:17px}
+.escaparate{position:relative;isolation:isolate;min-width:0;background:var(--surface);box-shadow:var(--shadow-surface),0 10px 90px var(--violeta);border:1px solid var(--borde);border-radius:26px}
+.dominio{border-bottom:1px solid var(--borde);display:flex;align-items:center;gap:6px;padding:15px 22px}
+.dominio i{width:8px;height:8px;border-radius:50%;background:var(--borde)}
+.dominio span{margin:auto;padding-right:36px;color:var(--ink-muted);font:12px var(--font-mono)}
+.interior{padding:clamp(16px,2vw,30px)}
+.titulo,.seleccion,.cantidad,.lote,.lote label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.titulo b{font-size:26px;letter-spacing:-.05em;font-weight:620}
+.titulo span{font-size:12px;background:var(--violeta);color:var(--brand-text);padding:5px 10px;border-radius:30px}
+.interior>p{font-size:14px;color:var(--ink-muted);margin-top:4px}
+.piezas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+.piezas button{flex-direction:column;align-items:start;font-size:13px;gap:3px;color:var(--ink-muted);text-align:left;min-width:0;line-height:1.32}
+.piezas button b{font-size:14px;font-weight:560;color:var(--ink)}
+.piezas button span{display:block;overflow:hidden;aspect-ratio:1;width:100%;border-radius:15px;margin-bottom:10px;outline:2px solid transparent;outline-offset:3px;transition:transform .25s,outline-color .25s}
+.piezas button[aria-pressed=true] span{outline-color:var(--brand)}
+.piezas button:hover span{transform:translateY(-4px)}
+.piezas img{width:300%;max-width:none;height:auto}
+.seleccion{border-top:1px solid var(--borde);margin:18px 0;padding-top:18px}
+.seleccion b{font-weight:560}
+.seleccion small,.mensaje small{display:block;margin-top:3px;color:var(--ink-muted);font-size:13px}
+.cantidad{padding:3px;border:1px solid var(--borde);border-radius:28px}
+.cantidad button{justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--surface-sunken)}
+.cantidad button:disabled{opacity:.45;cursor:default}
+.cantidad b{min-width:20px;text-align:center}
+.whatsapp,.accion{width:100%;justify-content:center;border-radius:24px;background:var(--rinde-bg);color:var(--rinde-fg);font-size:15px;min-height:46px;padding:8px 12px;font-weight:580}
+.whatsapp:hover{box-shadow:inset 0 0 0 1px var(--brand)}
+.mensaje{font-size:15px;margin-top:16px;border-radius:18px 18px 4px 18px;background:var(--surface-sunken);padding:16px}
+.lote{position:relative}
+.ancla{position:absolute;top:0;left:0;scroll-margin-top:160px}
+.lote{justify-content:center;margin-top:20px;flex-wrap:wrap;gap:10px 20px;font-size:15px}
+.lote select{border:1px solid var(--borde);border-radius:12px;background:var(--surface);padding:8px;cursor:pointer;font-weight:550}
+.requisito{margin-top:14px;line-height:1.55}
+.alerta{color:var(--norinde-fg)}
+.accion{margin-top:18px;font-size:14px}
+@media (prefers-reduced-motion:no-preference){
+  .maquina,.seleccion,.mensaje{animation:aparecer .4s ease-out backwards}
+  .maquina{animation-delay:.48s}
+  .maquina i{animation:cargar .95s .7s ease-out backwards;transform-origin:left}
+  @keyframes aparecer{from{opacity:0;translate:0 9px}}
+  @keyframes cargar{from{transform:scaleX(0)}}
+  @supports (animation-timeline:view()){
+    .escaparate{animation:entrar linear both;animation-timeline:view();animation-range:entry 0% entry 65%}
+    @keyframes entrar{from{transform:perspective(1100px) rotateY(-9deg) rotateX(5deg) translateY(26px);opacity:.65}}
+  }
+}
+@media(max-width:1080px){
+  .maquina{scale:.83;transform-origin:right}
+  .mapa{grid-template-columns:repeat(3,1fr)}
+  .tienda{padding-inline:0;gap:3%}
+  .piezas{gap:10px}
+  .piezas button b{font-size:13px}
+}
+@media(max-width:840px){
+  .tienda{padding-block:58px}
+  .tienda>div{width:min(100%,590px);margin-inline:auto}
+  .tienda>div>p:first-child{justify-content:start}
+  .texto{font-size:16px}
+  .tienda>div:first-child{display:contents}
+  .tienda>div:first-child>h2{margin-top:0}
+  .tienda .lista{order:1;margin:0}
+  .tienda>div:first-child>a{order:2}
+  .tienda{gap:20px;justify-items:start;grid-template-columns:minmax(0,590px);justify-content:center}
+  .tienda .texto{margin:0}
+  .escaparate{width:100%}
+  .ancla{scroll-margin-top:24px}
+}
+@media(max-width:560px){
+  .maquina{top:33%;right:6%;scale:.74}
+  .mapa a{flex-direction:column;gap:5px;font-size:13px;padding:9px 0}
+  .mapa{padding:10px 0}
+  .piezas button,.piezas button b{font-size:12px}
+  .piezas button b{min-height:2.64em}
+  .piezas button span{border-radius:10px}
+  .titulo b{font-size:22px}
+  .titulo span{font-size:11px}
+  .cantidad{gap:3px}
+  .lote{font-size:14px}
+  .whatsapp{font-size:14px}
+}
+@media(max-width:380px){.maquina{top:36%;scale:.67}.dominio{padding-inline:12px}.dominio span{padding:0}.piezas button b{font-size:11px}}

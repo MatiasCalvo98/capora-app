@@ -1,12 +1,13 @@
 "use client";
 
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Box, TrendingUp, TrendingDown } from "lucide-react";
+import { Printer, Store, TrendingUp, TrendingDown } from "lucide-react";
 import { motion, useSpring, useTransform } from "motion/react";
 import { formatARS, formatPct } from "@/lib/format";
 import { simularVenta, venta } from "@/lib/primera-cotizacion";
 import s from "../publico.module.css";
 import a from "./movimiento.module.css";
+import v from "./taller.module.css";
 
 const consulta = "(prefers-reduced-motion: reduce)";
 function observar(avisar: () => void) {
@@ -20,9 +21,17 @@ export function useReducirMovimiento() {
 }
 
 const Precio = createContext<[number, (precio: number) => void] | null>(null);
+const Placa = createContext<[number, (avance:number)=>void] | null>(null);
 export function VentaInteractiva({ children }: { children: ReactNode }) {
   const valor = useState(venta);
-  return <Precio.Provider value={valor}>{children}</Precio.Provider>;
+  const placa = useState(65);
+  return <Precio.Provider value={valor}><Placa.Provider value={placa}>{children}</Placa.Provider></Precio.Provider>;
+}
+
+export function usePlaca(){
+  const datos = useContext(Placa);
+  if (!datos) throw new Error("Falta la placa de la demostración.");
+  return datos;
 }
 
 export function usePrecio() {
@@ -86,6 +95,7 @@ function Orbita() {
 
 export function Portada({ imagen, children }: { imagen: ReactNode; children: ReactNode }) {
   const [precio] = usePrecio();
+  const [avance] = usePlaca();
   const { ganancia } = simularVenta(false, false, false, precio);
   const Icono = ganancia < 0 ? TrendingDown : TrendingUp;
   const reducir = useReducirMovimiento();
@@ -109,10 +119,13 @@ export function Portada({ imagen, children }: { imagen: ReactNode; children: Rea
         <motion.div className={a.halo} style={{ x: cercaX, y: cercaY }}/>
         {imagen}
         <Orbita/>
-        <motion.div className={s.archivo} style={{ x, y }}>
-          <Box size={24} strokeWidth={1.55}/>
-          <div><b>Florero.3mf</b><span>160 g · 4 h</span></div>
-        </motion.div>
+        <motion.a className={s.archivo} style={{ x, y }} href="#tienda">
+          <Store size={24} strokeWidth={1.55}/>
+          <div><b>Mi tienda</b><span>3 piezas publicadas</span></div>
+        </motion.a>
+        <motion.a href="#connect" className={v.maquina} style={{ x:cercaX, y:cercaY }}>
+          <Printer size={21}/><div>Bambu Lab A1<small>{avance===100?"Terminada":"Imprimiendo"} · {avance}%</small><i style={{backgroundSize:avance+"% 100%"}}/></div>
+        </motion.a>
         <figcaption className={s.ganancia} data-perdida={ganancia < 0}>
           <span><Icono size={17}/> Ganancia por pieza</span>
           <div>{formatARS(ganancia)} <small>{formatPct(ganancia / precio)}</small></div>

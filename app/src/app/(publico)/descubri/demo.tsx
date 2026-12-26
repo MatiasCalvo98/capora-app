@@ -1,13 +1,15 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useInView } from "motion/react";
+import { pedidoDemo } from "./pedido";
+import v from "./taller.module.css";
 import { Indicador, Margen } from "./indicadores";
 import a from "./movimiento.module.css";
 import Link from "next/link";
 import { ArrowRight, Pause, Play, Printer, Boxes, Calculator, ChartNoAxesCombined, ClipboardList, FileText, PackageCheck, Percent, RotateCcw, Store } from "lucide-react";
-import { formatARS, formatImporte } from "@/lib/format";
-import { PrecioVenta, usePrecio, useReducirMovimiento } from "./portada";
+import { formatARS, formatDuracion, formatImporte } from "@/lib/format";
+import { PrecioVenta, usePlaca, usePrecio, useReducirMovimiento } from "./portada";
 import { simularVenta, venta as inicial } from "@/lib/primera-cotizacion";
 import s from "../publico.module.css";
 
@@ -67,44 +69,88 @@ export function Ejemplo() {
 }
 
 const pasos = [
-  { icono: FileText, nombre: "Presupuestos", pregunta: "“Si te pido 20, ¿me mejorás el precio?”",
-    texto: "Hacé la cuenta antes de responder por WhatsApp. Capora calcula cuántas placas necesitás y cuánto te deja el descuento. Enviá el precio y la seña en PDF.",
-    dato: "Total del presupuesto", monto: "$225.000", filas: [["20 floreros × $12.500", "$250.000"], ["Descuento del 10%", "−$25.000"], ["Seña solicitada · 30%", "$67.500"]] },
-  { icono: ClipboardList, nombre: "Pedidos", pregunta: "¿Me pagó la seña o me mandó un “ya te transfiero”?",
-    texto: "Convertí el presupuesto en pedido. Registrá cada cobro y consultá qué te falta entregar y cuánto te deben, sin revolver chats.",
-    dato: "Saldo por cobrar", monto: "$157.500", filas: [["Pedido de 20 floreros", "En producción"], ["Total acordado", "$225.000"], ["Seña recibida", "$67.500"]] },
-  { icono: Boxes, nombre: "Inventario", pregunta: "¿Me alcanza el lila o ya lo prometí en otro pedido?",
-    texto: "Cuando aceptás el pedido, Pro reserva el material. Ves cuánto queda libre para la próxima venta y qué necesitás reponer.",
-    dato: "PLA lila disponible", monto: "800 g", filas: [["En el estante", "4.000 g"], ["Reservado · 20 floreros", "3.200 g"], ["Consumo por florero", "160 g"]] },
-  { icono: Printer, nombre: "Connect", pregunta: "¿La máquina sigue imprimiendo o se frenó hace una hora?",
-    texto: "Mirá el avance y los avisos de tu A1 mini o A1 desde Capora. Podés vincular la impresión al pedido después. Connect funciona con una PC Windows en el taller.",
-    dato: "Avance de la placa actual", monto: "65%", filas: [["Bambu Lab A1", "Imprimiendo"], ["Floreros terminados", "12 de 20"], ["Tiempo restante de placa", "1 h 24 min"]] },
-  { icono: ChartNoAxesCombined, nombre: "Rentabilidad", pregunta: "Vendí los 20. ¿Me conviene repetirlo al mismo precio?",
-    texto: "Compará lo que esperabas ganar con el resultado al entregar. Incluí las fallas y los cargos reales para elegir qué imprimir la próxima vez.",
-    dato: "Ganancia del pedido", monto: "$112.000", filas: [["Venta directa", "$225.000"], ["Producción y embalaje", "−$108.800"], ["Una reimpresión", "−$4.200"]] },
+  { id:"presupuestos", icono:FileText, nombre:"Presupuestos", pregunta:"¿Me hacés precio por cantidad?",
+    texto:"Partí de una receta del catálogo o importá un 3MF laminado. Ajustá el descuento, pedí una seña y compartí el PDF o el texto por WhatsApp." },
+  { id:"pedidos", icono:ClipboardList, nombre:"Pedidos", pregunta:"¿Pagó todo o solo la seña?",
+    texto:"Convertí el presupuesto aceptado en pedido. Registrá los pagos que verificaste y consultá el saldo y el historial de cada cliente, incluso después de entregar." },
+  { id:"inventario", icono:Boxes, nombre:"Inventario", pregunta:"¿Me alcanza el lila para otro pedido?",
+    texto:"Con Pro, al confirmar el pedido se reserva el material. Revisá faltantes, movimientos y mínimos. Al cambiar el precio de la bobina, podés revisar el costo de tu catálogo." },
+  { id:"connect", icono:Printer, nombre:"Connect", pregunta:"¿Cómo viene la impresión?",
+    texto:"Mirá avances y alertas, vinculá placas o dejalas como impresiones independientes. Con Pro, organizá las tandas en la cola y el calendario." },
+  { id:"rentabilidad", icono:ChartNoAxesCombined, nombre:"Rentabilidad", pregunta:"¿Me conviene repetir este pedido?",
+    texto:"Compará la estimación con el resultado al entregar. Registrá consumos, fallas y gastos. Con Pro, descubrí qué productos y canales te rinden más por hora." },
 ];
 
 export function Recorrido() {
   const [indice, elegir] = useState(0);
   const paso = pasos[indice];
   const escena = useRef<HTMLDivElement>(null);
-  const visible = useInView(escena, { amount: 0.55 });
+  const visible = useInView(escena, { amount: 0.5 });
   const reducir = useReducirMovimiento();
   const [automatico, reproducir] = useState<boolean | null>(null);
   const enCurso = automatico ?? !reducir;
-  const seleccionar = (i: number) => {
-    elegir(i);
-    reproducir(false);
-  };
+  const [precio] = usePrecio();
+  const [cantidad, cambiar] = useState(20);
+  const [descuento, descontar] = useState(true);
+  const [pagado, cobrar] = useState(false);
+  const [stock, reponer] = useState(4000);
+  const [avance, avanzar] = usePlaca();
+  const [falla, repetir] = useState(true);
+
+  useEffect(()=>{
+    function navegar(){
+      const i=pasos.findIndex(p=>"#"+p.id===location.hash);
+      if(i>=0){elegir(i); reproducir(false);}
+    }
+    navegar();
+    window.addEventListener("hashchange",navegar);
+    return ()=>window.removeEventListener("hashchange",navegar);
+  },[]);
+
+  const p=pedidoDemo(precio,cantidad,descuento,pagado,falla);
+  const gramos=(n:number)=>n.toLocaleString("es-AR")+" g";
+  const libre=stock-p.consumo;
+  const minutos=Math.round(240*(1-avance/100));
+  const datos=[
+    {dato:"Total del presupuesto",monto:formatARS(p.total),
+      filas:[[cantidad+" × "+formatARS(precio),formatARS(p.lista)],["Descuento",formatARS(p.total-p.lista)],["Seña solicitada · 30%",formatARS(p.sena)]],
+      accion:descuento?"Quitar descuento del 10%":"Aplicar 10% de descuento", tocar:()=>descontar(!descuento)},
+    {dato:"Saldo por cobrar",monto:formatARS(p.saldo),
+      filas:[["Total acordado",formatARS(p.total)],["Seña recibida",formatARS(p.sena)],["Saldo recibido",formatARS(pagado?p.total-p.sena:0)]],
+      accion:pagado?"Deshacer cobro de ejemplo":"Simular cobro del saldo",tocar:()=>cobrar(!pagado)},
+    {dato:libre<0?"Falta PLA lila":"PLA lila libre",monto:gramos(Math.abs(libre)),
+      filas:[["En el estante",gramos(stock)],["Necesitás reservar",gramos(p.consumo)],["Consumo por florero","160 g"]],
+      accion:stock===4000?"Probar con 1 kg menos":"Reponer 1 kg",tocar:()=>reponer(stock===4000?3000:4000)},
+    {dato:"Bambu Lab A1 · Placa actual",monto:avance===100?"Terminada":avance+"% impresa",
+      filas:[["Tiempo restante",formatDuracion(minutos)],["Bambu Lab A1 mini","Disponible"],["Duración por placa","4 h"]],
+      accion:avance===100?"Reiniciar simulación":"Avanzar la impresión de ejemplo",tocar:()=>avanzar(avance===100?0:Math.min(avance+20,100))},
+    {dato:p.ganancia<0?"Pérdida del pedido":"Ganancia del pedido",monto:formatARS(p.ganancia),
+      filas:[["Venta directa",formatARS(p.total)],["Producción y caja",formatARS(-p.produccion)],["Reimpresión",formatARS(-p.reimpresion)]],
+      accion:falla?"Ver sin reimpresión":"Simular una reimpresión",tocar:()=>repetir(!falla)},
+  ][indice];
+
   return <section className={s.recorrido} id="taller">
-    <p className={s.etiqueta}><PackageCheck size={18}/> Un pedido de 20 floreros</p>
-    <h2>El cliente ya dijo que sí. ¿Llegás al viernes?</h2>
+    <p className={s.etiqueta}><PackageCheck size={18}/> Un pedido de ejemplo · Florero Espiral</p>
+    <h2>Del presupuesto <em>al último cobro.</em></h2>
+    <div className={v.lote}>
+      {pasos.map(p=><span className={v.ancla} id={p.id} key={p.id}/>)}
+      <label>Probá con
+        <select value={cantidad} onChange={e=>{cambiar(Number(e.target.value)); reproducir(false);}}>
+          {[10,20,30].map(n=><option key={n} value={n}>{n} floreros</option>)}
+        </select>
+      </label>
+      <a href="#ejemplo">{formatARS(precio)} por pieza · Editar</a>
+    </div>
     <div className={a.controles}>
       <div className={s.pasos}>{pasos.map(({ icono: Icono, nombre }, i) =>
-        <button key={nombre} aria-pressed={indice === i} onClick={() => seleccionar(i)}>
+        <button key={nombre} aria-pressed={indice === i} onClick={() => {
+          elegir(i);
+          reproducir(false);
+          window.history.replaceState(null,"","#"+pasos[i].id);
+        }}>
           <Icono size={18}/>{nombre}
-          {indice === i && <i key={indice} className={a.progreso} aria-hidden
-            style={{ animationPlayState: visible && enCurso ? "running" : "paused" }}
+          {indice === i && enCurso && <i key={indice} className={a.progreso} aria-hidden
+            style={{ animationPlayState: visible ? "running" : "paused" }}
             onAnimationEnd={() => {
               if (enCurso && visible) elegir(v => (v + 1) % pasos.length);
             }}/>}
@@ -113,15 +159,18 @@ export function Recorrido() {
       <button className={a.reproduccion} aria-label={enCurso ? "Pausar recorrido" : "Reproducir recorrido"}
         onClick={() => reproducir(!enCurso)}>{enCurso ? <Pause size={16}/> : <Play size={16}/>}</button>
     </div>
-    <div className={s.escena} ref={escena} aria-live={enCurso ? "off" : "polite"}>
+    <div className={s.escena} ref={escena} aria-live={enCurso ? "off" : "polite"}
+      onFocus={()=>reproducir(false)} onPointerDown={()=>reproducir(false)}>
       <div className={a.contenido} key={indice}>
         <div><h3>{paso.pregunta}</h3><p>{paso.texto}</p>
+          {paso.id==="connect"&&<small className={v.requisito}>PC Windows en la misma red · Una A1 mini y una A1 o A1 Combo por PC. Las impresiones se inician desde el laminador o la máquina.</small>}
           <Link href="/ingresar?registro=1">Crear mi taller gratis <ArrowRight size={17}/></Link>
         </div>
         <div className={s.ficha}>
-          <Indicador paso={indice}/>
-          <p>{paso.dato}</p><strong>{paso.monto}</strong>
-          <dl>{paso.filas.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          <Indicador paso={indice} pagado={pagado} reserva={p.consumo/stock} avance={avance} margen={p.ganancia/p.total}/>
+          <p>{datos.dato}</p><strong className={(indice===2&&libre<0)||(indice===4&&p.ganancia<0)?v.alerta:undefined}>{datos.monto}</strong>
+          <dl>{datos.filas.map(([k,valor]) => <div key={k}><dt>{k}</dt><dd>{valor}</dd></div>)}</dl>
+          <button className={v.accion} onClick={()=>{reproducir(false); datos.tocar();}}>{datos.accion}<ArrowRight size={16}/></button>
         </div>
       </div>
     </div>

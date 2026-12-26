@@ -64,7 +64,17 @@ div>.precio span:first-child { font-size:15px; color:var(--ink); }
 .bobinas svg:last-child { color:var(--ink-subtle); }
 .beneficio div { width:55%; height:38px; display:flex; gap:3px; align-items:center; }
 .beneficio i { flex:1; height:100%; border-radius:6px; background:var(--brand); transform-origin:bottom; }
-.beneficio i:nth-child(n+16) { background:var(--borde); }
+.impresion { display:flex; align-items:center; gap:16px; margin:-14px 0 10px; color:var(--brand-text); font-size:14px; font-weight:580; }
+.impresion svg { width:90px; flex-shrink:0; }
+.impresion>div { flex:1; }
+.medidor { margin-top:10px; background:var(--borde); border-radius:8px; height:7px; }
+.medidor i { display:block; height:100%; background:var(--brand); border-radius:8px; }
+@media (prefers-reduced-motion:no-preference) {
+  .capas { transition:transform .65s ease; }
+  .cabezal { animation:barrido 1.6s ease-in-out infinite alternate; }
+  .medidor i,.cobro i { transition:width .65s ease; }
+  @keyframes barrido { from { transform:translateX(-11px); } to { transform:translateX(11px); } }
+}
 @media(prefers-reduced-motion:no-preference) {
   .margen circle { transition:stroke-dashoffset .55s cubic-bezier(.2,.75,.25,1), stroke .25s; }
   .contenido>div:first-child { animation:subir .55s ease-out backwards; }
@@ -94,14 +104,15 @@ div>.precio span:first-child { font-size:15px; color:var(--ink); }
 }
 @media(max-width:760px) {
   .contenido { grid-template-columns:minmax(0,1fr); gap:22px; }
-  .contenido > div:first-child { min-height:245px; }
+  .contenido > div:first-child { display:contents; }
+  .contenido > div:first-child > :is(p,small,a) { order:1; margin-top:0; }
+  .contenido > div:first-child > h3 { font-size:25px; }
   .controles { margin:25px auto; gap:6px; }
   .controles .reproduccion { width:34px; height:34px; }
   .margen { width:76px; }
 }
 @media(max-width:400px) {
   .controles { gap:1px; }
-  .contenido > div:first-child { min-height:245px; }
   .cobro { grid-template-columns:auto auto; }
   .controles .reproduccion { width:32px; height:32px; }
   .presupuesto,.cobro,.bobinas,.beneficio { font-size:11px; }

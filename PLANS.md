@@ -6,11 +6,11 @@ El inicio de la prueba de los talleres de la beta es una operación explícita p
 
 Para preparar la oferta del Sprint 5B, consultar el [análisis de competidores, ejemplos y búsquedas pendientes en Meta](COMPETENCIA.md).
 
-## Sprint 8 · Lanzamiento de Pro
+## Oferta vigente de Pro
 
-Los importes son una propuesta en pesos argentinos. La preview permite simular el recorrido sin tarjeta. El cobro real requiere una configuración separada y pruebas del proveedor.
+Los importes se expresan en pesos argentinos. La preview permite simular el recorrido sin tarjeta. El cobro real requiere una configuración separada y pruebas del proveedor.
 
-| Función | Maker · $0 | Pro · $15.900 al mes |
+| Función | Maker · $0 | Pro · $22.000 al mes |
 | --- | --- | --- |
 | Calculadora y comparación pública | Sin límite | Sin límite |
 | Archivos 3MF en la calculadora del taller | 10 por mes | Sin límite |
@@ -29,7 +29,7 @@ En la rama del Sprint 8, los talleres de la beta reciben 14 días de Pro desde l
 
 El titular recibe recordatorios dentro de Capora en los últimos 7, 3 y 1 días. Puede cerrar cada aviso y descargar el vencimiento para su calendario. Puede retomar un intento de pago pendiente o volver desde Maker. No se envían correos de recuperación.
 
-La oferta inicial reserva hasta 100 lugares a $11.900 por mes durante seis cuotas. El precio del contrato se comprueba en el servidor. Tras la sexta cuota, la integración pide la baja de la renovación. Continuar a $15.900 exige una nueva autorización. Sin pago, al vencer el acceso el taller vuelve a Maker. Para el caso de 25 pedidos y $1.500 adicionales por pedido, la mejora hipotética es $25.600 el primer mes y $283.200 en doce meses con renovación.
+La oferta Pro Founder ahorra $60.600 en seis meses (46% redondeado). Reserva hasta 100 lugares a $11.900 por mes durante seis cuotas. El precio del contrato se comprueba en el servidor. Tras la sexta cuota, la integración pide la baja de la renovación. Continuar a $22.000 exige una nueva autorización. Sin pago, al vencer el acceso el taller vuelve a Maker. Para el caso de 25 pedidos y $1.500 adicionales por pedido, la mejora hipotética es $25.600 el primer mes y $246.600 en doce meses con renovación.
 
 El mes de uso cambia el día 1 en Argentina. Solo cuentan los 3MF laminados que se abren correctamente en la calculadora del taller. Cambiar de placa no vuelve a contar el archivo. La lectura es local. Se envía un identificador de operación. Se puede seguir cotizando a mano o usar la calculadora pública. Eliminar un presupuesto no reinicia su cupo.
 

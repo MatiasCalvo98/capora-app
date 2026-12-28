@@ -8,12 +8,13 @@ import { CargandoPantalla } from "@/components/ui/esqueleto";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { formatARS } from "@/lib/format";
-import { recursos, precioPro, type MiPlan } from "@/lib/suscripcion";
+import { recursos, precioPro, ahorroFounder, descuentoFounder, type MiPlan } from "@/lib/suscripcion";
 import { esPreview, habilitado, leerPlan } from "@/lib/datos/suscripcion";
 import { EsperarPago } from "./esperar-pago";
 import { gestionar } from "./acciones";
 
 export const metadata={title:"Mi plan"};
+const regular = formatARS(precioPro(false));
 const avisos:Record<string,string>={
   error:"No pudimos completar la operación. Revisá tu plan, el precio o el código e intentá de nuevo.",
   pro:"Se acreditó el pago de prueba. Podés simular la baja desde esta pantalla.",
@@ -79,18 +80,18 @@ async function Contenido({params}:{params:PageProps<"/plan">["searchParams"]}){
           {plan.estado==="beta"?"Todas las herramientas están incluidas durante la beta. No tenés que cargar una tarjeta y no hay cobros automáticos.":plan.estado==="prueba"?"Al terminar, volvés a Maker sin cargos. Conservás todo tu historial.":plan.estado==="cancelado"?"Después volvés a Maker y mantenés tus datos.":plan.pro?"Tenés acceso a todas las herramientas del taller.":"Cotizá y consultá tu historial cuando quieras."}</p>
         {plan.estado==="prueba"&&<div className="mt-5 flex gap-1.5" aria-hidden>{Array.from({length:14},(_,i)=><i key={i} className={"h-1.5 grow rounded-full "+(i<plan.dias?"bg-brand":"bg-surface-sunken")}/>)}</div>}
         {plan.estado==="prueba"&&!pendiente&&<a className="mt-4 inline-block text-[13px] font-medium text-brand-text" href="/plan/recordatorio" download>Agregar vencimiento al calendario ↓</a>}
-        {plan.estado==="cancelado"&&plan.cuotas===6&&<p className="mt-5 rounded-xl bg-surface-sunken p-4 text-sm">Llevás seis cuotas pagas. Al vencer el período, podés volver a contratar Pro por $15.900 al mes. No se te va a cobrar automáticamente.</p>}
+        {plan.estado==="cancelado"&&plan.cuotas===6&&<p className="mt-5 rounded-xl bg-surface-sunken p-4 text-sm">Llevás seis cuotas pagas. Al vencer el período, podés volver a contratar Pro por {regular} al mes. No se te va a cobrar automáticamente.</p>}
         {plan.renovacion==="pausado"&&<p className="mt-4 text-sm">Revisá el medio de pago en tus suscripciones de Mercado Pago para reanudar Pro.</p>}
-        {enCurso&&founder&&<p className="mt-4 text-sm text-ink-muted">La renovación se detiene después de la sexta cuota. Solo pasás a $15.900 al mes si volvés a autorizar el pago.</p>}
+        {enCurso&&founder&&<p className="mt-4 text-sm text-ink-muted">La renovación se detiene después de la sexta cuota. Solo pasás a {regular} al mes si volvés a autorizar el pago.</p>}
         {enCurso||pendiente?<p className="mt-5 text-sm font-medium">{pendiente?"Autorización pendiente":plan.renovacion==="pausado"?"Renovación en pausa":"Renovación mensual"} · {formatARS(plan.precio)} ARS {founder&&"· "+plan.cuotas+" de 6 pagos"}</p>:null}
         {!enCurso && plan.estado!=="beta" && plan.estado!=="cortesia" && plan.estado!=="cancelado" && <div className="mt-6 border-t border-line pt-5">
-          <p className="flex items-center gap-2 text-sm font-semibold text-brand-text"><Sparkles size={16}/>{founder?"Pro · Precio fundador":"Capora Pro"}</p>
+          <p className="flex items-center gap-2 text-sm font-semibold text-brand-text"><Sparkles size={16}/>{founder?`Pro Founder · ${descuentoFounder}% de descuento`:"Capora Pro"}</p>
           <p className="mt-1"><b className="tabular text-3xl font-semibold tracking-tight">{formatARS(plan.precio)}</b> ARS / mes</p>
-          <p className="mt-2 text-[13px] leading-5 text-ink-muted">{founder?"Ahorrás $24.000 en seis meses con el precio de lanzamiento para los primeros 100 talleres. Para seguir después, confirmás el precio habitual de $15.900 por mes. ":"Renovación mensual. "}Podés cancelar cuando quieras. Si pagás ahora, el primer mes comienza hoy.</p>
+          <p className="mt-2 text-[13px] leading-5 text-ink-muted">{founder?`Ahorrás ${formatARS(ahorroFounder)} en seis meses con el precio de lanzamiento para los primeros 100 talleres. Para seguir después, confirmás el precio habitual de ${regular} por mes. `:"Renovación mensual. "}Podés cancelar cuando quieras. Si pagás ahora, el primer mes comienza hoy.</p>
           {!plan.primerPago&&<p className="mt-3 text-[13px] font-medium text-brand-text">Garantía de {plan.diasGarantia} días desde el primer pago.</p>}
           {plan.duenio&&!cobrar&&<p className="mt-3 text-sm text-ink-muted">Las nuevas contrataciones están pausadas. Conservás tu acceso actual.</p>}
           {plan.duenio&&cobrar&&!(aviso==="volver"&&pendiente)&&<form action={gestionar} className="mt-5">
-            {!demo&&process.env.CAPORA_CHECKOUT==="privado"&&<p className="mb-3 text-sm font-medium text-brand-text">Piloto privado · Pago real de $11.900 ARS por mes, hasta seis pagos. Cancelá la renovación después de la prueba.</p>}
+            {!demo&&process.env.CAPORA_CHECKOUT==="privado"&&<p className="mb-3 text-sm font-medium text-brand-text">Piloto privado · Pago real de {formatARS(plan.precio)} ARS por mes, hasta seis pagos. Cancelá la renovación después de la prueba.</p>}
             <p className="mb-3 text-xs leading-5 text-ink-muted">Al confirmar en Mercado Pago autorizás el cobro mensual. Consultá los <Link href="/ayuda/terminos" className="underline">términos</Link> y cómo <Link href="/ayuda/baja" className="underline">dar de baja</Link>.</p>
             <input type="hidden" name="precio" value={plan.precio}/>
             <Button name="accion" value="pro" variant="primary">{demo?(pendiente?"Retomar y simular pago":"Simular pago Pro"):pendiente?"Retomar el pago":"Ir a Mercado Pago"} <ArrowUpRight size={17}/></Button>

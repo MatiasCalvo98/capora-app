@@ -131,12 +131,12 @@ it.each(["payment","subscription_authorized_payment"])("sincroniza %s tras la ba
   expect(facturar).toHaveBeenCalledExactlyOnceWith(null,{accion:"reintegrar",contrato:"demo",pago:"44"});
   expect(proveedor).not.toHaveBeenCalledWith(expect.stringContaining("search"));
 });
-it("la sexta cuota regular no corta la renovación",async()=>{
-  aprobar(15900);
-  vi.mocked(facturar).mockResolvedValue({...contrato,precio:15900,cuotas:6});
+it.each([15900,22000])("la sexta cuota regular de %i no corta la renovación",async precio=>{
+  aprobar(precio);
+  vi.mocked(facturar).mockResolvedValue({...contrato,precio,cuotas:6});
   expect((await POST(evento())).status).toBe(200);
   expect(proveedor).toHaveBeenCalledTimes(3);
-  expect(facturar).toHaveBeenCalledWith(null,{accion:"pago",contrato:"demo",pago:"44",precio:15900});
+  expect(facturar).toHaveBeenCalledWith(null,{accion:"pago",contrato:"demo",pago:"44",precio});
 });
 
 it("un aviso tardío firmado no acredita el pago con otro comprador",async()=>{

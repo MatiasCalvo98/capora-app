@@ -6,6 +6,7 @@ import { sesion } from "@/lib/datos/leer";
 import { esPreview, habilitado, leerPlan, facturar } from "@/lib/datos/suscripcion";
 import { acuerdo, enlacePago, mensualidad, proveedor, SolicitudRechazada } from "@/lib/mercadopago";
 import { revisarLote } from "@/lib/datos/conciliar";
+import { PRECIO_FOUNDER } from "@/lib/suscripcion";
 import { puedeContratar } from "@/lib/datos/piloto";
 
 export async function verificarPago(){
@@ -52,7 +53,7 @@ async function checkout(taller:string,email:string,precio:number){
   let datos;
   try{
     datos=await proveedor("preapproval","POST",{
-      reason:precio===11900?"Capora Pro fundador · Hasta 6 pagos mensuales":"Capora Pro mensual",
+      reason:precio===PRECIO_FOUNDER?"Capora Pro fundador · Hasta 6 pagos mensuales":"Capora Pro mensual",
       payer_email:email,external_reference:referencia,status:"pending",
       back_url:new URL("/plan?aviso=volver",process.env.CAPORA_SITIO).href,
       auto_recurring:mensualidad(precio),

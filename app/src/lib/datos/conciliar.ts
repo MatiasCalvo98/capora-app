@@ -1,4 +1,5 @@
 import { conciliar, reserva, verificarReintegro, type CuotaRegistrada, type Reserva } from "@/lib/conciliacion";
+import { MESES_FOUNDER, PRECIO_FOUNDER } from "@/lib/suscripcion";
 import { acuerdo, proveedor } from "@/lib/mercadopago";
 import { consultarCuotas, facturar, habilitado, tomarRevisiones } from "./suscripcion";
 
@@ -61,13 +62,13 @@ export async function acreditar(local:Origen,pago:string,taller:string|null){
   const {contrato,precio}=local;
   const r=await facturar(taller,{accion:"pago",contrato,pago,precio});
   if(r.repetido) return false;
-  if(precio===11900&&r.cuotas===6) await cerrarPromocion(local);
+  if(precio===PRECIO_FOUNDER&&r.cuotas===MESES_FOUNDER) await cerrarPromocion(local);
   await facturar(null,{accion:"premiar"});
   return true;
 }
 
 async function revisar(local:Reserva,taller:string|null){
-  if(local.precio===11900&&local.pagos.length===6){
+  if(local.precio===PRECIO_FOUNDER&&local.pagos.length===MESES_FOUNDER){
     // Reanudar una baja interrumpida después de acreditar la sexta cuota.
     await cerrarPromocion(local,true);
     return "cerrado";

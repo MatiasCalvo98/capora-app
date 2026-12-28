@@ -120,7 +120,7 @@ it("al cerrar el piloto el titular conserva la baja",async()=>{
   expect(mock.facturar).toHaveBeenLastCalledWith(taller,{accion:"cancelar",contrato:"demo"});
 });
 
-it.each([[11900,false,null],[15900,false,null],[15900,true,"cancelado"],[11900,false,"pendiente"]])("abre el checkout general con precio %i y pago previo %s",async(precio,primerPago,renovacion)=>{
+it.each([[11900,false,null],[22000,false,null],[22000,true,"cancelado"],[11900,false,"pendiente"]])("abre el checkout general con precio %i y pago previo %s",async(precio,primerPago,renovacion)=>{
   vi.stubEnv("CAPORA_CHECKOUT","publico");
   vi.stubEnv("CAPORA_PILOTO_USUARIO_ID","");
   mock.plan.mockResolvedValue({duenio:true,estado:"maker",renovacion,precio,primerPago});
@@ -129,7 +129,9 @@ it.each([[11900,false,null],[15900,false,null],[15900,true,"cancelado"],[11900,f
 });
 it("protege las cortesías, la identidad, el importe y los entornos en la apertura",async()=>{
   vi.stubEnv("CAPORA_CHECKOUT","publico");
-  for(const cambio of [{estado:"cortesia"},{estado:"cancelado"},{renovacion:"activo"},{renovacion:"pausado"},{primerPago:true},{precio:1},{duenio:false}]){
+  mock.plan.mockResolvedValue({duenio:true,estado:"maker",precio:22000,primerPago:true,renovacion:null});
+  await expect(enviar(15900)).rejects.toThrow("/plan?aviso=error");
+  for(const cambio of [{precio:15900},{estado:"cortesia"},{estado:"cancelado"},{renovacion:"activo"},{renovacion:"pausado"},{primerPago:true},{precio:1},{duenio:false}]){
     const plan={duenio:true,estado:"prueba",precio:11900,primerPago:false,renovacion:null,...cambio};
     mock.plan.mockResolvedValue(plan);
     await expect(enviar(plan.precio)).rejects.toThrow("/plan?aviso=error");

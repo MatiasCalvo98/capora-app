@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { MESES_FOUNDER, PRECIO_FOUNDER, PRECIO_REGULAR } from "./suscripcion";
 
 export function firmaValida(header:string,requestId:string,id:string,secreto:string,ahora=Date.now()){
   if(!secreto||!requestId||!/^[a-z0-9_-]{1,128}$/i.test(id)) return false;
@@ -25,9 +26,9 @@ export const acuerdo=z.object({id:identificador,external_reference:z.string(),st
 
 // Validar las condiciones devueltas también al retomar un enlace pendiente.
 export function mensualidad(precio:number){
-  if(precio!==11900&&precio!==15900)throw Error("Importe inválido");
+  if(precio!==PRECIO_FOUNDER&&precio!==PRECIO_REGULAR)throw Error("Importe inválido");
   return {frequency:1,frequency_type:"months",transaction_amount:precio,currency_id:"ARS",
-    ...(precio===11900?{repetitions:6}:{})};
+    ...(precio===PRECIO_FOUNDER?{repetitions:MESES_FOUNDER}:{})};
 }
 
 export function enlacePago(datos:unknown,referencia:string,precio:number,contrato:string|null){
@@ -42,10 +43,10 @@ export function enlacePago(datos:unknown,referencia:string,precio:number,contrat
     mp.status!=="pending" || mp.auto_recurring.transaction_amount!==precio)
     throw Error("Revisá las condiciones de la suscripción");
   const {repetitions,start_date,end_date}=mp.auto_recurring;
-  if(precio===11900){
+  if(precio===PRECIO_FOUNDER){
     // Algunas respuestas muestran la fecha calculada en lugar de repetitions.
     const duracion=start_date&&end_date?(Date.parse(end_date)-Date.parse(start_date))/86400000:NaN;
-    if(repetitions!=null?repetitions!==6:!(duracion>=150&&duracion<=185))
+    if(repetitions!=null?repetitions!==MESES_FOUNDER:!(duracion>=150&&duracion<=185))
       throw Error("No se confirmó el límite de seis mensualidades");
   }
   const url=new URL(mp.init_point);

@@ -1,6 +1,6 @@
 import { io } from "next/cache";
 import { Suspense } from "react";
-import { precioPro } from "@/lib/suscripcion";
+import { precioPro, ahorroFounder, descuentoFounder } from "@/lib/suscripcion";
 import { formatARS } from "@/lib/format";
 import { ofertaPublica } from "@/lib/datos/suscripcion";
 import { crearClienteServidor } from "@/lib/supabase/server";
@@ -30,7 +30,7 @@ const secciones = [
 const beta=!ofertaPublica();
 const regular = formatARS(precioPro(false));
 const lanzamiento = formatARS(precioPro(true));
-const ahorro = formatARS(6 * (precioPro(false) - precioPro(true)));
+const ahorro = formatARS(ahorroFounder);
 const preguntas = [
     ["¿Puedo compartir mis productos sin que se vean mis costos?", "Sí. Elegí qué piezas publicar y compartí tu tienda por enlace o QR. Tus clientes ven las fotos, opciones y precios que elijas. Los costos y la receta quedan en tu taller."],
   ...(beta?[["¿Cuánto cuesta usar Capora?", "Durante la beta tenés Pro gratis, sin tarjeta ni renovación automática."]]:[
@@ -126,7 +126,7 @@ function Oferta({libres,demoLocal=false}:{libres?:number|null;demoLocal?:boolean
             <Link className={s.boton} href="/ingresar?registro=1">Crear mi cuenta gratis <ArrowRight size={17}/></Link>
           </article>
           <article>
-            <h3>{fundador?"Pro Founder":"Pro"} <span>{beta?"Beta gratuita":fundador?"Lanzamiento":"14 días gratis"}</span></h3>
+            <h3>{fundador?"Pro Founder":"Pro"} <span>{beta?"Beta gratuita":fundador?`${descuentoFounder}% de descuento`:"14 días gratis"}</span></h3>
             {beta?<p>Usá todas las herramientas desde el primer día. Sin tarjeta ni renovación automática.</p>:<>
             <div className={s.precio}>
               {fundador&&<del aria-label="Precio regular">{regular}</del>}
@@ -136,7 +136,7 @@ function Oferta({libres,demoLocal=false}:{libres?:number|null;demoLocal?:boolean
               <strong>{libres===0?"Cupos fundadores agotados":libres===1?"Queda 1 de 100 lugares":libres+" de 100 lugares disponibles"}</strong>
               <small>{libres>0?"El cupo se reserva al iniciar el pago.":"Podés contratar Pro al precio regular."}</small>
             </div>}
-            {fundador?<p><b>Precio fijo por 6 meses. Ahorrás {ahorro}.</b> Para los primeros 100 talleres que contraten. Después, solo seguís a {regular} por mes si lo autorizás.</p>:
+            {fundador?<p><b>Precio de lanzamiento fijo por 6 meses. Ahorrás {ahorro}.</b> Para los primeros 100 talleres que contraten. Después, solo seguís a {regular} por mes si lo autorizás.</p>:
               <p>{libres==null?`Consultá en Mi plan si todavía hay cupos para Pro Founder a ${lanzamiento} por mes durante 6 meses. `:""}Con renovación mensual. Cancelá cuando quieras.</p>}</>}
             <ul>{["3MF, productos, clientes, presupuestos y pedidos ilimitados", "Tienda sin límite de publicaciones, con carrito y promociones", "Tu logo en los PDF y reservas de materiales", "Rentabilidad por canal y producto, análisis de fallas", "Calendario de producción y Connect con ambas máquinas compatibles"].map(t=><li key={t}><Check size={17}/>{t}</li>)}</ul>
             <Link className={s.boton} href={beta?"/ingresar?registro=1":"/ingresar?registro=1&plan=pro"}>{beta?"Probar Pro sin tarjeta":"Probar 14 días gratis"} <ArrowRight size={17}/></Link>

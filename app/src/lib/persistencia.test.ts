@@ -556,7 +556,7 @@ it("protege los diez días del primer cobro y exige una nueva autorización tras
     await expect(cobrar(7)).rejects.toThrow(/conciliado/);
     await db.exec("rollback to sexta");
     await f({accion:"cancelar",contrato:"fundador"});
-    expect(await plan()).toMatchObject({pro:true,estado:"cancelado",precio:15900,cuotas:6});
+    expect(await plan()).toMatchObject({pro:true,estado:"cancelado",precio:22000,cuotas:6});
   }finally{await db.exec("rollback")}
 });
 
@@ -788,6 +788,20 @@ it("un miembro consulta el uso pero no puede gestionar una invitación ni obtene
   }finally{await db.exec("rollback");}
 });
 
+it("mantiene un contrato regular anterior y admite sus cuotas al precio pactado",async()=>{
+  await db.exec("begin;reset role");
+  try{
+    await db.query("insert into capora_privada.contratos(referencia,taller_id,contrato,estado,precio) values($1,$2,'previo','activo',15900)",[id(56),id(1)]);
+    expect(await plan()).toMatchObject({precio:15900,renovacion:"activo"});
+    const pagar=(precio:number)=>db.query("select public.facturacion($1,$2)",[id(1),{accion:"pago",contrato:"previo",precio,pago:"previo1"}]);
+    await db.exec("savepoint importe");
+    await expect(pagar(22000)).rejects.toThrow();
+    await db.exec("rollback to importe");
+    await pagar(15900);
+    expect(await plan()).toMatchObject({precio:15900,cuotas:1});
+  }finally{await db.exec("rollback");}
+});
+
 it("aplica el límite fundador también con reservas pendientes y libera intentos fallidos",async()=>{
   await db.exec("begin;reset role");
   try{
@@ -795,11 +809,18 @@ it("aplica el límite fundador también con reservas pendientes y libera intento
     const f=(p:object)=>db.query("select public.facturacion($1,$2)",[id(1),p]);
     expect(await plan()).toMatchObject({precio:11900});
     await f({accion:"reservar",referencia:id(45),precio:11900});
-    expect(await plan(2)).toMatchObject({precio:15900});
+    expect(await plan(2)).toMatchObject({precio:22000});
     await db.exec("set role anon");
     expect((await db.query("select public.cupos() n")).rows).toEqual([{n:0}]);
-    expect((await db.query("select public.precio_nuevo() as precio")).rows).toEqual([{precio:15900}]);
+    expect((await db.query("select public.precio_nuevo() as precio")).rows).toEqual([{precio:22000}]);
     await db.exec("reset role");
+    const reservar=(precio:number)=>db.query("select public.facturacion($1,$2)",[id(2),{accion:"reservar",referencia:id(46),precio}]);
+    await db.exec("savepoint sin_cupos");
+    await expect(reservar(15900)).rejects.toThrow(/precio vigente/);
+    await db.exec("rollback to sin_cupos");
+    await reservar(22000);
+    expect(await plan(2)).toMatchObject({precio:22000,renovacion:"pendiente"});
+    await db.exec("rollback to sin_cupos");
     await f({accion:"abandonar",referencia:id(45)});
     expect(await plan(2)).toMatchObject({precio:11900});
   }finally{await db.exec("rollback");}

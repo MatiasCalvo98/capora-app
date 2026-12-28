@@ -1,4 +1,9 @@
-export const precioPro = (fundador: boolean) => fundador ? 11900 : 15900;
+export const PRECIO_FOUNDER = 11900;
+export const PRECIO_REGULAR = 22000;
+export const MESES_FOUNDER = 6;
+export const precioPro = (fundador: boolean) => fundador ? PRECIO_FOUNDER : PRECIO_REGULAR;
+export const ahorroFounder = MESES_FOUNDER * (PRECIO_REGULAR - PRECIO_FOUNDER);
+export const descuentoFounder = Math.round(100 * (1 - PRECIO_FOUNDER / PRECIO_REGULAR));
 
 export const recursos = {
   archivos: "3MF en el taller", presupuestos: "Presupuestos", pedidos: "Pedidos",
@@ -15,7 +20,7 @@ export type MiPlan = {
 export function simularMargen(pedidos:number, adicional:number, fundador:boolean, beta=false) {
   const bruto=pedidos*adicional;
   if(beta) return {mes:bruto,anio:12*bruto};
-  return {mes:bruto-precioPro(fundador),anio:12*bruto-6*(precioPro(fundador)+precioPro(false))};
+  return {mes:bruto-precioPro(fundador),anio:12*(bruto-PRECIO_REGULAR)+(fundador?ahorroFounder:0)};
 }
 
 export function objetivoMensual(meta:number,ganancia:number,unidades:number,minutos:number,capacidad:number) {

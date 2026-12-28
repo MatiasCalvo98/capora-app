@@ -1,5 +1,6 @@
+import { reserva } from "./conciliacion";
 import { describe, expect, it } from "vitest";
-import { avisoDePlan, objetivoMensual, simularMargen, precioPro } from "./suscripcion";
+import { avisoDePlan, objetivoMensual, simularMargen, precioPro, descuentoFounder, ahorroFounder } from "./suscripcion";
 import { enlacePago, mensualidad, firmaValida, validarCuota } from "./mercadopago";
 import { createHmac } from "node:crypto";
 
@@ -9,9 +10,12 @@ describe("oferta de Capora",()=>{
   });
   it("separa los seis meses promocionales del resto del año",()=>{
     expect(precioPro(true)).toBe(11900);
-    expect(precioPro(false)).toBe(15900);
-    expect(simularMargen(25,1500,true)).toEqual({mes:25600,anio:283200});
-    expect(simularMargen(2,100,false)).toEqual({mes:-15700,anio:-188400});
+    expect(precioPro(false)).toBe(22000);
+    expect(ahorroFounder).toBe(60600);
+    expect(descuentoFounder).toBe(46);
+    expect(simularMargen(25,1500,false)).toEqual({mes:15500,anio:186000});
+    expect(simularMargen(25,1500,true)).toEqual({mes:25600,anio:246600});
+    expect(simularMargen(2,100,false)).toEqual({mes:-21800,anio:-261600});
   });
   it("redondea placas completas sin inflar capacidad ni prometer ventas",()=>{
     expect(objetivoMensual(1500000,6800,4,120,110)).toEqual({piezas:221,placas:56,horas:112,faltan:2});
@@ -36,7 +40,12 @@ describe("oferta de Capora",()=>{
 it("solo abre el checkout acordado para ese taller, precio y frecuencia",()=>{
   const condiciones=mensualidad(11900);
   expect(condiciones).toEqual({transaction_amount:11900,currency_id:"ARS",frequency_type:"months",frequency:1,repetitions:6});
-  expect(mensualidad(15900)).not.toHaveProperty("repetitions");
+  expect(mensualidad(22000)).toEqual({transaction_amount:22000,currency_id:"ARS",frequency_type:"months",frequency:1});
+  expect(()=>mensualidad(15900)).toThrow();
+  for(const precio of [11900,15900,22000]) {
+    expect(reserva.parse({contrato:"abc",referencia:"ref",pagos:[],precio}).precio).toBe(precio);
+  }
+  expect(reserva.safeParse({contrato:"abc",referencia:"ref",pagos:[],precio:22001}).success).toBe(false);
   const mp={id:"abc",external_reference:"ref",init_point:"https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=abc",status:"pending",auto_recurring:condiciones};
   expect(enlacePago(mp,"ref",11900,null)).toEqual({id:"abc",url:mp.init_point});
   expect(enlacePago({...mp,auto_recurring:{...condiciones,repetitions:null,transaction_amount:"11900.00",

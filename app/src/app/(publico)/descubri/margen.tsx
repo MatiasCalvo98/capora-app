@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ArrowRight, ChartNoAxesCombined } from "lucide-react";
 import Link from "next/link";
 import { formatARS } from "@/lib/format";
-import { simularMargen } from "@/lib/suscripcion";
+import { simularMargen, PRECIO_REGULAR } from "@/lib/suscripcion";
 import s from "../publico.module.css";
 
 export function Margen({disponible,beta}:{disponible:boolean;beta:boolean}){
@@ -28,7 +28,7 @@ export function Margen({disponible,beta}:{disponible:boolean;beta:boolean}){
       <div aria-live="polite">
         <span>{beta?"Margen adicional por mes":"Diferencia mensual después de pagar Pro"}</span>
         <strong className={mes<0?"text-norinde-fg":"text-brand-text"}>{formatARS(mes)}</strong>
-        <p>{formatARS(anio)} en 12 meses {beta?"si mantenés ese margen por pedido":fundador?"si renovás a $15.900 después del sexto mes":"a $15.900 por mes"}.</p>
+        <p>{formatARS(anio)} en 12 meses {beta?"si mantenés ese margen por pedido":fundador?`si renovás a ${formatARS(PRECIO_REGULAR)} después del sexto mes`:`a ${formatARS(PRECIO_REGULAR)} por mes`}.</p>
       </div>
       <small>Simulación con ventas constantes. El resultado depende de tus costos y de que el cliente acepte el nuevo precio.</small>
     </div>

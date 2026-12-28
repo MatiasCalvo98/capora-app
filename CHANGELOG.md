@@ -1,5 +1,10 @@
 # Capora · Historial
 
+## Actualización del precio regular de Pro
+
+- El precio regular para nuevas contrataciones pasa a $22.000 ARS al mes. Pro Founder mantiene $11.900 por mes durante seis meses y requiere otra autorización para continuar.
+- La migración `precio_regular_pro` mantiene los importes históricos para conciliación y devoluciones. La portada, el simulador, Mi plan y los términos usan los mismos precios.
+
 ## Sprint 9 · Apertura comercial en desarrollo
 
 - Contratación de Pro por titulares verificados, cupo fundador en la portada, vuelta a Maker y recontratación regular. El piloto interno conserva su historial fuera de las métricas comerciales.

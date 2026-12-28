@@ -1,9 +1,12 @@
 import { z } from "zod";
+import { MESES_FOUNDER, PRECIO_FOUNDER, PRECIO_REGULAR } from "./suscripcion";
 import { acuerdo, factura, validarCuota } from "./mercadopago";
 
 const id=z.union([z.number().int().positive(),z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/)]).transform(String);
+// Las cuotas históricas y sus reintegros se validan al importe original.
+const precioContrato=z.literal([PRECIO_FOUNDER,PRECIO_REGULAR,15900]);
 export const reserva=z.object({
-  contrato:id,referencia:id,precio:z.union([z.literal(11900),z.literal(15900)]),pagos:z.array(id)
+  contrato:id,referencia:id,precio:precioContrato,pagos:z.array(id)
 });
 export type Reserva=z.infer<typeof reserva>;
 export const cuotaRegistrada=reserva.omit({pagos:true}).extend({pago:id,reintegro:z.boolean()});
@@ -36,7 +39,7 @@ function contratoValido(c:z.infer<typeof suscripcion>,local:Pick<Reserva,"contra
   return c.id===local.contrato && c.external_reference===local.referencia && c.collector_id===cuenta.vendedor &&
     c.application_id===cuenta.aplicacion && c.auto_recurring.transaction_amount===local.precio &&
     (c.live_mode==null||c.live_mode===cuenta.productivo) &&
-    (local.precio!==11900||c.auto_recurring.repetitions==null||c.auto_recurring.repetitions===6);
+    (local.precio!==PRECIO_FOUNDER||c.auto_recurring.repetitions==null||c.auto_recurring.repetitions===MESES_FOUNDER);
 }
 
 function erroresPago(p:z.infer<typeof cobro>,local:Omit<CuotaRegistrada,"reintegro">,cuenta:Cuenta,comprador?:string){

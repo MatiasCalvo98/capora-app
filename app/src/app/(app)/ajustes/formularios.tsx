@@ -5,6 +5,7 @@ import { ElegirMultiplicador } from "@/components/app/elegir-multiplicador";
 import { OTRO_MODELO, SelectorModelo } from "@/components/app/selector-modelo";
 import { buscarModelo, KWH_PROMEDIO } from "@/lib/impresoras";
 import { formatARS } from "@/lib/format";
+import { MINIMO_CONTRASENA } from "@/lib/contrasena";
 import { DESGASTE_INICIAL } from "@/lib/desgaste";
 
 import { BotonAccion, FormAccion } from "@/components/ui/form-accion";
@@ -179,8 +180,9 @@ export function FormContrasena() {
   return (
     <FormAccion accion={cambiarContrasena} textoBoton="Guardar contraseña" variante="secondary" limpiar>
       <Campos>
-        <Campo etiqueta="Contraseña nueva" name="contrasena" type="password" autoComplete="new-password" ayuda="Al menos 8 caracteres." />
-        <Campo etiqueta="Repetila" name="repetir" type="password" autoComplete="new-password" />
+        <Campo etiqueta="Contraseña nueva" name="contrasena" type="password" autoComplete="new-password" required
+          minLength={MINIMO_CONTRASENA} ayuda={`Al menos ${MINIMO_CONTRASENA} caracteres. Probá con una frase única de varias palabras.`} />
+        <Campo etiqueta="Repetila" name="repetir" type="password" autoComplete="new-password" required />
       </Campos>
     </FormAccion>
   );

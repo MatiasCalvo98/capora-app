@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { exito, fallo, falloBase, type Resultado } from "@/lib/acciones";
 import { sesion } from "@/lib/datos/leer";
+import { errorContrasena } from "@/lib/contrasena";
 import { aCentavos, leerNumero, leerPorcentaje } from "@/lib/numeros";
 import { margenDeMultiplicador } from "@/lib/costos";
 
@@ -161,7 +162,8 @@ export async function cargarCanalesTipicos(): Promise<Resultado> {
 export async function cambiarContrasena(_: Resultado, datos: FormData): Promise<Resultado> {
   const nueva = String(datos.get("contrasena") ?? "");
   const repetida = String(datos.get("repetir") ?? "");
-  if (nueva.length < 8) return fallo("Usá al menos 8 caracteres.");
+  const problema = errorContrasena(nueva);
+  if (problema) return fallo(problema);
   if (nueva !== repetida) return fallo("Las dos contraseñas no coinciden.");
   const { supabase } = await sesion();
   const { error } = await supabase.auth.updateUser({ password: nueva });

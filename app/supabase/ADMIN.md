@@ -42,6 +42,18 @@ Los cortes de 7, 30 y 90 días incluyen hoy en Argentina. Usuarios y talleres so
 - Cada instancia admite hasta 30 solicitudes de medición por minuto por origen con una huella efímera. Si no hay cabecera de red de Vercel usa la sesión. La base admite hasta 300 eventos públicos nuevos por minuto y 12.000 por día en total, incluso por RPC. Los cupos se aplican exclusivamente a analítica y no bloquean las operaciones de un taller.
 - La tarea diaria `capora-analitica-7a` consolida los eventos anteriores a 12 meses en totales por día y tipo y elimina la atribución vencida. Los contadores de límites se limpian a los dos días. Verificar la ejecución en Cron. En PostgreSQL sin pg_cron ejecutar `select operacion.consolidar()` desde mantenimiento. Primera vez se calcula sobre la ventana de detalle conservada. La auditoría administrativa se conserva por separado.
 
+## Sprint 9.1 · Permisos y autenticación
+
+La migración `refuerzo_seguridad` conserva los disparadores instalados. No los borres ni concedas permisos de ejecución al navegador. El disparador de eventos `rls_auto_enable` es específico del entorno de Supabase y puede faltar en una instalación local.
+
+`public.es_miembro(uuid)` usa los permisos del invocador y comprueba tanto la identidad como la suspensión. Su lectura de `taller_miembros` depende de las políticas de esa tabla, que consultan directamente la identidad y el estado de la cuenta. No llames a `es_miembro` desde esas políticas porque se produciría recursión. Ninguna política de taller que use esta función debe aplicarse a visitantes. Los catálogos públicos mantienen sus funciones independientes.
+
+En las 24 tablas internas de `capora_privada`, `operacion` y `vidriera` se espera RLS sin políticas de acceso directo y sin permisos de lectura ni escritura para `anon` o `authenticated`. El aviso informativo es esperable. No agregues políticas permisivas para eliminarlo.
+
+El mínimo de 15 caracteres se valida en la acción del servidor de Ajustes. No se aplica a claves anteriores ni cambia la configuración global de Supabase Auth. La protección nativa contra contraseñas filtradas continúa desactivada en Free. No se envían contraseñas a servicios externos de verificación. Para el panel se conservan el permiso explícito, la segunda verificación y la comprobación de la sesión en cada operación.
+
+Antes de publicar, ejecutar las pruebas de persistencia y de cuenta. Verificar después los privilegios efectivos de los dos roles, las políticas de membresía, el estado de RLS, la protección de los administradores y los avisos del asesor de Supabase. La verificación en producción puede realizarse sin altas, cambios de claves ni cobros.
+
 ## Crecimiento · Sprint 7B
 
 Aplicar [crecimiento](migrations/20261218223242_crecimiento.sql) después de administración. La función pública invoca el control de operador del 7A en cada lectura y escritura. No hay acceso directo a inversiones. Las sesiones públicas se agrupan en SQL y el panel recibe el detalle de uso por taller, sin datos de clientes. La interfaz permite revisar el resultado en **Admin → Crecimiento**.

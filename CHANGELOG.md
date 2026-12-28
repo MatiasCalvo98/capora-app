@@ -1,5 +1,11 @@
 # Capora · Historial
 
+## Sprint 9.1 · Refuerzo de seguridad
+
+- La consulta de membresía usa los permisos de quien la ejecuta. Las 25 políticas que dependen de ella se limitan a cuentas autenticadas. Se mantiene la comprobación de suspensiones.
+- Los disparadores de altas, presupuestos, planes y activación de RLS quedan fuera de la ejecución directa por clientes. Se fija la ruta de búsqueda de las funciones de Capora.
+- En Ajustes, las contraseñas nuevas requieren 15 caracteres y se rechazan patrones repetidos simples. Se mantienen el ingreso por enlace, las contraseñas existentes y la verificación en dos pasos del panel.
+
 ## Actualización del precio regular de Pro
 
 - El precio regular para nuevas contrataciones pasa a $22.000 ARS al mes. Pro Founder mantiene $11.900 por mes durante seis meses y requiere otra autorización para continuar.

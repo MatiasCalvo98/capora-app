@@ -41,6 +41,9 @@ beforeAll(async () => {
     create role anon;
     create role service_role;
     alter default privileges in schema public grant execute on functions to anon, authenticated;
+    -- En Supabase existe este manejador de eventos. Para probar su ACL basta la firma.
+    create function public.rls_auto_enable() returns event_trigger language plpgsql security definer
+      set search_path=pg_catalog as $$ begin return; end $$;
     create schema auth;
     create table auth.users (id uuid primary key,email text,created_at timestamptz default now(),last_sign_in_at timestamptz,raw_user_meta_data jsonb,email_confirmed_at timestamptz default now());
     create table auth.sessions(id uuid primary key,user_id uuid,aal text);
@@ -146,6 +149,62 @@ async function verificarPiloto(){
 afterAll(async () => { await db.close(); });
 beforeEach(async () => {
   await db.exec("reset role; truncate pedidos, existencias, capora_privada.operaciones_stock cascade; delete from insumo_precios where fuente='Compra'; set role authenticated; delete from presupuestos; delete from clientes; delete from productos; update canales set comision_pct=0.15;");
+});
+
+it("reserva los disparadores para PostgreSQL y limita el control de membresía a la sesión", async () => {
+  type Funcion={proname:string;prosecdef:boolean;proconfig:string[];visitante:boolean;cuenta:boolean};
+  const r=await db.query<Funcion>(`select proname, prosecdef, proconfig,
+    has_function_privilege('anon',p.oid,'execute') as visitante,
+    has_function_privilege('authenticated',p.oid,'execute') as cuenta
+    from pg_proc p where pronamespace='public'::regnamespace and proname in
+    ('crear_taller_inicial','numerar_presupuesto','proteger_plan','rls_auto_enable','es_miembro')`);
+  expect(r.rows).toHaveLength(5);
+  for(const f of r.rows){
+    expect(f.visitante,f.proname).toBe(false);
+    expect(f.cuenta).toBe(f.proname==='es_miembro');
+    if(f.proname==='es_miembro') expect(f.prosecdef).toBe(false);
+    if(f.proname!=='rls_auto_enable') expect(f.proconfig).toContain('search_path=""');
+  }
+  const reglas=await db.query(`select count(*)::int total, count(*) filter(where roles='{authenticated}')::int restringidas
+    from pg_policies where schemaname='public' and concat(qual,with_check) like '%es_miembro%'`);
+  expect(reglas.rows).toEqual([{total:25,restringidas:25}]);
+});
+
+it("conserva el alta del dueño y la numeración sin permitir acceso entre talleres ni cambios de plan",async()=>{
+  await db.exec("begin; reset role");
+  try {
+    // Un rol de Auth sin EXECUTE directo también dispara el alta de taller.
+    await db.exec("create role auth_prueba; grant usage on schema auth to auth_prueba; grant insert on auth.users to auth_prueba; set role auth_prueba");
+    await db.query("insert into auth.users(id) values($1)",[id(237)]);
+    await db.exec(`set local capora.actor='${id(237)}'; set role authenticated`);
+    const alta=await db.query<{taller_id:string;rol:string}>("select taller_id,rol from taller_miembros");
+    expect(alta.rows).toHaveLength(1);
+    expect(alta.rows[0].rol).toBe("duenio");
+    const taller=alta.rows[0].taller_id;
+    expect((await db.query("select es_miembro($1) propio, es_miembro($2) ajeno",[taller,id(1)])).rows)
+      .toEqual([{propio:true,ajeno:false}]);
+    expect((await db.query("update talleres set nombre='Mi taller nuevo' where id=$1 returning nombre",[taller])).rows)
+      .toEqual([{nombre:"Mi taller nuevo"}]);
+    expect((await db.query("update talleres set nombre='Ajeno' where id=$1 returning id",[id(1)])).rows).toHaveLength(0);
+    for (const numero of [1,2]) {
+      expect((await db.query("insert into presupuestos(taller_id) values($1) returning numero",[taller])).rows).toEqual([{numero}]);
+    }
+    await db.exec("savepoint plan");
+    await expect(db.query("update talleres set plan='pro' where id=$1",[taller])).rejects.toThrow(/plan del taller/);
+    await db.exec("rollback to plan; reset role; grant select on talleres,presupuestos to anon; set role anon; set local capora.actor='visitante'");
+    expect((await db.query("select id from talleres")).rows).toHaveLength(0);
+    expect((await db.query("select id from presupuestos")).rows).toHaveLength(0);
+    await expect(db.query("select es_miembro($1)",[taller])).rejects.toMatchObject({code:"42501"});
+  } finally {await db.exec("rollback");}
+});
+
+it("mantiene cerradas las tablas internas para visitantes y cuentas de taller",async()=>{
+  const r=await db.query(`select count(*)::int n, count(*) filter(where not relrowsecurity or
+    has_table_privilege('anon',c.oid,'select,insert,update,delete') or
+    has_table_privilege('authenticated',c.oid,'select,insert,update,delete'))::int abiertas
+    from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname in ('operacion','vidriera','capora_privada') and relkind='r'`);
+  expect(r.rows).toEqual([{n:24,abiertas:0}]);
 });
 
 it("mantiene los datos de la versión anterior y deja sin inventar las tarifas históricas", async () => {

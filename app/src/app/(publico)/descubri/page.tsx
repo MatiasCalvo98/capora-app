@@ -56,7 +56,7 @@ export default function Landing() {
           <h1>Tu taller 3D,<br/><em>de punta a punta.</em></h1>
           <p className={s.bajada}>Mostrá tus piezas en una tienda online, pasá presupuestos y seguí cada pedido desde la primera capa hasta el último cobro.</p>
           <div className={s.acciones}>
-            <Link className={s.boton} href="/ingresar?registro=1">Crear mi taller gratis <ArrowRight size={19}/></Link>
+            <a className={s.boton} href="/ingresar?registro=1">Crear mi taller gratis <ArrowRight size={19}/></a>
             <a href="#tienda" className={s.enlaceMeta}>Explorar la demo <ArrowDown size={17}/></a>
           </div>
           <div className={s.nota}><Check size={15}/> {beta?"Pro gratis en beta":"14 días de Pro"} <Check size={15}/> Sin tarjeta</div>
@@ -89,7 +89,7 @@ export default function Landing() {
       <section className={s.cierre}>
         <Capas/>
         <div><h2>Tu próxima pieza<br/>ya tiene dónde venderse.</h2>
-          <Link className={s.boton} href="/ingresar?registro=1">Crear mi taller gratis <ArrowRight size={18}/></Link>
+          <a className={s.boton} href="/ingresar?registro=1">Crear mi taller gratis <ArrowRight size={18}/></a>
         </div>
       </section>
     </div>
@@ -123,7 +123,7 @@ function Oferta({libres,demoLocal=false}:{libres?:number|null;demoLocal?:boolean
             <h3>Maker <span>Gratis</span></h3>
             <p>{beta?"El plan gratuito que vas a poder usar después de la beta.":"Para cotizar sin límites a mano, mostrar tus primeras piezas y empezar a tomar pedidos."}</p>
             <ul>{["Calculadora de objetivo mensual","Cotización manual ilimitada y 10 archivos 3MF al mes en tu taller", "15 productos y 20 clientes", "Catálogo online de 5 piezas con QR y WhatsApp", "10 presupuestos con marca Capora y 10 pedidos al mes","Dos impresoras y un vínculo con Connect"].map(t => <li key={t}><Check size={17}/>{t}</li>)}</ul>
-            <Link className={s.boton} href="/ingresar?registro=1">Crear mi cuenta gratis <ArrowRight size={17}/></Link>
+            <a className={s.boton} href="/ingresar?registro=1">Crear mi cuenta gratis <ArrowRight size={17}/></a>
           </article>
           <article>
             <h3>{fundador?"Pro Founder":"Pro"} <span>{beta?"Beta gratuita":fundador?`${descuentoFounder}% de descuento`:"14 días gratis"}</span></h3>
@@ -139,7 +139,7 @@ function Oferta({libres,demoLocal=false}:{libres?:number|null;demoLocal?:boolean
             {fundador?<p><b>Precio de lanzamiento fijo por 6 meses. Ahorrás {ahorro}.</b> Para los primeros 100 talleres que contraten. Después, solo seguís a {regular} por mes si lo autorizás.</p>:
               <p>{libres==null?`Consultá en Mi plan si todavía hay cupos para Pro Founder a ${lanzamiento} por mes durante 6 meses. `:""}Con renovación mensual. Cancelá cuando quieras.</p>}</>}
             <ul>{["3MF, productos, clientes, presupuestos y pedidos ilimitados", "Tienda sin límite de publicaciones, con carrito y promociones", "Tu logo en los PDF y reservas de materiales", "Rentabilidad por canal y producto, análisis de fallas", "Calendario de producción y Connect con ambas máquinas compatibles"].map(t=><li key={t}><Check size={17}/>{t}</li>)}</ul>
-            <Link className={s.boton} href={beta?"/ingresar?registro=1":"/ingresar?registro=1&plan=pro"}>{beta?"Probar Pro sin tarjeta":"Probar 14 días gratis"} <ArrowRight size={17}/></Link>
+            <a className={s.boton} href={beta?"/ingresar?registro=1":"/ingresar?registro=1&plan=pro"}>{beta?"Probar Pro sin tarjeta":"Probar 14 días gratis"} <ArrowRight size={17}/></a>
           </article>
         </div>
         {!beta&&<p className={s.aclaracion}>Cancelá cuando quieras desde Mi plan. Tenés 10 días desde el primer pago para pedir la devolución.</p>}

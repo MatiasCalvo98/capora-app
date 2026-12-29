@@ -4,7 +4,6 @@ import { Meta } from "./meta";
 import { Desgaste } from "@/components/app/desgaste";
 import { medir } from "../metricas";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowRight, Plus, X } from "lucide-react";
 import { Importar3mf, type DatosImportados } from "@/app/(app)/calculadora/importar-3mf";
 import { SelectorModelo } from "@/components/app/selector-modelo";
@@ -27,7 +26,6 @@ export function Prueba() {
   const [parcial, marcar] = useState(false);
   const [confirmada, confirmar] = useState(false);
   const [aviso, avisar] = useState(false);
-  const router = useRouter();
   const importar = (d: DatosImportados, mismo: boolean) => {
     const modelo = buscarModelo(d.impresora);
     const materiales = d.filamentos.length ? d.filamentos : [{ indice: 1, gramos: d.gramos }];
@@ -59,7 +57,8 @@ export function Prueba() {
   const seguir = () => {
     if (!recordar(e)) return avisar(true);
     medir("continuar");
-    router.push("/ingresar?registro=1");
+    // Descargar el documento público y su píxel antes de entrar a la cuenta.
+    window.location.assign(new URL("/ingresar?registro=1",location.origin));
   };
 
   return <div className="grid min-w-0 gap-5">

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { medir } from "./metricas";
+import { PreferenciasMeta, Salida } from "@/components/app/privacidad-meta";
 import { useSelectedLayoutSegment } from "next/navigation";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -29,24 +30,25 @@ export default function Publico({ children }: { children: React.ReactNode }) {
         </nav>
         <div className={s.acceso}>
           <SelectorModo compacto/>
-          <Link href="/ingresar">Ingresar</Link>
-          <Link href="/ingresar?registro=1" className={s.boton}>Crear cuenta <ArrowUpRight size={16}/></Link>
+          <a href="/ingresar">Ingresar</a>
+          <a href="/ingresar?registro=1" className={s.boton}>Crear cuenta <ArrowUpRight size={16}/></a>
         </div>
       </div>
     </header>
     <div className={s.servicio}>
-      <Link href="/ayuda/baja">Botón de baja de servicio</Link>
-      <Link href="/ayuda/arrepentimiento">Botón de arrepentimiento</Link>
+      <Salida href="/ayuda/baja">Botón de baja de servicio</Salida>
+      <Salida href="/ayuda/arrepentimiento">Botón de arrepentimiento</Salida>
     </div>
     {children}
     <footer className={s.ancho}>
       <Marca/>
       <span>Hecho para talleres de impresión 3D.</span>
-      <Link href="/ayuda/soporte">Soporte</Link>
-      <Link href="/ayuda/terminos">Términos</Link>
-      <Link href="/ayuda/privacidad">Privacidad</Link>
+      <Salida href="/ayuda/soporte">Soporte</Salida>
+      <Salida href="/ayuda/terminos">Términos</Salida>
+      <Salida href="/ayuda/privacidad">Privacidad</Salida>
+      <PreferenciasMeta pagina={base?"Calculadora":"Portada"}/>
       <Link href="/cotizar">Calculadora</Link>
-      <Link href="/ingresar">Ingresar</Link>
+      <a href="/ingresar">Ingresar</a>
     </footer>
   </div>;
 }

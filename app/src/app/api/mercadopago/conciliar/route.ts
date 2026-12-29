@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { revisarLote, revisarReintegros } from "@/lib/datos/conciliar";
 import { habilitado } from "@/lib/datos/suscripcion";
+import { medirSuscripciones } from "@/lib/meta/servidor";
 
 export const maxDuration=120;
 
@@ -15,6 +16,7 @@ export async function GET(request:Request){
     return new Response(null,{status:401});
 
   const hasta=Date.now()+55_000;
+  medirSuscripciones();
   const totales={revisados:0,acreditados:0,pagosRevisados:0,reintegrados:0,revision:0,errores:0};
   async function pendientes(){
     for(let i=0;i<20&&Date.now()<hasta;i++){

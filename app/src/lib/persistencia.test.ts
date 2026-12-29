@@ -151,6 +151,45 @@ beforeEach(async () => {
   await db.exec("reset role; truncate pedidos, existencias, capora_privada.operaciones_stock cascade; delete from insumo_precios where fuente='Compra'; set role authenticated; delete from presupuestos; delete from clientes; delete from productos; update canales set comision_pct=0.15;");
 });
 
+it("Meta reserva una sola alta y solo el primer pago consentido del taller",async()=>{
+  await db.exec("begin; reset role");
+  try {
+    const rpc=async(accion:string,d:object={})=>(await db.query<{r:unknown}>(
+      "select public.atribuir_meta($1,$2) r",[accion,JSON.stringify(d)])).rows[0].r;
+    const usuario=id(597), permiso=id(598), referencia=id(599);
+    await db.query("insert into auth.users(id) values($1)",[usuario]);
+    await db.query(`insert into capora_privada.contratos(referencia,taller_id,contrato,precio)
+      select $1,taller_id,'meta-qa',11900 from taller_miembros where user_id=$2`,[referencia,usuario]);
+    for(const rol of ["anon","authenticated"]){
+      expect((await db.query("select has_function_privilege($1,'public.atribuir_meta(text,jsonb)','execute') ok",[rol])).rows).toEqual([{ok:false}]);
+    }
+    await db.exec("set local role service_role");
+    expect(await rpc("alta",{usuario})).toEqual({prueba:true});
+    expect(await rpc("alta",{usuario})).toBeNull();
+    const intento={usuario,permiso,referencia,datos:{fbp:"ficticio"}};
+    expect(await rpc("inicio",{...intento,usuario:id(99)})).toBeNull();
+    expect(await rpc("inicio",intento)).toBe(true);
+    expect(await rpc("inicio",intento)).toBe(false);
+    expect(await rpc("pendientes")).toEqual([]);
+    await rpc("revocar",{permiso});
+    await db.exec("reset role");
+    await db.query("insert into capora_privada.cuotas(pago,referencia) values('qa-1',$1)",[referencia]);
+    await db.exec("set local role service_role");
+    expect(await rpc("pendientes")).toEqual([]);
+    await rpc("inicio",intento);
+    expect(await rpc("pendientes",{referencia})).toEqual([{referencia,precio:11900,datos:intento.datos,fecha:expect.any(Number)}]);
+    expect(await rpc("pendientes")).toEqual([]);
+    await rpc("enviado",{referencia});
+    expect(await rpc("pendientes")).toEqual([]);
+    await db.exec("reset role; update capora_privada.contratos set estado='cancelado' where contrato='meta-qa'");
+    await db.query(`insert into capora_privada.contratos(referencia,taller_id,contrato,precio)
+      select $1,taller_id,'meta-qa2',22000 from taller_miembros where user_id=$2`,[id(600),usuario]);
+    await rpc("inicio",{...intento,referencia:id(600)});
+    await db.query("insert into capora_privada.cuotas(pago,referencia) values('qa-2',$1)",[id(600)]);
+    expect(await rpc("pendientes")).toEqual([]);
+  } finally {await db.exec("rollback");}
+});
+
 it("reserva los disparadores para PostgreSQL y limita el control de membresía a la sesión", async () => {
   type Funcion={proname:string;prosecdef:boolean;proconfig:string[];visitante:boolean;cuenta:boolean};
   const r=await db.query<Funcion>(`select proname, prosecdef, proconfig,
@@ -204,7 +243,7 @@ it("mantiene cerradas las tablas internas para visitantes y cuentas de taller",a
     has_table_privilege('authenticated',c.oid,'select,insert,update,delete'))::int abiertas
     from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname in ('operacion','vidriera','capora_privada') and relkind='r'`);
-  expect(r.rows).toEqual([{n:24,abiertas:0}]);
+  expect(r.rows).toEqual([{n:26,abiertas:0}]);
 });
 
 it("mantiene los datos de la versión anterior y deja sin inventar las tarifas históricas", async () => {

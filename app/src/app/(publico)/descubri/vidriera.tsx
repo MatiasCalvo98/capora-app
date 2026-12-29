@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { ArrowRight, Check, MessageCircle, Minus, Plus, Store } from "lucide-react";
 import { formatARS } from "@/lib/format";
 import { usePrecio } from "./portada";
@@ -31,7 +30,7 @@ export function Vidriera(){
         <li><Check/>Un enlace y un QR para compartir</li>
         <li><Check/>Carrito, promociones y pedidos desde consultas con Pro</li>
       </ul>
-      <Link className={s.boton} href="/ingresar?registro=1">Crear mi tienda gratis <ArrowRight size={17}/></Link>
+      <a className={s.boton} href="/ingresar?registro=1">Crear mi tienda gratis <ArrowRight size={17}/></a>
     </div>
     <div className={v.escaparate}>
       <div className={v.dominio}><i/><i/><i/><span>capora3d.com/t/forma</span></div>

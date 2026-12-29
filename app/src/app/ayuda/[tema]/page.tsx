@@ -1,4 +1,5 @@
 import {Suspense} from "react";
+import {PreferenciasMeta} from "@/components/app/privacidad-meta";
 import {notFound} from "next/navigation";
 import Link from "next/link";
 import {ArrowLeft,MessageCircle} from "lucide-react";
@@ -47,6 +48,12 @@ async function Contenido({params}:PageProps<"/ayuda/[tema]">){
       <h2>Qué guardamos</h2>
       <p>Usamos tu correo para identificarte y enviarte enlaces y avisos de cuenta. Guardamos los datos de tu taller, clientes, recetas y operaciones para prestar el servicio. El archivo 3MF se lee en tu navegador. Connect envía estados de impresión y conserva los códigos LAN en tu PC.</p>
       <p>La tienda muestra los datos y fotos que decidís publicar. Compartí solo información autorizada. Medimos visitas, cotizaciones y campañas para mejorar Capora. Una visita puede vincularse al alta. La medición del navegador respeta Do Not Track y Global Privacy Control.</p>
+      {process.env.NEXT_PUBLIC_META_PIXEL_ID&&<>
+        <h2>Cookies publicitarias opcionales</h2>
+        <p>Si aceptás, usamos el píxel de Meta en la portada y la calculadora y la API de conversiones para medir anuncios. Podemos compartir con Meta las visitas, el registro, el inicio de la prueba, el inicio de pago y la primera suscripción con su importe. Incluimos la IP, el navegador, identificadores de clic y navegador y, al identificarte, tu correo e identificador transformados mediante SHA-256. No enviamos recetas, datos de tus clientes ni datos de tarjeta.</p>
+        <p>Recordamos tu elección en este navegador por 180 días. Asociamos los datos de medición al intento de pago hasta 48 horas. Podés retirar tu permiso para futuros envíos desde acá o desde Mi plan. Rechazar la medición publicitaria no afecta el servicio.</p>
+        <PreferenciasMeta/>
+      </>}
       <h2>Proveedores y controles</h2>
       <p>Vercel aloja la aplicación y Supabase gestiona la autenticación y los datos. Mercado Pago procesa los cobros. Capora registra referencias y estados de pago, sin guardar el número de tu tarjeta. Si se habilitan avisos de prueba, Resend recibe el correo para entregarlos. Podés desactivarlos en Mi plan.</p>
       <p>Conservamos el historial mientras uses el servicio y los registros necesarios para atender reclamos y obligaciones legales. Podés exportar tus datos desde Mi plan y pedir acceso, actualización o supresión por soporte. Podés presentar reclamos ante la Agencia de Acceso a la Información Pública.</p>

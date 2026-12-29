@@ -12,6 +12,7 @@ import { recursos, precioPro, ahorroFounder, descuentoFounder, type MiPlan } fro
 import { esPreview, habilitado, leerPlan } from "@/lib/datos/suscripcion";
 import { EsperarPago } from "./esperar-pago";
 import { gestionar } from "./acciones";
+import { PreferenciasMeta } from "@/components/app/privacidad-meta";
 
 export const metadata={title:"Mi plan"};
 const regular = formatARS(precioPro(false));
@@ -119,6 +120,7 @@ async function Contenido({params}:{params:PageProps<"/plan">["searchParams"]}){
       </form>}
       <nav className="flex flex-wrap gap-4 font-medium text-brand-text">
         <Link href="/ayuda/soporte">Soporte</Link>
+        <PreferenciasMeta/>
         <Link href="/ayuda/baja">Baja de servicio</Link>
         <Link href="/ayuda/arrepentimiento">Arrepentimiento</Link>
       </nav>

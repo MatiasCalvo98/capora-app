@@ -8,6 +8,7 @@ import { acuerdo, enlacePago, mensualidad, proveedor, SolicitudRechazada } from 
 import { revisarLote } from "@/lib/datos/conciliar";
 import { PRECIO_FOUNDER } from "@/lib/suscripcion";
 import { puedeContratar } from "@/lib/datos/piloto";
+import { medirInicio } from "@/lib/meta/servidor";
 
 export async function verificarPago(){
   if(!habilitado()) return;
@@ -47,7 +48,7 @@ async function checkout(taller:string,email:string,precio:number){
   const referencia=anterior.referencia||crypto.randomUUID();
   if(anterior.contrato){
     const datos=await proveedor("preapproval/"+anterior.contrato);
-    return enlaceDelVendedor(datos,referencia,precio,anterior.contrato).url;
+    return {url:enlaceDelVendedor(datos,referencia,precio,anterior.contrato).url,referencia};
   }
   if(!anterior.referencia) await facturar(taller,{accion:"reservar",referencia,precio});
   let datos;
@@ -66,7 +67,7 @@ async function checkout(taller:string,email:string,precio:number){
   }
   const mp=enlaceDelVendedor(datos,referencia,precio,null);
   await facturar(taller,{accion:"asociar",referencia,contrato:mp.id});
-  return mp.url;
+  return {url:mp.url,referencia};
 }
 
 export async function gestionar(datos:FormData){
@@ -88,7 +89,9 @@ export async function gestionar(datos:FormData){
       const {error}=await supabase.rpc("simular_plan_5b",{t:tallerId,accion});
       if(error)throw error;
     }else if(accion==="pro" && usuario.email && puedeContratar({usuario,tallerId},plan) && Number(datos.get("precio"))===plan.precio){
-      destino=await checkout(tallerId,usuario.email,plan.precio);
+      const pago=await checkout(tallerId,usuario.email,plan.precio);
+      destino=pago.url;
+      await medirInicio(usuario,pago.referencia,plan.precio);
     }else if(habilitado() && accion==="cancelar"){
       const {contrato,referencia}=await facturar(tallerId,{accion:"actual"});
       if(!contrato)throw Error("Sin contrato");

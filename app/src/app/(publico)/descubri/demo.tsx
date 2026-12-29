@@ -164,7 +164,7 @@ export function Recorrido() {
       <div className={a.contenido} key={indice}>
         <div><h3>{paso.pregunta}</h3><p>{paso.texto}</p>
           {paso.id==="connect"&&<small className={v.requisito}>PC Windows en la misma red · Una A1 mini y una A1 o A1 Combo por PC. Las impresiones se inician desde el laminador o la máquina.</small>}
-          <Link href="/ingresar?registro=1">Crear mi taller gratis <ArrowRight size={17}/></Link>
+          <a href="/ingresar?registro=1">Crear mi taller gratis <ArrowRight size={17}/></a>
         </div>
         <div className={s.ficha}>
           <Indicador paso={indice} pagado={pagado} reserva={p.consumo/stock} avance={avance} margen={p.ganancia/p.total}/>

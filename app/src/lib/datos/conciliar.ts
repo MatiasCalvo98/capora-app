@@ -2,6 +2,7 @@ import { conciliar, reserva, verificarReintegro, type CuotaRegistrada, type Rese
 import { MESES_FOUNDER, PRECIO_FOUNDER } from "@/lib/suscripcion";
 import { acuerdo, proveedor } from "@/lib/mercadopago";
 import { consultarCuotas, facturar, habilitado, tomarRevisiones } from "./suscripcion";
+import { medirSuscripciones } from "@/lib/meta/servidor";
 
 type Origen=Pick<Reserva,"contrato"|"referencia"> & {precio:number};
 
@@ -62,6 +63,7 @@ export async function acreditar(local:Origen,pago:string,taller:string|null){
   const {contrato,precio}=local;
   const r=await facturar(taller,{accion:"pago",contrato,pago,precio});
   if(r.repetido) return false;
+  if(r.cuotas===1) medirSuscripciones(local.referencia);
   if(precio===PRECIO_FOUNDER&&r.cuotas===MESES_FOUNDER) await cerrarPromocion(local);
   await facturar(null,{accion:"premiar"});
   return true;

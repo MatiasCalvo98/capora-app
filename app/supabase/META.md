@@ -22,6 +22,14 @@ El consentimiento corresponde al navegador. Abrir el enlace en otro dispositivo 
 
 El inicio de pago guarda el contexto de atribución por hasta 48 horas de vigencia. Al recibir la primera cuota, el backend reclama el envío por cinco minutos y elimina el contexto si Meta lo confirma. Si se interrumpe, el cron de conciliación puede reintentarlo con el mismo identificador. Ese cron también limpia filas vencidas. Las demás señales se envían en segundo plano sin reintento duradero. Las renovaciones y los cambios manuales de plan quedan fuera. Un reintegro posterior al envío no modifica retroactivamente los informes de Meta.
 
+## Primera visita y atribución
+
+Con permiso, Capora lee un único `fbclid` de una URL pública válida antes de iniciar el Pixel. Guarda el clic en `_fbc` por 90 días, respeta las mayúsculas y conserva la fecha si el identificador se repite. Un enlace sin clic mantiene la cookie vigente. No se crea un clic a partir de parámetros UTM.
+
+Para Ver contenido, el navegador y el servidor usan el mismo ID. Si el Pixel aún no escribió `_fbp`, solo se difiere el aviso al servidor hasta 1,5 segundos o hasta salir de la página. Si la cookie sigue ausente, el evento sale sin ella. Al retirar el consentimiento se cancelan los avisos pendientes.
+
+Para validar una campaña, revisar en Meta el detalle de Ver contenido y la deduplicación. Comparar la cobertura de `fbc` con tráfico desde anuncios, separado de visitas directas. Un registro, una prueba y un pago son eventos distintos. Confirmar que la primera cuota aparezca una sola vez, incluso después de la conciliación. No introducir identificadores de clic de prueba en producción.
+
 ## Pausa
 
 Para retirar ambos canales, quitar las dos variables de Production y volver a compilar y desplegar. Revisar la limpieza de los intentos pendientes en la base si se desactiva la integración. Las tablas de atribución son independientes de la facturación y se pueden retirar después de revertir el código, previa revisión de los datos pendientes.

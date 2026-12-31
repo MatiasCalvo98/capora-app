@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { clicDeURL, cookieDeClic, esperarNavegador } from "@/lib/meta/atribucion";
 
 const pixel=process.env.NEXT_PUBLIC_META_PIXEL_ID;
 type Orden=(...args:unknown[])=>void;
@@ -19,14 +20,15 @@ function preferencia(){
 }
 
 function permitido(){
-  return !bloqueado() && /^[0-9a-f-]{36}$/i.test(preferencia()??"");
+  return !bloqueado() && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(preferencia()??"");
 }
 
 // El píxel incluye la URL del navegador. Evitar parámetros privados y enlaces de acceso.
 function paginaSegura(){
   const url=new URL(location.href);
   return ["/","/descubri","/cotizar"].includes(url.pathname)
-    && [...url.searchParams].every(([k,v])=>/^(utm_(source|medium|campaign|content|term|id)|fbclid)$/.test(k)&&/^[\w.-]{1,500}$/.test(v))
+    && (!url.searchParams.has("fbclid")||!!clicDeURL(url.searchParams))
+    && [...url.searchParams].every(([k,v])=>k==="fbclid"||(/^utm_(source|medium|campaign|content|term|id)$/.test(k)&&/^[\w.-]{1,500}$/.test(v)))
     && /^#?[a-z-]*$/.test(url.hash)
     && !/\/auth\/|token_hash=|[?&]code=/.test(document.referrer);
 }
@@ -73,6 +75,7 @@ export function PreferenciasMeta({pagina}:{pagina?:"Portada"|"Calculadora"}){
   const [privado,privacidad]=useState(false);
   const ultima=useRef<string|null>(null);
   const visto=useRef(false);
+  const pendientes=useRef<AbortController|null>(null);
 
   useEffect(()=>{
     if(!pixel) return;
@@ -80,7 +83,7 @@ export function PreferenciasMeta({pagina}:{pagina?:"Portada"|"Calculadora"}){
       privacidad(bloqueado());
       aceptar(permitido());
       abrir(!!pagina&&!bloqueado()&&!preferencia());
-      if(!permitido()&&window.fbq){detener();ultima.current=null;}
+      if(!permitido()&&window.fbq){pendientes.current?.abort();detener();ultima.current=null;}
     }
     if(bloqueado()&&preferencia()&&preferencia()!=="no"){
       detener();
@@ -100,6 +103,12 @@ export function PreferenciasMeta({pagina}:{pagina?:"Portada"|"Calculadora"}){
 
   useEffect(()=>{
     if(!pagina||!acepta||!permitido()||!paginaSegura()) return;
+    const permiso=preferencia();
+    const clic=cookieDeClic(new URLSearchParams(location.search),
+      document.cookie.match(/(?:^|; *)_fbc=([^;]+)/)?.[1],Date.now(),location.protocol==="https:");
+    if(clic) document.cookie=clic;
+    if(!pendientes.current||pendientes.current.signal.aborted) pendientes.current=new AbortController();
+    const cancelacion=pendientes.current.signal;
     const fbq=iniciarPixel();
     if(ultima.current!==pagina){
       ultima.current=pagina;
@@ -108,11 +117,16 @@ export function PreferenciasMeta({pagina}:{pagina?:"Portada"|"Calculadora"}){
       fbq("track","PageView");
     }
     function ver(contenido:"Planes"|"Calculadora"){
-      if(visto.current||!permitido()||!paginaSegura()) return;
+      if(visto.current||cancelacion.aborted||!permitido()||!paginaSegura()) return;
       visto.current=true;
       const id=crypto.randomUUID();
       fbq("track","ViewContent",{content_name:contenido},{eventID:id});
-      void notificar(contenido,id).catch(()=>{});
+      esperarNavegador(
+        ()=>document.cookie.match(/(?:^|; *)_fbp=([^;]+)/)?.[1],
+        ()=>permitido()&&preferencia()===permiso,
+        ()=>{void notificar(contenido,id).catch(()=>{});},
+        window,cancelacion,
+      );
     }
     if(pagina==="Calculadora"){ver(pagina);return;}
     const planes=document.getElementById("planes");
@@ -127,7 +141,7 @@ export function PreferenciasMeta({pagina}:{pagina?:"Portada"|"Calculadora"}){
   async function guardar(si:boolean){
     esperar(true);
     error(false);
-    if(!si){detener();aceptar(false);ultima.current=null;}
+    if(!si){pendientes.current?.abort();detener();aceptar(false);ultima.current=null;}
     try{
       const res=await notificar(si?"aceptar":"rechazar");
       if(!res.ok||(si?!permitido():preferencia()!=="no")) throw Error();

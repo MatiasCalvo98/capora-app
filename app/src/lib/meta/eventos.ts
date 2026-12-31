@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { isIP } from "node:net";
 import { z } from "zod";
+import { formatoClic,formatoNavegador } from "./atribucion";
 
 type Cuenta = { id:string; email?:string };
 export type Evento =
@@ -18,8 +19,8 @@ export const identificadores=z.object({
   external_id:z.array(hash).length(1).optional(),
   client_user_agent:z.string().min(1).max(512),
   client_ip_address:z.string().refine(v=>!!isIP(v)).optional(),
-  fbc:z.string().regex(/^fb\.\d+\.\d{13}\.[\w-]{1,500}$/).optional(),
-  fbp:z.string().regex(/^fb\.\d+\.\d{13}\.\d{1,24}$/).optional(),
+  fbc:z.string().regex(formatoClic).optional(),
+  fbp:z.string().regex(formatoNavegador).optional(),
 });
 type Datos=z.infer<typeof identificadores>;
 

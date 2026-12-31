@@ -6,7 +6,7 @@ import { ResumenInventario } from "./insumos/resumen";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
-import { Encabezado } from "@/components/app/encabezado";
+import { EncabezadoInicio } from "./encabezado-inicio";
 import { Aviso } from "@/components/ui/aviso";
 import { buttonVariants } from "@/components/ui/button";
 import { CargandoPantalla } from "@/components/ui/esqueleto";
@@ -16,15 +16,13 @@ import { Panel } from "@/components/ui/panel";
 import { leerPedidos } from "@/lib/datos/pedidos";
 import { activo, atrasado, indicadores, saldo, ESTADOS } from "@/lib/pedidos";
 import { hoyAR, formatImporte } from "@/lib/format";
-import { leerCatalogo } from "@/lib/datos/leer";
+import { leerCatalogo, sesion } from "@/lib/datos/leer";
 import { formatARS, formatMult, formatPct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const ZONA = "America/Argentina/Buenos_Aires";
-const fechaLarga = new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long", timeZone: ZONA });
 const diaCorto = new Intl.DateTimeFormat("es-AR", { weekday: "short", timeZone: ZONA });
 const diaNumero = new Intl.DateTimeFormat("es-AR", { day: "numeric", timeZone: ZONA });
-const hora = new Intl.DateTimeFormat("es-AR", { hour: "numeric", hourCycle: "h23", timeZone: ZONA });
 
 export default function Inicio() {
   return (
@@ -34,13 +32,8 @@ export default function Inicio() {
   );
 }
 
-function saludo(ahora: Date) {
-  const h = Number(hora.format(ahora));
-  return h < 6 ? "Buenas noches" : h < 13 ? "Buen día" : h < 20 ? "Buenas tardes" : "Buenas noches";
-}
-
 async function Contenido() {
-  const [catalogo, todos, plan] = await Promise.all([leerCatalogo(), leerPedidos(), leerPlan()]);
+  const [catalogo, todos, plan, { usuario }] = await Promise.all([leerCatalogo(), leerPedidos(), leerPlan(), sesion()]);
   const siguiente = !plan.uso.productos ? ["Cotizá tu primera pieza", "/calculadora"] :
     !plan.uso.presupuestos ? ["Prepará tu primer presupuesto", "/presupuestos/nuevo"] :
     !plan.uso.pedidos ? ["Convertí un presupuesto en pedido", "/presupuestos"] :
@@ -74,8 +67,6 @@ async function Contenido() {
   </section>;
   const { productos, canales, insumos, impresoras, taller } = catalogo;
   const ahora = new Date();
-  const fecha = fechaLarga.format(ahora);
-  const bajada = `${fecha.charAt(0).toUpperCase()}${fecha.slice(1)} · ${taller.nombre}`;
   const acciones = (
     <Link href="/catalogo/nuevo" className={buttonVariants({ variant: "primary" })}>
       Nuevo producto
@@ -93,7 +84,7 @@ async function Contenido() {
     const siguiente = pasos.findIndex((p) => !p.hecho);
     return (
       <>
-        <Encabezado titulo={saludo(ahora)} bajada={bajada} />
+        <EncabezadoInicio ahora={ahora} usuario={usuario} taller={taller.nombre} />
         <Retomar nuevo/>
         {avisoPlan}
         {resumen}
@@ -147,7 +138,7 @@ async function Contenido() {
 
   return (
     <>
-      <Encabezado titulo={saludo(ahora)} bajada={bajada} acciones={acciones} />
+      <EncabezadoInicio ahora={ahora} usuario={usuario} taller={taller.nombre} acciones={acciones} />
 
       <Retomar/>
       {avisoPlan}

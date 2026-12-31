@@ -1,4 +1,5 @@
 import { Prueba } from "./prueba";
+import { OpcionMeta } from "@/components/app/privacidad-meta";
 
 export const metadata = {
   title: "Calculadora de costos de impresión 3D gratis",
@@ -13,5 +14,6 @@ export default function Cotizar() {
       {[["#placa","Costo por pieza"],["#comision","Comisiones"],["#meta","Objetivo mensual · Gratis"]].map(([href,t])=><a key={href} href={href} className={href==="#meta"?"rounded-full bg-rinde-bg px-4 py-2 text-rinde-fg":"glass rounded-full px-4 py-2"}>{t} ↓</a>)}
     </nav>
     <Prueba/>
+    <OpcionMeta/>
   </main>;
 }

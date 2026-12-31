@@ -1,4 +1,5 @@
 import { io } from "next/cache";
+import { OpcionMeta } from "@/components/app/privacidad-meta";
 import { Suspense } from "react";
 import { precioPro, ahorroFounder, descuentoFounder } from "@/lib/suscripcion";
 import { formatARS } from "@/lib/format";
@@ -67,6 +68,7 @@ export default function Landing() {
         <nav className={v.mapa} aria-label="Explorá las funciones">
           {secciones.map(([Icono,nombre,id])=><a key={id} href={"#"+id}><Icono size={20}/>{nombre}</a>)}
         </nav>
+        <OpcionMeta/>
         <Vidriera/>
         <Ejemplo/>
         <Recorrido/>

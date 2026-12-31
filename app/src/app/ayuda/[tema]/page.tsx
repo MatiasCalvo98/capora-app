@@ -51,7 +51,8 @@ async function Contenido({params}:PageProps<"/ayuda/[tema]">){
       {process.env.NEXT_PUBLIC_META_PIXEL_ID&&<>
         <h2>Cookies publicitarias opcionales</h2>
         <p>Si aceptás, usamos el píxel de Meta en la portada y la calculadora y la API de conversiones para medir anuncios. Podemos compartir con Meta las visitas, el registro, el inicio de la prueba, el inicio de pago y la primera suscripción con su importe. Incluimos la IP, el navegador, identificadores de clic y navegador y, al identificarte, tu correo e identificador transformados mediante SHA-256. No enviamos recetas, datos de tus clientes ni datos de tarjeta.</p>
-        <p>Recordamos tu elección en este navegador por 180 días. Asociamos los datos de medición al intento de pago hasta 48 horas. Podés retirar tu permiso para futuros envíos desde acá o desde Mi plan. Rechazar la medición publicitaria no afecta el servicio.</p>
+        <p>Recordamos tu elección en este navegador por 180 días. Si aceptás y llegás desde un enlace con un identificador de clic de Meta, lo guardamos en la cookie _fbc por hasta 90 días. El píxel de Meta usa la cookie _fbp para identificar el navegador. Asociamos los datos de medición al intento de pago hasta 48 horas.</p>
+        <p>Podés retirar tu permiso desde acá o desde Mi plan. Al hacerlo, borramos ambas cookies publicitarias de este navegador. Rechazar la medición publicitaria no afecta el servicio.</p>
         <PreferenciasMeta/>
       </>}
       <h2>Proveedores y controles</h2>

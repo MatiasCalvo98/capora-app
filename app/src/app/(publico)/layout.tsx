@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { medir } from "./metricas";
-import { PreferenciasMeta, Salida } from "@/components/app/privacidad-meta";
+import { BotonCookies, PreferenciasMeta, Salida } from "@/components/app/privacidad-meta";
 import { useSelectedLayoutSegment } from "next/navigation";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -39,16 +39,18 @@ export default function Publico({ children }: { children: React.ReactNode }) {
       <Salida href="/ayuda/baja">Botón de baja de servicio</Salida>
       <Salida href="/ayuda/arrepentimiento">Botón de arrepentimiento</Salida>
     </div>
-    {children}
-    <footer className={s.ancho}>
-      <Marca/>
-      <span>Hecho para talleres de impresión 3D.</span>
-      <Salida href="/ayuda/soporte">Soporte</Salida>
-      <Salida href="/ayuda/terminos">Términos</Salida>
-      <Salida href="/ayuda/privacidad">Privacidad</Salida>
-      <PreferenciasMeta pagina={base?"Calculadora":"Portada"}/>
-      <Link href="/cotizar">Calculadora</Link>
-      <a href="/ingresar">Ingresar</a>
-    </footer>
+    <PreferenciasMeta pagina={base?"Calculadora":"Portada"}>
+      {children}
+      <footer className={s.ancho}>
+        <Marca/>
+        <span>Hecho para talleres de impresión 3D.</span>
+        <Salida href="/ayuda/soporte">Soporte</Salida>
+        <Salida href="/ayuda/terminos">Términos</Salida>
+        <Salida href="/ayuda/privacidad">Privacidad</Salida>
+        <BotonCookies/>
+        <Link href="/cotizar">Calculadora</Link>
+        <a href="/ingresar">Ingresar</a>
+      </footer>
+    </PreferenciasMeta>
   </div>;
 }

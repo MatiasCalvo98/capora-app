@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { clicDeURL, cookieDeClic, esperarNavegador } from "@/lib/meta/atribucion";
 
@@ -67,8 +67,30 @@ export function Salida({href,children,className}:{href:string;children:React.Rea
   return <a href={href} className={className}>{children}</a>;
 }
 
-export function PreferenciasMeta({pagina}:{pagina?:"Portada"|"Calculadora"}){
+type Eleccion = {abrir:()=>void; ofrecer:boolean; ocupado:boolean; permitir:()=>void};
+const Medicion = createContext<Eleccion|null>(null);
+
+export function BotonCookies(){
+  const eleccion=useContext(Medicion);
+  return eleccion?<button type="button" className="cursor-pointer text-sm underline underline-offset-4" onClick={eleccion.abrir}>Cookies</button>:null;
+}
+
+/** Se ofrece dentro de la página, sin interrumpir la visita ni exigir una respuesta. */
+export function OpcionMeta(){
+  const eleccion=useContext(Medicion);
+  if(!eleccion?.ofrecer) return null;
+  return <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 py-4 text-center text-[13px] leading-5 text-ink-muted">
+    <span>¿Permitís cookies publicitarias de Meta para medir visitas, registros y suscripciones?</span>
+    <div className="flex items-center gap-4">
+      <button type="button" className="py-1 font-semibold text-brand-text" onClick={eleccion.permitir} disabled={eleccion.ocupado}>Permitir</button>
+      <button type="button" className="py-1 underline underline-offset-4" onClick={eleccion.abrir}>Preferencias</button>
+    </div>
+  </div>;
+}
+
+export function PreferenciasMeta({pagina,children}:{pagina?:"Portada"|"Calculadora";children?:React.ReactNode}){
   const [abierto,abrir]=useState(false);
+  const [ofrecer,ofrecerPermiso]=useState(false);
   const [acepta,aceptar]=useState(false);
   const [ocupado,esperar]=useState(false);
   const [fallo,error]=useState(false);
@@ -82,7 +104,7 @@ export function PreferenciasMeta({pagina}:{pagina?:"Portada"|"Calculadora"}){
     function actualizar(){
       privacidad(bloqueado());
       aceptar(permitido());
-      abrir(!!pagina&&!bloqueado()&&!preferencia());
+      ofrecerPermiso(!!pagina&&!bloqueado()&&!preferencia());
       if(!permitido()&&window.fbq){pendientes.current?.abort();detener();ultima.current=null;}
     }
     if(bloqueado()&&preferencia()&&preferencia()!=="no"){
@@ -146,22 +168,25 @@ export function PreferenciasMeta({pagina}:{pagina?:"Portada"|"Calculadora"}){
       const res=await notificar(si?"aceptar":"rechazar");
       if(!res.ok||(si?!permitido():preferencia()!=="no")) throw Error();
       aceptar(si);
+      ofrecerPermiso(false);
       abrir(false);
       if(typeof BroadcastChannel!=="undefined"){
         const canal=new BroadcastChannel("capora-meta");
         canal.postMessage("cambio");
         canal.close();
       }
-    }catch{error(true);}
+    }catch{error(true);abrir(true);}
     finally{esperar(false);}
   }
 
-  if(!pixel) return null;
-  return <>
-    <button type="button" className="cursor-pointer text-sm underline underline-offset-4" onClick={()=>abrir(true)}>Cookies</button>
+  if(!pixel) return children??null;
+  return <Medicion.Provider value={{abrir:()=>abrir(true),ofrecer,ocupado,permitir:()=>guardar(true)}}>
+    {children??<BotonCookies/>}
     {abierto&&createPortal(<aside aria-label="Cookies publicitarias" className="fixed inset-x-3 bottom-3 z-[90] mx-auto flex max-h-[80dvh] max-w-3xl flex-col gap-4 overflow-auto rounded-2xl border border-line bg-surface p-5 text-left text-ink shadow-surface sm:bottom-5 sm:flex-row sm:items-center">
       <div>
-        <h2 className="flex items-center gap-2 text-[15px] font-semibold"><ShieldCheck className="text-brand-text" size={18}/> Cookies publicitarias</h2>
+        <h2 className="flex items-center gap-2 text-[15px] font-semibold"><ShieldCheck className="text-brand-text" size={18}/> Cookies publicitarias
+          <button type="button" className="ml-auto cursor-pointer p-1" aria-label="Cerrar preferencias" onClick={()=>abrir(false)}><X size={16}/></button>
+        </h2>
         <p className="mt-1 text-[13px] leading-5 text-ink-muted">{privado?"Tu navegador pidió evitar el seguimiento. Respetamos esa elección.":"Con tu permiso, compartimos con Meta visitas, registros y suscripciones para medir nuestros anuncios. Podés cambiar tu decisión cuando quieras."} <Salida href="/ayuda/privacidad" className="text-brand-text underline">Privacidad</Salida></p>
         {fallo&&<p role="alert" className="mt-1 text-sm">No pudimos guardar tu elección. Volvé a intentar.</p>}
       </div>
@@ -170,5 +195,5 @@ export function PreferenciasMeta({pagina}:{pagina?:"Portada"|"Calculadora"}){
         {!privado&&<Button className="flex-1" size="sm" variant="primary" disabled={ocupado} onClick={()=>guardar(true)}>{acepta?"Mantener":"Aceptar"}</Button>}
       </div>
     </aside>,document.body)}
-  </>;
+  </Medicion.Provider>;
 }

@@ -1,5 +1,9 @@
 # Capora · Prioridades de desarrollo
 
+## Sprint 10 · Administración en vivo
+
+En la rama de desarrollo se puede [probar la presencia](app/supabase/ADMIN.md#en-vivo) con visitantes, talleres, campañas, mapa aproximado y avisos opcionales de altas y pagos. Antes de publicarlo quedan la revisión de la preview, la autorización para migrar y la verificación con tráfico real. Se conserva el plan gratuito de Supabase.
+
 ## Sprint 9 · Apertura comercial en desarrollo
 
 La [guía de operación](app/supabase/APERTURA.md) separa la preparación de la base, el comienzo de la prueba y la autorización para vender. En la rama se prueban ambas tarifas, las cortesías, la guía interactiva, los avisos y la atención de bajas. Quedan para el lanzamiento los datos públicos definitivos, la revisión legal y fiscal, el remitente y el pase explícito a producción.

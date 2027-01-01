@@ -1,5 +1,19 @@
 # Capora Admin · Operación y verificación
 
+## En vivo
+
+1. Aplicar [la migración de presencia](migrations/20270101184714_presencia_en_vivo.sql) en una base aislada con las migraciones anteriores. Mantener privado el esquema `operacion`. No se habilitan canales Realtime, extensiones ni tareas programadas. La ruta de escritura reutiliza la clave privada del servidor de Atención y la sesión validada. Nunca exponer esa clave al navegador.
+2. Abrir `/admin#vivo` con una cuenta administradora y segundo factor. Una cuenta común debe quedar fuera. En una preview local configurada se puede usar **Abrir En vivo** desde `/ingresar`. La geografía real depende de los encabezados de Vercel. En local las visitas propias se muestran sin ubicación.
+3. En otro navegador visitar `/cotizar?utm_source=meta&utm_campaign=taller&utm_content=catalogo`. Verificar la campaña y que dos pestañas del mismo navegador se cuenten una vez. Iniciar sesión, revisar Usuarios, dejar la pestaña visible sin interacción dos minutos y volver a interactuar. Ocultarla y esperar hasta 90 segundos para ver la desconexión. Repetir con DNT o GPC activado y comprobar que no se emitan señales.
+4. Probar los filtros y el sonido opcional. El primer tono confirma la activación. Las siguientes alertas corresponden a confirmaciones de cuenta y cuotas registradas después de la primera lectura. La lista muestra hasta 40 movimientos de los últimos 15 minutos. Combina la apertura de la sección actual con primeros hitos diarios, confirmaciones y cobros. Los contratos pendientes recientes son una aproximación al inicio del pago. Las cuotas reintegradas dejan de contar.
+5. Probar pausa, pérdida de red y recuperación. Si falta la migración o falla la consulta, el panel debe indicar la interrupción. El uso del taller y los cobros son independientes de la presencia.
+
+### Consumo y privacidad
+
+Una pestaña visible envía una señal cada 30 segundos y al entrar o volver a una sección. La vista En vivo consulta cada 15 segundos y Usuarios cada 30, solo con la pestaña visible. Son unas 120 señales por hora por pestaña continua y 240 lecturas por hora de panel, más las navegaciones y actualizaciones manuales. Al crecer el tráfico, revisar consumo de base, transferencia y solicitudes del servidor antes de cambiar los intervalos.
+
+Cada sesión guarda solo la última señal. Se cuentan sesiones anónimas y cuentas únicas durante 75 segundos. El mapa y las campañas excluyen inactivos. El mapa usa una grilla de dos grados y no guarda IP ni GPS. Se omiten rutas con identificadores, formularios y datos de clientes. La consulta del directorio cubre las últimas 24 horas y la limpieza ocurre con nuevas señales en lotes de hasta 50 filas vencidas. La tabla es descartable y puede vaciarse ante una recuperación de PostgreSQL. Las métricas históricas se consultan en Crecimiento.
+
 ## Alta y baja de operadores
 
 Aplicar [la migración](migrations/20261218132436_administracion.sql) después de tienda en una base aislada. No crea operadores. Mantener `operacion` fuera de los esquemas expuestos en la API. Habilitar TOTP en Auth. La aplicación usa la sesión del usuario y la clave publicable.

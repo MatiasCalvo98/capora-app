@@ -147,6 +147,56 @@ async function verificarPiloto(){
   } finally {await db.exec("rollback");}
 }
 afterAll(async () => { await db.close(); });
+
+it("En vivo exige MFA, deduplica, diferencia inactividad y vence sin inflar los eventos", async () => {
+  await db.exec("begin; reset role");
+  const pulso=(n:number,usuario:string|null=null,inactivo=0)=>db.query("select public.pulso_capora($1)",[{
+    sesion:id(n),usuario,seccion:usuario?"pedidos":"cotizar",origen:"meta",anuncio:"falla_a",inactivo,pais:"AR",lat:-34,lon:-58,
+  }]);
+  const ver=async(ids:string[]|null=null)=>(await db.query<{v:Record<string,unknown>}>("select public.en_vivo_admin($1) v",[ids])).rows[0].v;
+  try{
+    await db.exec(`insert into operacion.administradores(usuario) values ('${id(99)}');
+      insert into auth.sessions values ('${id(74)}','${id(99)}','aal2') on conflict(id) do update set aal='aal2';
+      set local role anon; savepoint denegado`);
+    await expect(ver()).rejects.toThrow();
+    await db.exec("rollback to denegado; set local role authenticated;set local capora.aal='aal1';savepoint limitado");
+    await expect(ver()).rejects.toThrow();
+    await db.exec("rollback to limitado");
+    await expect(pulso(800)).rejects.toThrow();
+    await db.exec("rollback to limitado");
+    await expect(db.query("select * from operacion.presencia")).rejects.toThrow();
+    await db.exec(`rollback to limitado; reset role; set local capora.aal='aal2';
+      delete from operacion.administradores where usuario='${id(99)}';
+      set local role authenticated; savepoint sinpermiso`);
+    await expect(ver()).rejects.toThrow();
+    await db.exec("rollback to limitado; set local role service_role");
+    await pulso(800);await pulso(800);await pulso(801,id(99),140);await pulso(802,id(99),150);
+    await db.exec("set local capora.aal='aal2';set local role authenticated");
+    expect(await ver()).toMatchObject({conectados:2,visitantes:1,talleres:0,inactivos:1,secciones:{cotizar:1},fuentes:[{n:1,anuncio:"falla_a"}]});
+    expect(await ver([id(99)])).toMatchObject({[id(99)]:{estado:"inactivo"}});
+    expect(await ver()).toMatchObject({mapa:[{pais:"AR",lat:-34,lon:-58,n:1}]});
+    await db.exec(`reset role; insert into capora_privada.contratos (referencia,taller_id,contrato,precio)
+      values ('${id(808)}','${id(1)}','prueba-en-vivo',11900); set local role authenticated`);
+    expect(await ver()).toMatchObject({checkout:1,pagos:0});
+    await db.exec(`reset role; update capora_privada.contratos set estado='activo' where referencia='${id(808)}';
+      insert into capora_privada.cuotas (pago,referencia) values ('prueba-en-vivo','${id(808)}'); set local role authenticated`);
+    expect(await ver()).toMatchObject({checkout:0,pagos:1});
+    await db.exec("reset role; update capora_privada.cuotas set reintegro=true where pago='prueba-en-vivo'; set local role authenticated");
+    expect(await ver()).toMatchObject({pagos:0});
+    await db.exec("set local role service_role");
+    await pulso(800,id(99));
+    await db.exec("set local role authenticated");
+    expect(await ver()).toMatchObject({conectados:1,visitantes:0,talleres:1,inactivos:0,secciones:{pedidos:1}});
+    expect(JSON.stringify(await ver())).not.toContain(id(99));
+    await db.exec("reset role;update operacion.presencia set visto=now()-interval '80 seconds';set local role authenticated");
+    expect(await ver()).toMatchObject({conectados:0});
+    expect(await ver([id(99)])).toMatchObject({[id(99)]:{estado:"desconectado"}});
+    await db.exec("reset role;update operacion.presencia set visto=now()-interval '25 hours';set local role service_role");
+    await pulso(803);
+    await db.exec("reset role");
+    expect((await db.query("select count(*)::int n from operacion.presencia")).rows).toEqual([{n:1}]);
+  }finally{await db.exec("rollback");}
+});
 beforeEach(async () => {
   await db.exec("reset role; truncate pedidos, existencias, capora_privada.operaciones_stock cascade; delete from insumo_precios where fuente='Compra'; set role authenticated; delete from presupuestos; delete from clientes; delete from productos; update canales set comision_pct=0.15;");
 });
@@ -243,7 +293,7 @@ it("mantiene cerradas las tablas internas para visitantes y cuentas de taller",a
     has_table_privilege('authenticated',c.oid,'select,insert,update,delete'))::int abiertas
     from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname in ('operacion','vidriera','capora_privada') and relkind='r'`);
-  expect(r.rows).toEqual([{n:26,abiertas:0}]);
+  expect(r.rows).toEqual([{n:27,abiertas:0}]);
 });
 
 it("mantiene los datos de la versión anterior y deja sin inventar las tarifas históricas", async () => {

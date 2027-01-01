@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { medir } from "./metricas";
+import { Presencia } from "@/components/app/presencia";
 import { BotonCookies, PreferenciasMeta, Salida } from "@/components/app/privacidad-meta";
 import { useSelectedLayoutSegment } from "next/navigation";
 import Link from "next/link";
@@ -18,6 +19,7 @@ export default function Publico({ children }: { children: React.ReactNode }) {
   useEffect(() => { medir("visita"); }, []);
   const base = useSelectedLayoutSegment() === "cotizar" ? "/descubri" : "";
   return <div className={s.web}>
+    <Presencia pagina={base?"cotizar":"portada"}/>
     <header className={s.barra}>
       <div className={s.ancho}>
         <Marca/>

@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { Capas } from "@/components/app/capas";
 import { Isotipo } from "@/components/app/isotipo";
 import { FormularioIngreso } from "./formulario";
+import { Presencia } from "@/components/app/presencia";
 
 export const metadata = { title: "Ingresar" };
 
@@ -14,6 +15,7 @@ async function Formulario({ searchParams }: { searchParams: PageProps<"/ingresar
   const alta = registro === "1";
   const bienvenida=ofertaPublica()?"Probá Pro 14 días sin tarjeta. Después seguís en Maker gratis, salvo que elijas pagar.":"Durante la beta tenés Pro gratis, sin tarjeta ni renovación automática.";
   return <>
+    <Presencia pagina={alta?"registro":"ingresar"}/>
     <div>
       <h1 className="m-0 text-[28px] leading-9 font-semibold tracking-[-0.035em]">{alta ? "Creá tu taller gratis" : "Entrá a tu taller"}</h1>
       <p className="mt-1 text-sm leading-5 text-ink-muted">{alta ? bienvenida+" Si ya tenés cuenta, vas a entrar a tu taller." : "Capa por capa, sabé cuánto te deja cada pieza."}</p>
@@ -22,6 +24,7 @@ async function Formulario({ searchParams }: { searchParams: PageProps<"/ingresar
       <Button variant="primary">Entrar al taller de prueba →</Button>
       <Button name="destino" value="inicio">Recorrer el taller →</Button>
       <Button name="destino" value="admin">Entrar a Capora Admin →</Button>
+      <Button name="destino" value="vivo">Abrir En vivo →</Button>
       <p className="text-center text-xs text-ink-muted">Preview local · Sin correos ni pagos reales</p>
     </form> : <FormularioIngreso errorEnlace={error === "enlace"} registro={alta} />}
     <p className="text-xs leading-5 text-ink-muted">Al continuar aceptás los <Link href="/ayuda/terminos" className="underline">términos de uso</Link> y podés consultar la <Link href="/ayuda/privacidad" className="underline">política de privacidad</Link>.</p>

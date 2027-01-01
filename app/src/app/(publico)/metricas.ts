@@ -1,11 +1,11 @@
 type Evento = "visita" | "cotizacion" | "continuar" | "actividad" | "calculadora";
 
-function etiqueta(valor:string|null){
+export function etiqueta(valor:string|null){
   return valor && /^[a-zA-Z0-9_-]{1,48}$/.test(valor) && !/[0-9]{8}/.test(valor) ? valor.toLowerCase() : "";
 }
 
 // La sesión corta permite volver por enlace de acceso en otra pestaña.
-function sesion(){
+export function sesion(){
   const clave="capora-origen";
   const [id,fin]=localStorage.getItem(clave)?.split("|")??[];
   if(id&&Number(fin)>Date.now())return id;

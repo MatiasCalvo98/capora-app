@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { Presencia } from "@/components/app/presencia";
 import { medir } from "@/app/(publico)/metricas";
 
 export function ActividadTaller(){
@@ -12,5 +13,5 @@ export function ActividadTaller(){
     document.addEventListener("visibilitychange",registrar);
     return ()=>document.removeEventListener("visibilitychange",registrar);
   },[ruta]);
-  return null;
+  return <Presencia/>;
 }

@@ -5,6 +5,8 @@ import { listar } from "./acciones";
 import { Auditoria, campo } from "./auditoria";
 import { fecha, type Lista } from "./datos";
 import { Ficha, type Destino } from "./ficha";
+import { useVivo } from "./usar-vivo";
+import { tiempo, type DirectorioVivo } from "@/lib/presencia";
 
 const filtros={
   usuarios:[["habilitada","Habilitados"],["suspendida","Suspendidos"],["operador","Administradores"]],
@@ -30,6 +32,9 @@ export function Directorio({vista,inicial,dias,version,alCambiar}:Props){
     return ()=>{vigente=false;clearTimeout(timer);};
   },[clave,vista,pagina,texto,filtro,dias]);
   const datos=lista?.clave===clave?lista.datos:undefined;
+  const {datos:presencia,error:errorVivo}=useVivo<DirectorioVivo>(
+    vista==="usuarios"&&datos?.filas.length?datos.filas.map(u=>u.id).join(","):null
+  );
   return <section className="glass min-w-0 rounded-3xl p-4 sm:p-7">
     <div className="mb-4 flex flex-wrap items-center gap-3">
       <label className="relative min-w-0 flex-1 basis-64"><Search size={17} className="absolute top-3 left-3 text-ink-muted"/>
@@ -46,11 +51,16 @@ export function Directorio({vista,inicial,dias,version,alCambiar}:Props){
       {datos?.filas.map(r=>{
         if("accion" in r) return <Auditoria dato={r} key={r.id}/>;
         const usuario="email" in r;
+        const vivo=usuario?presencia?.[r.id]:null;
         const estado=usuario?(r.suspendida?"Suspendido":r.operador?"Admin":"Habilitado"):r.plan;
         return <button key={r.id} className="grid w-full grid-cols-[1fr_auto_auto] items-center gap-3 rounded-lg py-4 text-left hover:bg-surface-sunken sm:px-3 md:grid-cols-[minmax(0,2fr)_1fr_1fr_7rem_auto]"
           onClick={()=>abrir(usuario?{usuario:r.id}:{taller:r.id})}>
           <span className="grid min-w-0 gap-1"><b className="truncate text-sm font-semibold">{r.nombre}</b>
-            <span className="truncate text-xs text-ink-muted">{usuario?r.email:r.publicada?"/t/"+r.slug:r.estado??"Sin tienda pública"}</span></span>
+            <span className="truncate text-xs text-ink-muted">{usuario?r.email:r.publicada?"/t/"+r.slug:r.estado??"Sin tienda pública"}</span>
+            {usuario&&<span className={"text-xs "+(vivo?.estado==="en linea"?"text-brand-text":vivo?.estado==="inactivo"?"text-alert":"text-ink-muted")}>
+              {errorVivo?"Presencia no disponible":!presencia?"Consultando…":vivo?.estado==="en linea"?"● En línea":
+                vivo?.estado==="inactivo"?"◐ Inactivo":vivo?"○ Desconectado · "+tiempo(vivo.fecha,new Date().getTime()):"○ Sin señal en 24 h"}
+            </span>}</span>
           <span className="hidden text-sm md:block"><span className="block text-xs text-ink-muted">Alta</span>{fecha(r.alta)}</span>
           <span className="hidden text-sm md:block"><span className="block text-xs text-ink-muted">Última actividad</span>{fecha(r.ultima)}</span>
           <span className={"w-fit rounded-full px-3 py-1.5 text-xs font-medium "+(estado==="Suspendido"?"bg-norinde-bg text-norinde-fg":"bg-rinde-bg text-rinde-fg")}>{estado}</span>

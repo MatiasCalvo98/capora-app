@@ -2,7 +2,7 @@
 
 ## Sprint 10 · Administración en vivo
 
-En la rama de desarrollo se puede [probar la presencia](app/supabase/ADMIN.md#en-vivo) con visitantes, talleres, campañas, mapa aproximado y avisos opcionales de altas y pagos. Antes de publicarlo quedan la revisión de la preview, la autorización para migrar y la verificación con tráfico real. Se conserva el plan gratuito de Supabase.
+Capora Admin incluye [presencia en vivo](app/supabase/ADMIN.md#en-vivo) con visitantes, talleres, campañas, mapa aproximado y avisos opcionales de altas y pagos. Después del despliegue queda verificar la medición con tráfico real y controlar el consumo en el plan gratuito de Supabase.
 
 ## Sprint 9 · Apertura comercial en desarrollo
 

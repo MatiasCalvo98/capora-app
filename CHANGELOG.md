@@ -1,11 +1,11 @@
 # Capora · Historial
 
-## Sprint 10 · En vivo, en desarrollo
+## Sprint 10 · En vivo
 
 - Capora Admin muestra visitantes y talleres activos, zonas aproximadas, secciones, campañas y actividad reciente. Incluye pausa y sonido opcional para altas y pagos.
 - El directorio distingue cuentas en línea, inactivas y desconectadas. Las lecturas requieren acceso administrativo con segundo factor.
 - La presencia es temporal y separada del historial de Crecimiento. Se omiten las pestañas ocultas y los navegadores que indican DNT o GPC.
-- Requiere [la migración de presencia](app/supabase/migrations/20270101184714_presencia_en_vivo.sql). Sin cambios en planes, precios ni cobros.
+- Requiere [la migración de presencia](app/supabase/migrations/20270101191319_presencia_en_vivo.sql). Sin cambios en planes, precios ni cobros.
 
 ## Sprint 9.1 · Refuerzo de seguridad
 
